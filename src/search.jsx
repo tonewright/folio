@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { t, count, gameName, diagnostic } from "./i18n";
 import { Kbd, glyph, Skeleton } from "@lumen/core";
-import { Search, File, Archive, History, Gamepad2, Settings, Library, ListFilter, Plus, Layers } from "lucide-react";
+import { Search, File, Archive, History, Gamepad2, Settings, Library, ListFilter, Plus, Layers, Check } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import "./search.css";
 
-const [Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack] = [
+const [Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack, Tick] = [
   Search,
   File,
   Archive,
@@ -16,6 +16,7 @@ const [Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack] = [
   ListFilter,
   Plus,
   Layers,
+  Check,
 ].map(glyph);
 
 export const matches = (s, q) =>
@@ -85,11 +86,18 @@ export function Palette({ close, go, report, active, list, history, route, mount
   ]) {
     if (matches(label, q) && (report || Icon === Gear || Icon === Add)) push(t("Navigate"), Icon, label, "", action);
   }
-  for (const g of list)
-    if (matches(gameName(g), q))
-      push(t("Games"), Pad, gameName(g), g.id === active?.id && report ? "✓" : "", () =>
-        g.id === active?.id && report ? route("library") : mount(g),
-      );
+  for (const g of list) {
+    const label = gameName(g);
+    if (!matches(label, q)) continue;
+    const current = !!report && g.id === active?.id;
+    options.push({
+      group: t("Games"),
+      Icon: Pad,
+      label,
+      current,
+      run: () => (current ? route("library") : mount(g)),
+    });
+  }
   const index = Math.min(cursor, options.length - 1);
   const run = (item) => {
     if (item) {
@@ -170,21 +178,26 @@ export function Palette({ close, go, report, active, list, history, route, mount
             </div>
           )}
           {ready && found?.error && <p>{diagnostic(found.error)}</p>}
-          {options.map(({ Icon, label, group, hint }, i) => (
+          {options.map(({ Icon, label, group, hint, current }, i) => (
             <div key={i}>
               {group !== options[i - 1]?.group && <h4>{group}</h4>}
               <div
                 role="option"
                 aria-selected={i === index}
+                aria-current={current || undefined}
                 id={"row" + i}
                 className="entry lm-bed lm-bed--row"
                 data-lit={i === index ? "" : undefined}
+                onMouseMove={() => move(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => run(options[i])}
               >
                 <Icon size={17} />
-                <div>
-                  {label}
+                <div className="entryText">
+                  <div className="entryLabel">
+                    <span>{label}</span>
+                    {current && <Tick size={15} />}
+                  </div>
                   {hint && <small>{hint}</small>}
                 </div>
                 {i === index && <Kbd>Enter</Kbd>}
@@ -194,7 +207,7 @@ export function Palette({ close, go, report, active, list, history, route, mount
           {!pending && !options.length && <p>{t("No matches")}</p>}
         </div>
         <footer>
-          <span>{active ? gameName(active) : "Folio"}</span>
+          <span>{report && active ? gameName(active) : "Folio"}</span>
           {q && ready && found.count > 0 && report ? (
             <span>
               <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> {t("Show all")} · {count(found.count)}
