@@ -1,0 +1,157 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.archives {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 0 20px;
+  gap: 18px;
+}
+.archiveSummary,
+.totals,
+.archiveActions,
+.archiveFilters,
+.archiveScroll td div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.archiveSummary,
+.archiveFilters {
+  justify-content: space-between;
+  margin-right: 20px;
+  flex-wrap: wrap;
+}
+.archiveSummary p {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.totals {
+  gap: 24px;
+  color: var(--lm-fg-muted);
+}
+.totals b {
+  font-weight: 550;
+  font-size: 18px;
+  color: var(--lm-fg);
+  margin-left: 4px;
+}
+.archiveFilters {
+  color: var(--lm-fg-muted);
+  font-size: 12px;
+}
+.folderPath {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-inline: 14px;
+  user-select: text;
+}
+.folderPath span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.folderPath svg {
+  flex: none;
+}
+
+.archiveScroll {
+  overflow: auto;
+  padding-right: 16px;
+  flex: 1;
+  user-select: text;
+}
+.archiveScroll table {
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.archiveScroll th,
+.archiveScroll td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lm-line-subtle);
+  color: var(--lm-fg-muted);
+}
+.archiveScroll th {
+  position: sticky;
+  top: 0;
+  background: var(--lm-surface);
+  font-size: 12px;
+  font-weight: 550;
+}
+.archiveScroll th:last-child {
+  width: 171px;
+}
+.archiveScroll tr:hover {
+  background: var(--lm-state-hover);
+}
+.archiveScroll td span,
+.archiveScroll bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.archiveScroll td span {
+  color: var(--lm-fg);
+}
+.archiveScroll bdi {
+  display: block;
+  text-align: left;
+}
+.archiveScroll .archiveSize {
+  width: 128px;
+  text-align: right;
+  padding-right: 28px;
+}
+.archiveScroll .archiveSize div {
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.archiveScroll small,
+.archiveScroll .failed {
+  color: var(--lm-warn);
+  overflow-wrap: anywhere;
+}
+.archiveScroll .mounted {
+  color: var(--lm-accent);
+}
+.archiveScroll > p {
+  text-align: center;
+  margin: 50px;
+}
+
+/* With one folder its column gives way to a bar of each archive's size. */
+@media (min-width: 981px) {
+  .archiveScroll .oneFolder .archiveSize {
+    width: 36%;
+  }
+  .sizeTrack {
+    position: relative;
+    display: block;
+    margin-right: auto;
+    width: calc(100% - 104px);
+    height: 4px;
+    background: var(--lm-state-hover);
+    border-radius: 3px;
+  }
+  .sizeTrack span {
+    display: block;
+    background: var(--lm-fg-faint);
+    height: 100%;
+    border-radius: inherit;
+  }
+}
+@media (max-width: 980px) {
+  .archiveScroll .folderCell,
+  .archiveFilters .folderPath,
+  .archiveScroll .sizeTrack {
+    display: none;
+  }
+}

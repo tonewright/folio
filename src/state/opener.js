@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+/**
+ * Opens one game at a time, and of those asked for meanwhile only the last. `open` opens one, and `done` gets its
+ * `{ report }` or `{ error }` unless another was asked for.
+ */
+export function opener(open, done) {
+  let wanted = null;
+  let opening = false;
+  return async function ask(game) {
+    wanted = game;
+    if (opening) return;
+    opening = true;
+    while (wanted) {
+      const present = wanted;
+      wanted = null;
+      const result = await open(present).then(
+        (report) => ({ report }),
+        (error) => ({ error: String(error) }),
+      );
+      if (!wanted) done(result);
+    }
+    opening = false;
+  };
+}

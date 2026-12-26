@@ -1,25 +1,33 @@
 [package]
 name = "folio"
 version = "0.1.0"
+description = "A read-only browser for the files of Unreal Engine games"
 edition = "2021"
-license = "GPL-3.0-or-later"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/tonewright/folio"
+publish = false
+build = "build/main.rs"
 
 [build-dependencies]
-urtext-ids = {path="../../urtext/crates/unreal/ids"}
-urtext-unreal-fixtures = {path="../../urtext/crates/unreal/unreal-fixtures"}
-tessitura = {path="../../tessitura/crates/tessitura"}
-tessitura-encode = {path="../../tessitura/crates/tessitura-encode"}
+urtext-ids = { path = "../../urtext/crates/unreal/ids" }
+urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
+tessitura = { path = "../../tessitura/crates/tessitura" }
+tessitura-encode = { path = "../../tessitura/crates/tessitura-encode" }
 tauri-build = "2.8"
 
 [dependencies]
 tauri = { version = "2.13", features = ["custom-protocol"] }
 tauri-plugin-dialog = "2.9"
-serde = {version="1",features=["derive"]}
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-urtext-unreal = {path="../../urtext/crates/unreal/unreal"}
-tessitura = {path="../../tessitura/crates/tessitura"}
-scena-wire = {path="../../scena/crates/scena-wire"}
+urtext-unreal = { path = "../../urtext/crates/unreal/unreal" }
+tessitura = { path = "../../tessitura/crates/tessitura" }
+scena-wire = { path = "../../scena/crates/scena-wire" }
 anyhow = "1"
+
+[dev-dependencies]
+urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
 
 [profile.dev]
 debug = 0

@@ -1,23 +1,6 @@
-.profilePicker {
-  width: clamp(165px, 17vw, 224px);
-}
-.languagePicker {
-  width: 200px;
-}
-.profilePicker .lm-select {
-  --lm-bed-mark: linear-gradient(95deg, var(--lm-accent-soft), transparent);
-}
-.profilePicker .lm-select::before {
-  border-inline-start: 2px solid var(--lm-accent);
-}
-.entryLabel span,
-.entry small,
-.scope span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
 .palette {
   position: fixed;
   inset: 0;
@@ -41,8 +24,7 @@
 }
 .prompt,
 .entry,
-.palette footer,
-.scope {
+.palette footer {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -77,16 +59,23 @@
 .entryLabel svg {
   color: var(--lm-accent);
 }
-.entryLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--lm-sp-2);
-}
 .entryText {
   flex: 1;
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
+}
+.entryLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--lm-sp-2);
+}
+.entryLabel span,
+.entry small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .entry small {
   display: block;
@@ -95,61 +84,13 @@
   font-weight: 400;
 }
 .palette footer {
+  flex-wrap: wrap;
   justify-content: space-between;
   border-top: 1px solid var(--lm-line);
   color: var(--lm-fg-muted);
   font-size: 12px;
   padding: 10px 18px;
   min-height: 44px;
-}
-.scope {
-  padding: 1px 20px 10px;
-  color: var(--lm-fg-muted);
-  font-size: 12px;
-}
-.scope span {
-  color: var(--lm-accent);
-}
-.top .space {
-  min-width: 0;
-}
-.top .search {
-  gap: 5px;
-  max-width: 260px;
-  min-width: 100px;
-}
-.kTrigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  color: var(--lm-fg-muted);
-  --lm-bed-hover: var(--lm-state-hover);
-}
-@media (max-width: 1020px) {
-  .kTrigger kbd {
-    display: none;
-  }
-  .top .search {
-    max-width: 175px;
-  }
-
-  .profilePicker {
-    width: 155px;
-  }
-}
-
-.engineField {
-  display: grid;
-  min-width: 0;
-  gap: 9px;
-  font-weight: 500;
-}
-.enginePicker .lm-select {
-  font-weight: 400;
-}
-.profilePicker .lm-select {
-  min-width: 0;
 }
 .palette footer span {
   display: inline-flex;
@@ -159,7 +100,4 @@
 }
 .palette footer span:last-child {
   flex: none;
-}
-.palette footer {
-  flex-wrap: wrap;
 }

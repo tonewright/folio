@@ -1,21 +1,28 @@
-import { useState, useMemo } from "react";
-import { Button, Capsule, glyph } from "@lumen/core";
-import { FolderOpen, Archive, CheckCircle2, LockKeyhole, CircleAlert } from "lucide-react";
-import { matches } from "./search";
-import { t, count, locale, diagnostic } from "./i18n";
-const Folder = glyph(FolderOpen);
-const Pak = glyph(Archive);
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+import { useMemo, useState } from "react";
+import { Button, Capsule } from "@lumen/core";
+import { count, diagnostic, locale, t } from "../i18n";
+import { IconArchive, IconCircleAlert, IconCircleCheck, IconFolder, IconLock } from "../icons";
+import { matches } from "../paths";
+import "./archives.css";
+
 const states = {
-  mounted: ["Mounted", glyph(CheckCircle2)],
-  locked: ["Locked", glyph(LockKeyhole)],
-  failed: ["Failed", glyph(CircleAlert)],
+  mounted: ["Mounted", IconCircleCheck],
+  locked: ["Locked", IconLock],
+  failed: ["Failed", IconCircleAlert],
 };
-function size(n) {
-  if (n == null) return "—";
-  const i = Math.min(4, Math.max(0, Math.floor(Math.log2(n || 1) / 10)));
-  return (n / 1024 ** i).toLocaleString(locale, { maximumFractionDigits: 1 }) + " " + ["B", "KiB", "MiB", "GiB", "TiB"][i];
+const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
+
+function size(bytes) {
+  if (bytes == null) return "—";
+  const unit = Math.min(UNITS.length - 1, Math.floor(Math.log2(bytes || 1) / 10));
+  return (bytes / 1024 ** unit).toLocaleString(locale, { maximumFractionDigits: 1 }) + " " + UNITS[unit];
 }
-export function Archives({ report, query, settings, route, close }) {
+
+/** Every archive of the open game with its status, those that did not open first. */
+export function Archives({ report, query, showSettings, showLibrary, close }) {
   const [filter, setFilter] = useState("all");
   const rows = useMemo(() => {
     const names = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
@@ -51,11 +58,11 @@ export function Archives({ report, query, settings, route, close }) {
         </div>
         <div className="archiveActions">
           <Button onClick={close}>{t("Close archives")}</Button>
-          <Button variant={report.files ? "plain" : "accent"} onClick={() => settings()}>
+          <Button variant={report.files ? "plain" : "accent"} onClick={showSettings}>
             {t("Game settings")}
           </Button>
           {report.files > 0 && (
-            <Button variant="accent" onClick={() => route("library")}>
+            <Button variant="accent" onClick={showLibrary}>
               {t("Open library")}
             </Button>
           )}
@@ -69,7 +76,7 @@ export function Archives({ report, query, settings, route, close }) {
         )}
         {sharedFolder && (
           <span className="folderPath" title={sharedFolder}>
-            <Folder size={14} />
+            <IconFolder size={14} />
             <span>{sharedFolder}</span>
           </span>
         )}
@@ -92,7 +99,7 @@ export function Archives({ report, query, settings, route, close }) {
                 <tr key={i}>
                   <td>
                     <div>
-                      <Pak />
+                      <IconArchive />
                       <span title={row.folder + " / " + row.name}>{row.name}</span>
                     </div>
                     {row.error && <small>{diagnostic(row.error)}</small>}

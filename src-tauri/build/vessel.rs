@@ -1,3 +1,8 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+//! The sample's static mesh.
+
 use urtext_ids::PackageId;
 use urtext_unreal_fixtures::{
     listing, scripts, shown, Bundle, Cooked, Engine, Held, StillBuffers, StillMesh, FIVE_NAMES, STILL_CLASS,
@@ -7,9 +12,9 @@ fn words(out: &mut Vec<u8>, values: &[u32]) {
     out.extend(values.iter().flat_map(|v| v.to_le_bytes()));
 }
 
-// An original fluted vessel for the sample. The fixture supplies the UE4
-// package and section layout. Only its first LOD's geometry is replaced.
-pub fn bottle() -> Vec<Cooked> {
+/// Returns the chunks of a container holding a fluted vessel with a stopper. Urtext's fixture supplies the UE4 package and
+/// its section, and only the geometry of its first level of detail is replaced.
+pub fn vessel() -> Vec<Cooked> {
     let mut profile: Vec<(f32, f32, f32)> = vec![
         (-1.28, 0.001, 0.),
         (-1.28, 0.48, 0.),
@@ -64,10 +69,7 @@ pub fn bottle() -> Vec<Cooked> {
                 let k = i * sides + j;
                 let b = i * sides + (j + 1) % sides;
                 indices.extend(
-                    [k, b, b + sides, k, b + sides, k + sides]
-                        .map(|v| v as u16)
-                        .into_iter()
-                        .flat_map(u16::to_le_bytes),
+                    [k, b, b + sides, k, b + sides, k + sides].map(|v| v as u16).into_iter().flat_map(u16::to_le_bytes),
                 );
             }
         }

@@ -1,6 +1,15 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+//! Writes the sample library: 15 patterns as BC7 textures in a pak, and a glass vessel in an IoStore container.
+
 use std::path::Path;
 use tessitura_encode::{encode, Quality, Target};
-use urtext_unreal_fixtures::{container, five_mappings, header_len, package, pak, texture, Bulk, Export, File, Shelving};
+use urtext_unreal_fixtures::{
+    container, five_mappings, header_len, package, pak, texture, Bulk, Export, File, Shelving,
+};
+
+/// Writes the sample's archives and mappings to `dir`.
 pub fn generate(dir: &Path) {
     let mut files = Vec::new();
     for (i, name) in [
@@ -66,27 +75,10 @@ pub fn generate(dir: &Path) {
                 rgba.push(255);
             }
         }
-        let img = tessitura::Image {
-            width: 64,
-            height: 64,
-            rgba,
-        };
-        let pixels = encode(&img, Target::for_image(tessitura::Format::Bc7, Quality::Basic, &img))
-            .unwrap()
-            .level;
+        let img = tessitura::Image { width: 64, height: 64, rgba };
+        let pixels = encode(&img, Target::for_image(tessitura::Format::Bc7, Quality::Basic, &img)).unwrap().level;
         let data = texture(false, None, &[(64, Bulk::Inline(pixels))], false, header_len(1));
-        let (asset, exp) = package(
-            &[Export {
-                class: -1,
-                outer: 0,
-                name: "T_Skin",
-                flags: 0,
-                data,
-            }],
-            1,
-            522,
-            None,
-        );
+        let (asset, exp) = package(&[Export { class: -1, outer: 0, name: "T_Skin", flags: 0, data }], 1, 522, None);
         for (ext, data) in [("uasset", asset), ("uexp", exp)] {
             files.push(File {
                 path: Box::leak(format!("Client/Content/Art/T_{name}.{ext}").into_boxed_str()),
@@ -96,14 +88,8 @@ pub fn generate(dir: &Path) {
             })
         }
     }
-    let chunks = crate::bottle::bottle();
-    let (toc, mut data) = container(
-        &chunks,
-        &Shelving {
-            version: 3,
-            ..Default::default()
-        },
-    );
+    let chunks = crate::vessel::vessel();
+    let (toc, mut data) = container(&chunks, &Shelving { version: 3, ..Default::default() });
     for (name, bytes) in [
         ("Art.pak", pak(&files, false, None).bytes),
         ("Study.utoc", toc),

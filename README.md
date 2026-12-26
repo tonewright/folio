@@ -1,52 +1,85 @@
 # Folio
 
-A local, read-only browser for Unreal Engine files. Windows prototype built with Tauri 2, React, Lumen, Urtext, Tessitura and Scena.
+**Browse the textures, meshes and packages of an Unreal Engine game, without the engine.**
 
-## Try it
+Folio opens a game's `.pak` and IoStore archives on Windows, finds any file by its path and shows what is in it. It only
+reads: it never changes a game, and it sends nothing anywhere.
 
-Run Folio.exe on Windows with WebView2. It starts with a generated sample every time. The 15 BC7 textures live in a pak. The 21,760-triangle static mesh lives in an IoStore container. Both use the same readers as a game. No game files are bundled.
+![The library, with thumbnails of the sample's textures](docs/images/library.png)
 
-Close the game first. Select its profile or use **Add game**. Add each directory that directly contains archives. Later folders mount last. Select an engine preset and any required build-specific mappings. Choose **Save and open**. **Archives** lists each archive with its status and file size. For an IoStore index, the size belongs to the .utoc file itself. Type to filter by name, folder or status. **Close archives** releases the profile before you play.
+## Start
 
-The first setup recognizes specific folder layouts for Wuthering Waves, Neverness to Everness and Silver Palace. Detection does not imply the installed build can be decoded. Stock Unreal, UE4 version 522 and a Wuthering Waves preset are available. The process check runs before opening archives and reading assets on Windows when an executable name is configured. It does not monitor a running game.
+1. Run `Folio.exe`. Windows needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), which Windows 11
+   has. A small sample library opens, so you can try everything before you add a game.
+2. Quit your game. Then choose it at the top right, or choose **Add game** and add the folder that holds its archives.
+3. Choose **Save and open**.
 
-**Settings → Folio → Language** applies immediately. First launch uses the first supported language in your system preferences, with English as the fallback. Folio offers English, Simplified Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. The translations await language review. Technical details from the engine and operating system can appear in the original language.
+**Archives** lists what opened. Choose **Close archives** before you play.
 
-Settings live in this Windows user's WebView storage. A profile holds only a path to an optional, authorized local key file. Rust reads it on mount. Use whitespace-separated 64-digit hexadecimal values in a local .txt or .keys file. Keep this file private and outside the checkout. No network key service is used. Removing a profile never removes its files.
+| To | Do this |
+| :--- | :--- |
+| Search every file, game and screen | **Ctrl+K**, then **Enter** to open a match or **Ctrl+Enter** to keep all of them |
+| Filter the list in front of you | Type, or press **Ctrl+F** or **/** |
+| Leave the filter, the search or the file | **Escape** |
+| Turn a mesh, move it or go closer | Drag, **Shift** and drag, or scroll |
+| Look at one channel of a texture | **R**, **G**, **B** or **A** above it |
+| See a file's details and what it refers to | **Inspector** |
+| Minimize, maximize or close the window | Move the pointer to the top edge |
 
-## Find an asset
+## Set up a game
 
-- **Ctrl+K** searches package and file paths across the mounted game. It also finds profiles and commands. Use the arrow keys and **Enter** to open a match.
-- **Ctrl+Enter** opens all matching paths in the library. Type to filter that set. Terms separated by spaces must all match the path. **Escape** clears the local filter first, then the global scope.
-- Type directly in the library, recent files or archive report to filter the current view. **Ctrl+F** or **/** focuses the filter. Paths are paged in groups of 80, with three recent result sets cached in Rust.
-- Select a texture to inspect RGB and individual channels. Drag a mesh to orbit, scroll to zoom, or Shift-drag to pan. Inspector shows package objects and available references. Move to the top edge for the window controls.
+Until you have a game in your list, Folio looks for Wuthering Waves, Neverness to Everness and Silver Palace in the `Games`
+folder of each drive. For any other game, or one you install later, choose **Add game**:
 
-## Scope
+| Setting | What it is |
+| :--- | :--- |
+| **Archive folders** | The folders that directly hold `.pak` or `.utoc` files. A file in a later folder replaces the same file in an earlier one. |
+| **Engine preset** | `Unreal Engine · Default` for the stock engine, `UE 4.26 / 4.27 · 522` where packages do not state their version, or `Wuthering Waves · UE4`. |
+| **AES key file** | The keys of encrypted archives. See below. |
+| **Property mappings** | A `.usmap` of this version of the game. Unreal Engine 5 games mostly need one. |
+| **Game process** | The game's `.exe`. Folio reads nothing while it runs. |
 
-Preview uses the first installed mesh LOD with clay or normal shading. Original game shaders, material application, animations, writing archives and export are outside this prototype. Mesh previews are bounded to 3 million vertices and 12 million indices. Full texture previews pick the first available mip up to 4096 pixels per side. Tiles need an installed mip up to 256 pixels per side. Other files show up to 2048 bytes. Search covers names and paths, not file contents.
+A game that Folio finds is not always one it can read: a studio can change the engine's formats.
 
-## Build locally
+### Keys
 
-Use Node 22.18+, npm, Rust 1.95 and the Windows MSVC build tools. Keep these checkouts beside this repository. The revisions below identify the local setup. Path dependencies follow the checkouts.
+An archive that needs a key shows as **Locked**. Folio has no keys and downloads none. Choose a file of your own:
 
-| Sibling | Revision used |
-|---|---|
-| urtext | 674eb5e40ad143390bd3091b526e56c394c15c3c |
-| tessitura | 3428026448dc25b428b6372298495fd7cc5eccd9 |
-| scena | a04a0df33998b050789b9e415cd2691b781c1574 |
-| lumen | 8e95186390afa27570e23a7152121dd02f307baf |
+- **`.json`**, as FModel's AES endpoints serve it, with a `mainKey`, `dynamicKeys` or both. For Wuthering Waves this is the
+  `keys.json` of [wuwa-keys](https://github.com/yarik0chka/wuwa-keys).
 
-Build Lumen and Scena first with npm ci and npm run build in each. Then run these commands from Folio.
+  ```json
+  { "mainKey": "0x…", "dynamicKeys": [{ "guid": "…", "key": "0x…" }] }
+  ```
 
-```powershell
-npm ci --ignore-scripts
-npm run build
-node --test
-cargo test --locked --release --manifest-path src-tauri/Cargo.toml
-```
+- **`.txt`** or **`.keys`**, with one key of 64 hexadecimal digits on each line.
 
-The executable is src-tauri/target/release/folio.exe. Run npm start for a local development build. The optional ignored test needs FOLIO_PAKS, FOLIO_ENGINE and FOLIO_PROCESS and a closed game. It mounts with no keys, prints counts and search timings, and checks a file preview if one exists.
+Folio tries every key on every archive, so it does not read the GUIDs. When a game update adds locked archives, get a new
+file and open the game again. Folio stores where the file is, never what is in it.
 
-## Credits
+## What it shows
 
-Folio is GPL-3.0-or-later. See LICENSE. The interaction patterns and shell measurements follow Timbre in Overtone. The Wuthering Waves archive and package preset follows Overtone's overtone-game-files Unreal departures. The sample writer builds on Urtext's Unreal fixture layouts. Lumen supplies the shared controls and visual tokens. Scena supplies the WebGL renderer and wire format. Tessitura encodes the generated samples and decodes texture previews.
+| File | Preview |
+| :--- | :--- |
+| Texture | The largest installed level of up to 4096 pixels, whole or by channel |
+| Skeletal or static mesh | The first installed level of detail, as clay or by its normals |
+| Material | Its parent and textures, which open with a click |
+| Any other package | Its objects and what it imports |
+| Any other file | Its first 2048 bytes |
+
+It does not draw materials on meshes, play animations, search inside files, export or change archives.
+
+Folio speaks English, Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. No native speaker has reviewed the
+translations yet, and corrections to [`src/locales`](src/locales) are welcome.
+
+## Build it
+
+[CONTRIBUTING](CONTRIBUTING.md) says how to build and test Folio, and [ARCHITECTURE](docs/ARCHITECTURE.md) how it is made.
+
+## Licence
+
+Folio's own code is under the [MIT licence](LICENSE). A built `Folio.exe` also contains libraries under
+GPL-3.0-or-later, so whoever passes the program on does so under the GPL. [NOTICES](NOTICES.md) has the details.
+
+Unreal Engine is a trademark of Epic Games. Folio has no part in Epic Games or in any studio whose games it reads. Use it
+with files you have the right to open.

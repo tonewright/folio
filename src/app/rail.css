@@ -1,0 +1,38 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: 60px;
+  min-height: 0;
+  padding: 9px 0 12px;
+}
+.railbtn {
+  width: 38px;
+  height: 38px;
+  color: var(--lm-media-fg-dim);
+  display: grid;
+  place-items: center;
+  --lm-bed-hover: var(--lm-state-hover);
+}
+.railbtn[aria-pressed="true"],
+.railbtn:hover {
+  color: var(--lm-fg);
+}
+.railbtn[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: -11px;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 9px 9px 0;
+  background: var(--lm-accent);
+  box-shadow: 0 0 10px var(--lm-accent-ring);
+}
+.railbtn:disabled {
+  opacity: 0.35;
+}

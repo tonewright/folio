@@ -2,11 +2,21 @@
   "name": "folio",
   "private": true,
   "version": "0.1.0",
+  "description": "A read-only browser for the files of Unreal Engine games",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tonewright/folio.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "ui": "vite build",
-    "build": "npm run ui && cargo build --release --manifest-path src-tauri/Cargo.toml",
-    "start": "npm run ui && cargo run --manifest-path src-tauri/Cargo.toml"
+    "build": "npm run ui && cargo build --locked --release --manifest-path src-tauri/Cargo.toml",
+    "start": "npm run ui && cargo run --locked --manifest-path src-tauri/Cargo.toml",
+    "test": "node --test \"test/*.test.js\" && cargo test --locked --release --manifest-path src-tauri/Cargo.toml"
   },
   "dependencies": {
     "@lumen/core": "file:../lumen",
@@ -18,6 +28,6 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "vite": "7.3.6"
+    "vite": "7.3.8"
   }
 }

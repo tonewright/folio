@@ -1,3 +1,10 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+// The interface's strings. Each is looked up by its English text, which is also shown where a language lacks it.
+
+import { store, stored } from "./storage";
+
 const messages = import.meta.glob("./locales/*.json", { eager: true, import: "default" });
 export const languages = Object.entries({
   en: "English",
@@ -9,12 +16,12 @@ export const languages = Object.entries({
   es: "Español",
   uk: "Українська",
 }).map(([value, label]) => ({ value, label }));
-const ids = languages.map((o) => o.value);
+const ids = languages.map((language) => language.value);
+
+/** Returns the stored language, or the first of the system's that Folio has, or English. */
 function detect() {
-  try {
-    const saved = localStorage.getItem("folio.locale");
-    if (ids.includes(saved)) return saved;
-  } catch {}
+  const saved = stored("language", null);
+  if (ids.includes(saved)) return saved;
   for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
     const lower = tag.toLowerCase();
     const id =
@@ -23,28 +30,28 @@ function detect() {
   }
   return "en";
 }
+
+/** The language in use. */
 export let locale = detect();
 document.documentElement.lang = locale;
+
 export function changeLanguage(id) {
   if (!ids.includes(id)) return;
   document.documentElement.lang = locale = id;
-  try {
-    localStorage.setItem("folio.locale", id);
-  } catch {}
+  store("language", id);
 }
+
+/** Returns the text `key` in the language in use. */
 export function t(key) {
   const words = messages["./locales/" + locale + ".json"];
   return Object.hasOwn(words, key) ? words[key] : key;
 }
+
 export const count = (n) => n.toLocaleString(locale);
 export const gameName = (g) => (g.id === "sample" ? t("Sample library") : g.name);
-export const gameOptions = (list) => list.map((g) => ({ value: g.id, label: gameName(g) }));
-export function diagnostic(message) {
-  if (!message) return "";
-  if (/^Close .+ before reading this game\./.test(message)) return t("Quit the game before opening its files.");
-  if (message.startsWith("No .pak or .utoc files found.")) return t("No .pak or .utoc files found.");
-  if (message.startsWith("Cannot open the selected key file"))
-    return t("Cannot open the selected key file") + message.slice("Cannot open the selected key file".length);
-  if (message.startsWith("Cannot open ")) return t("Cannot open folder") + " · " + message.slice(12);
-  return message.split(": ").map(t).join(": ");
-}
+
+/**
+ * Translates an error from Rust: a sentence, then its causes, each after ": ". What the engine or the system says stays as
+ * it is.
+ */
+export const diagnostic = (message) => message?.split(": ").map(t).join(": ") ?? "";

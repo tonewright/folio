@@ -9,5 +9,6 @@
 *.ucas
 *.keys
 keys*.txt
+keys*.json
 .env*
 /src-tauri/gen/

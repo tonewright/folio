@@ -1,0 +1,16 @@
+{
+  "packages": [
+    ["Game/A.uasset", true],
+    ["Game/A.UMAP", true],
+    ["Game/A.uexp", false],
+    ["Game/A.uasset.bak", false],
+    ["uasset", false]
+  ],
+  "matches": [
+    ["Game/Art/T_Jade.uasset", "", true],
+    ["Game/Art/T_Jade.uasset", " jade GAME ", true],
+    ["Game/Art/T_Jade.uasset", "Art\\T_", true],
+    ["Game/Art/T_Jade.uasset", "jade gold", false],
+    ["Game/Élan.umap", "élan", true]
+  ]
+}
