@@ -1,9 +1,11 @@
-import { Palette, Picker, matches, typing } from "./search";
+import { Palette, matches, typing } from "./search";
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Button, BarButton, Capsule, glyph, Kbd } from "@lumen/core";
+import { t, count, locale, changeLanguage, gameOptions, diagnostic } from "./i18n";
+import { Archives } from "./archives";
+import { Button, BarButton, Capsule, glyph, Kbd, Skeleton, Select } from "@lumen/core";
 import {
   ArrowLeft,
   ArrowRight,
@@ -74,9 +76,9 @@ const [
   LockKeyhole,
   History,
 ].map(glyph);
-const types = [
-  { id: "packages", label: "Packages" },
-  { id: "all", label: "All files" },
+const types = () => [
+  { id: "packages", label: t("Packages") },
+  { id: "all", label: t("All files") },
 ];
 const stored = (k, f) => {
   try {
@@ -86,20 +88,20 @@ const stored = (k, f) => {
   }
 };
 const store = (k, v) => localStorage.setItem("folio." + k, JSON.stringify(v));
-const count = (n) => n.toLocaleString();
+
 const win = getCurrentWindow();
 function Frame({ children }) {
   return (
     <>
       <div className="strip" data-tauri-drag-region>
         <b>FOLIO</b>
-        <button aria-label="Minimize" onClick={() => win.minimize()}>
+        <button aria-label={t("Minimize")} onClick={() => win.minimize()}>
           <Min size={14} />
         </button>
-        <button aria-label="Maximize or restore" onClick={() => win.toggleMaximize()}>
+        <button aria-label={t("Maximize or restore")} onClick={() => win.toggleMaximize()}>
           <Max size={12} />
         </button>
-        <button aria-label="Close Folio" onClick={() => win.close()}>
+        <button aria-label={t("Close Folio")} onClick={() => win.close()}>
           <Close size={15} />
         </button>
       </div>
@@ -129,9 +131,11 @@ function Thumb({ item }) {
 }
 function Gallery({ paths, go, grid }) {
   const [images, put] = useState({});
+  const [done, finish] = useState(false);
   useEffect(() => {
     let live = true;
     put({});
+    finish(false);
     const packages = paths.filter((s) => /\.(uasset|umap)$/i.test(s));
     async function load() {
       for (let i = 0; i < packages.length && live; i += 10) {
@@ -144,13 +148,18 @@ function Gallery({ paths, go, grid }) {
         for (const path of paths) {
           const len = view.getUint32(at, true);
           at += 4;
-          if (len) next[path] = packet(buf.slice(at, at + len));
+          next[path] = len ? packet(buf.slice(at, at + len)) : null;
           at += len;
         }
         put((old) => ({ ...old, ...next }));
       }
     }
-    if (grid) load().catch(() => {});
+    if (grid)
+      load()
+        .catch(() => {})
+        .finally(() => {
+          if (live) finish(true);
+        });
     return () => {
       live = false;
     };
@@ -163,10 +172,18 @@ function Gallery({ paths, go, grid }) {
           item = images[s];
         return (
           <button key={s} onClick={() => go(s)} className={grid ? "tile" : "asset lm-bed lm-bed--row"} title={s}>
-            {grid ? <Thumb item={item} /> : <Doc />}
+            {grid ? (
+              !done && item === undefined && /\.(uasset|umap)$/i.test(s) ? (
+                <Skeleton width="100%" height="auto" />
+              ) : (
+                <Thumb item={item} />
+              )
+            ) : (
+              <Doc />
+            )}
             <span>
               {grid ? name.replace(/\.uasset$/i, "") : name}
-              <small>{grid ? item?.kind || name.split(".").pop() : s.slice(0, split)}</small>
+              <small>{grid ? t(item?.kind) || name.split(".").pop() : s.slice(0, split)}</small>
             </span>
           </button>
         );
@@ -175,7 +192,35 @@ function Gallery({ paths, go, grid }) {
   );
 }
 const empty = { paths: [], count: 0 };
+function Loading({ grid }) {
+  return (
+    <div className={grid ? "gallery" : "loadingList"} role="status" aria-label={t("Loading")}>
+      {Array.from({ length: grid ? 48 : 18 }, (_, i) =>
+        grid ? (
+          <div className="tile" key={i}>
+            <Skeleton width="100%" height="auto" />
+            <Skeleton width={i % 2 ? "72%" : "55%"} />
+            <Skeleton width="35%" height={9} />
+          </div>
+        ) : (
+          <div className="asset" key={i}>
+            <Skeleton width={16} height={16} />
+            <div style={{ flex: 1 }}>
+              <Skeleton width={i % 2 ? "26%" : "19%"} />
+              <Skeleton width="43%" height={9} />
+            </div>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
 function App() {
+  const [language, setLanguage] = useState(locale);
+  function onLanguage(id) {
+    changeLanguage(id);
+    setLanguage(id);
+  }
   const [list, update] = useState([]),
     [active, pick] = useState(null),
     [screen, route] = useState("library"),
@@ -287,14 +332,14 @@ function App() {
         invoke("search", { query: fullQuery, packages, offset })
           .then((result) => {
             if (live) {
-              show({ ...result, term: fullQuery });
+              show({ ...result, term: fullQuery, packages, offset });
               if (box.current) box.current.scrollTop = 0;
             }
           })
           .catch((e) => {
-            if (live) fail(String(e));
+            if (live) show({ ...empty, term: fullQuery, packages, offset, error: String(e) });
           }),
-      130,
+      fullQuery ? 85 : 0,
     );
     return () => {
       live = false;
@@ -322,17 +367,36 @@ function App() {
     library = screen === "library",
     recent = screen === "recent",
     detail = screen === "detail";
+  const pending = page.term !== fullQuery || page.packages !== packages || page.offset !== offset;
+  // Keep the last page in place through quick keystrokes. Only a longer wait needs placeholders.
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    if (!pending) {
+      setDelayed(false);
+      return;
+    }
+    const timer = setTimeout(() => setDelayed(true), 180);
+    return () => clearTimeout(timer);
+  }, [pending]);
+  const loadingResults = library && pending && (delayed || !page.paths.length);
   function go(next) {
+    if (path !== next) {
+      why("");
+      read(null);
+    }
     toOpen.current = null;
+    if (detail && path === next) return;
     if (!detail) returnTo(recent ? "recent" : "library");
-    if (detail && path !== next) back([...past, path]);
-    else if (!detail) back([]);
+    if (detail) back([...past, path]);
+    else back([]);
     forward([]);
     select(next);
     route("detail");
   }
   function up() {
     if (!past.length) return route(end);
+    read(null);
+    why("");
     forward([path, ...future]);
     back(past.slice(0, -1));
     select(past.at(-1));
@@ -386,14 +450,14 @@ function App() {
   useEffect(() => {
     function press(e) {
       if (e.isComposing || e.defaultPrevented) return;
-      const menu = document.querySelector(".pickMenu");
+      const menu = document.querySelector(".lm-picker__menu");
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (menu) document.querySelector('.lm-select[aria-expanded="true"]')?.click();
         prompt((p) => !p);
         return;
       }
-      if (palette || menu || busy) return;
+      if (palette || menu || busy || (e.target.closest?.(".lm-picker") && !e.ctrlKey && e.key !== "Escape")) return;
       const writing = e.target.matches?.("input,textarea,[contenteditable=true]");
       if (editing) {
         if (!writing && typing(e)) {
@@ -413,9 +477,9 @@ function App() {
         return;
       }
       if (e.key === "Enter" && search.current && e.target === search.current) {
-        const first = recent ? recentPaths[0] : library && page.term === fullQuery ? page.paths[0] : null;
+        const first = recent ? recentPaths[0] : library && !pending ? page.paths[0] : null;
         if (first) go(first);
-        else if (library && page.term !== fullQuery) toOpen.current = fullQuery;
+        else if (library && pending) toOpen.current = fullQuery;
         return;
       }
       if (e.key === "ArrowDown" && e.target === search.current) {
@@ -469,24 +533,26 @@ function App() {
         />
       )}
       <nav className="rail">
-        {rail("Library", Books, library || detail, () => route("library"))}
-        {rail("Archives", Pak, screen === "report", () => route("report"), !report)}
-        {rail("Recent assets", Recent, recent, () => route("recent"), !report)}
+        {rail(t("Library"), Books, library || detail, () => route("library"))}
+        {rail(t("Archives"), Pak, screen === "report", () => route("report"), !report)}
+        {rail(t("Recent assets"), Recent, recent, () => route("recent"), !report)}
         <span className="space" />
-        {rail("Add game", Add, screen === "new", () => settings(true), !active)}
-        {rail("Settings", Gear, screen === "settings", () => settings(), !active)}
+        {rail(t("Add game"), Add, screen === "new", () => settings(true), !active)}
+        {rail(t("Settings"), Gear, screen === "settings", () => settings(), !active)}
       </nav>
       <div className="column">
         <header className="top" data-tauri-drag-region>
           {detail ? (
             <>
-              <BarButton label="Back" onClick={up}>
+              <BarButton label={t("Back")} onClick={up}>
                 <Left />
               </BarButton>
               <BarButton
-                label="Forward"
+                label={t("Forward")}
                 disabled={!future.length}
                 onClick={() => {
+                  read(null);
+                  why("");
                   back([...past, path]);
                   forward(future.slice(1));
                   select(future[0]);
@@ -500,19 +566,21 @@ function App() {
             </>
           ) : (
             <h2>
-              {editing ? "Settings" : recent ? "Recent assets" : library ? "Library" : "Archives"}{" "}
-              {listView && report && <small>{count(recent ? recentPaths.length : page.count)}</small>}
+              {editing ? t("Settings") : recent ? t("Recent assets") : library ? t("Library") : t("Archives")}{" "}
+              {listView && report && (!library || !pending) && (
+                <small>{count(recent ? recentPaths.length : page.count)}</small>
+              )}
             </h2>
           )}
           {library && report && (
             <Capsule
-              items={types}
+              items={types()}
               active={packages ? "packages" : "all"}
               onSelect={(v) => {
                 skip(0);
                 type(v === "packages");
               }}
-              ariaLabel="File types"
+              ariaLabel={t("File types")}
             />
           )}
           <span className="space" data-tauri-drag-region />
@@ -522,15 +590,15 @@ function App() {
                 <div className="lm-field search">
                   <Find />
                   <input
-                    aria-label="Filter results"
+                    aria-label={t("Filter results")}
                     type="search"
                     ref={search}
                     value={viewQuery}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder={library && scope ? "Filter these matches" : "Filter results"}
+                    placeholder={t("Filter results")}
                   />
                   <BarButton
-                    label="Clear filter"
+                    label={t("Clear filter")}
                     onClick={() => {
                       setText("");
                       find(false);
@@ -543,14 +611,14 @@ function App() {
                 library &&
                 report.locked > 0 && (
                   <Button size="sm" leading={<Lock />} onClick={() => route("report")}>
-                    {report.locked} locked
+                    {t("Locked")} {count(report.locked)}
                   </Button>
                 )
               )}
               {library && (
                 <BarButton
-                  label={grid ? "List view" : "Grid view"}
-                  title={grid ? "List view" : "Grid view"}
+                  label={grid ? t("List view") : t("Grid view")}
+                  title={grid ? t("List view") : t("Grid view")}
                   onClick={() => {
                     tiles(!grid);
                     store("grid", !grid);
@@ -563,8 +631,8 @@ function App() {
           )}
           <button
             className="lm-bed kTrigger"
-            title="Search everything (Ctrl+K)"
-            aria-label="Search everything"
+            title={t("Search everything") + " (Ctrl+K)"}
+            aria-label={t("Search everything")}
             onClick={() => prompt(true)}
           >
             <Find size={18} />
@@ -572,20 +640,20 @@ function App() {
           </button>
           {detail && (
             <Button on={inspect} leading={<Details />} onClick={() => toggle(!inspect)}>
-              Inspector
+              {t("Inspector")}
             </Button>
           )}
           {editing ? (
             <Button leading={<Left />} onClick={() => route(previous.current)}>
-              Back
+              {t("Back")}
             </Button>
           ) : (
             active && (
-              <Picker
-                name="Game profile"
-                game
+              <Select
+                ariaLabel={t("Game profile")}
+                className="profilePicker"
                 disabled={busy}
-                options={list}
+                options={gameOptions(list)}
                 value={active.id}
                 onChange={(id) => mount(list.find((p) => p.id === id))}
               />
@@ -595,6 +663,8 @@ function App() {
         {editing ? (
           <Preferences
             key={screen}
+            language={language}
+            onLanguage={onLanguage}
             adding={screen === "new"}
             list={list}
             active={active}
@@ -604,16 +674,20 @@ function App() {
             packages={prefs}
             setPackages={defaults}
           />
+        ) : busy || (!active && !error) ? (
+          <div className="collection">
+            <Loading grid={grid} />
+          </div>
         ) : !report ? (
           <div className="notice">
-            <h2>{busy ? "Opening " + active.name + "…" : error ? "Could not open archives" : "Game closed"}</h2>
-            <p>{error || (!busy ? "Open a profile to browse its files." : "Reading archive indexes with Urtext.")}</p>
+            <h2>{error ? t("Could not open archives") : t("No game open")}</h2>
+            <p>{diagnostic(error) || t("Choose a game to browse its files.")}</p>
             {!busy && active && (
               <div>
                 <Button variant="accent" onClick={() => mount(active)}>
-                  Open {active.name}
+                  {t("Open")}
                 </Button>
-                <Button onClick={() => settings()}>Game settings</Button>
+                <Button onClick={() => settings()}>{t("Game settings")}</Button>
               </div>
             )}
           </div>
@@ -621,9 +695,9 @@ function App() {
           <>
             {library && scope && (
               <div className="scope">
-                Search results for <span>{scope}</span>
+                {t("Results")} <span>{scope}</span>
                 <BarButton
-                  label="Clear result set"
+                  label={t("Clear search")}
                   onClick={() => {
                     narrow("");
                     skip(0);
@@ -631,44 +705,49 @@ function App() {
                 >
                   <Close />
                 </BarButton>
-                Type to filter these matches
+                {t("Type to filter")}
               </div>
             )}
-            <div className="collection" ref={box}>
-              {(recent ? recentPaths : page.paths).length ? (
+            <div
+              className="collection"
+              ref={box}
+              aria-busy={library && pending}
+              inert={library && pending && !loadingResults}
+            >
+              {loadingResults ? (
+                <Loading grid={grid} />
+              ) : (recent ? recentPaths : page.paths).length ? (
                 <Gallery paths={recent ? recentPaths : page.paths} grid={library && grid} go={go} />
               ) : (
                 <div className="notice">
                   <h2>
                     {viewQuery
-                      ? "No matching paths"
+                      ? t("No matches")
                       : recent
-                        ? "No recent assets"
+                        ? t("No recent assets")
                         : !report.files
-                          ? "No accessible files"
-                          : "No matching paths"}
+                          ? t("No files available")
+                          : t("No matches")}
                   </h2>
                   <p>
-                    {recent
-                      ? "Open a file in the library."
-                      : error ||
-                        (!report.files
-                          ? "Review the archive report for this profile."
-                          : "Try another search or switch file types.")}
+                    {recent && !viewQuery
+                      ? t("Open a file in the library.")
+                      : diagnostic(page.error) ||
+                        (!report.files ? t("Check the archive status.") : t("Try a different filter."))}
                   </p>
                   <Button onClick={() => route(recent ? "library" : "report")}>
-                    {recent ? "Library" : "Archive report"}
+                    {recent ? t("Library") : t("Archives")}
                   </Button>
                 </div>
               )}
             </div>
-            {library && page.count > 80 && (
+            {library && !pending && page.count > 80 && (
               <div className="pager">
-                <BarButton label="Previous page" disabled={!offset} onClick={() => skip(offset - 80)}>
+                <BarButton label={t("Previous page")} disabled={!offset} onClick={() => skip(offset - 80)}>
                   <Prev />
                 </BarButton>
-                {count(offset + 1)} – {count(offset + page.paths.length)} of {count(page.count)}
-                <BarButton label="Next page" disabled={offset + 80 >= page.count} onClick={() => skip(offset + 80)}>
+                {count(offset + 1)} – {count(offset + page.paths.length)} / {count(page.count)}
+                <BarButton label={t("Next page")} disabled={offset + 80 >= page.count} onClick={() => skip(offset + 80)}>
                   <Next />
                 </BarButton>
               </div>
@@ -677,37 +756,21 @@ function App() {
         ) : detail ? (
           problem ? (
             <div className="notice">
-              <h2>Preview unavailable</h2>
-              <p>{problem}</p>
-              <Button onClick={() => settings()}>Game settings</Button>
+              <h2>{t("Preview unavailable")}</h2>
+              <p>{diagnostic(problem)}</p>
+              <Button onClick={() => settings()}>{t("Game settings")}</Button>
             </div>
           ) : data ? (
             <View key={path} path={path} data={data} go={go} inspect={inspect} />
           ) : (
-            <div className="notice">Reading…</div>
+            <div className="previewStage">
+              <div className="loadingPreview" role="status" aria-label={t("Loading")}>
+                <Skeleton width="55%" height="auto" />
+              </div>
+            </div>
           )
         ) : (
-          <div className="report">
-            <h1>{active.name}</h1>
-            <p>
-              {report.mounted} mounted · {report.locked} locked · {count(report.files)} files · {count(report.packages)}{" "}
-              packages
-            </p>
-            {report.locked > 0 && <p>Choose an authorized local key file in settings to read encrypted archives.</p>}
-            <Button variant="accent" onClick={() => settings()}>
-              Game settings
-            </Button>{" "}
-            {report.files > 0 && <Button onClick={() => route("library")}>Open library</Button>}{" "}
-            <Button onClick={close}>Close game</Button>
-            <div className="problems">
-              {viewQuery && !report.messages.some((m) => matches(m, viewQuery)) && <p>No matching archives</p>}
-              {report.messages
-                .filter((m) => matches(m, viewQuery))
-                .map((msg, i) => (
-                  <div key={i}>{msg}</div>
-                ))}
-            </div>
-          </div>
+          <Archives report={report} query={viewQuery} settings={settings} route={route} close={close} />
         )}
       </div>
     </Frame>

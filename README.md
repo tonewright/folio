@@ -6,9 +6,11 @@ A local, read-only browser for Unreal Engine files. Windows prototype built with
 
 Run Folio.exe on Windows with WebView2. It starts with a generated sample every time. The 15 BC7 textures live in a pak. The 21,760-triangle static mesh lives in an IoStore container. Both use the same readers as a game. No game files are bundled.
 
-Close the game first. Select its profile or use **Add game**. Add each directory that directly contains archives. Later folders mount last. Select an engine preset and any required build-specific mappings. Choose **Save and open**. **Archives** shows inaccessible files and lets you close the game profile before playing.
+Close the game first. Select its profile or use **Add game**. Add each directory that directly contains archives. Later folders mount last. Select an engine preset and any required build-specific mappings. Choose **Save and open**. **Archives** lists each archive with its status and file size. For an IoStore index, the size belongs to the .utoc file itself. Type to filter by name, folder or status. **Close archives** releases the profile before you play.
 
 The first setup recognizes specific folder layouts for Wuthering Waves, Neverness to Everness and Silver Palace. Detection does not imply the installed build can be decoded. Stock Unreal, UE4 version 522 and a Wuthering Waves preset are available. The process check runs before opening archives and reading assets on Windows when an executable name is configured. It does not monitor a running game.
+
+**Settings → Folio → Language** applies immediately. First launch uses the first supported language in your system preferences, with English as the fallback. Folio offers English, Simplified Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. The translations await language review. Technical details from the engine and operating system can appear in the original language.
 
 Settings live in this Windows user's WebView storage. A profile holds only a path to an optional, authorized local key file. Rust reads it on mount. Use whitespace-separated 64-digit hexadecimal values in a local .txt or .keys file. Keep this file private and outside the checkout. No network key service is used. Removing a profile never removes its files.
 
@@ -32,13 +34,14 @@ Use Node 22.18+, npm, Rust 1.95 and the Windows MSVC build tools. Keep these che
 | urtext | 674eb5e40ad143390bd3091b526e56c394c15c3c |
 | tessitura | 3428026448dc25b428b6372298495fd7cc5eccd9 |
 | scena | a04a0df33998b050789b9e415cd2691b781c1574 |
-| lumen | fcc336e437452fe3b2866d3a045ad1260fadbda7 |
+| lumen | 8e95186390afa27570e23a7152121dd02f307baf |
 
 Build Lumen and Scena first with npm ci and npm run build in each. Then run these commands from Folio.
 
 ```powershell
 npm ci --ignore-scripts
 npm run build
+node --test
 cargo test --locked --release --manifest-path src-tauri/Cargo.toml
 ```
 

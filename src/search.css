@@ -1,17 +1,15 @@
-.enginePicker,
-.profilePicker {
-  min-width: 0;
-}
-.enginePicker .lm-select,
-.profilePicker .lm-select {
-  width: 100%;
-  gap: 12px;
-}
 .profilePicker {
   width: clamp(165px, 17vw, 224px);
 }
-.choice,
-.pickItem span,
+.languagePicker {
+  width: 200px;
+}
+.profilePicker .lm-select {
+  --lm-bed-mark: linear-gradient(95deg, var(--lm-accent-soft), transparent);
+}
+.profilePicker .lm-select::before {
+  border-inline-start: 2px solid var(--lm-accent);
+}
 .entry div,
 .entry small,
 .scope span {
@@ -19,53 +17,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-}
-.profilePicker .game {
-  background: none;
-  border-left: 0;
-  max-width: 100%;
-  --lm-bed: var(--lm-state-hover);
-  --lm-bed-mark: linear-gradient(95deg, var(--lm-accent-soft), transparent);
-}
-.lm-select[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-.pickMenu {
-  min-width: max(var(--trigger-width), 224px);
-  max-width: 390px;
-  padding: 5px;
-  border-radius: 8px;
-  z-index: 150;
-  background: color-mix(in oklab, var(--lm-surface) 94%, transparent);
-  overflow: auto;
-}
-.pickList {
-  outline: none !important;
-  max-height: min(350px, 60vh);
-  overflow: auto;
-}
-.pickItem {
-  display: flex;
-  align-items: center;
-  padding: 10px 12px;
-  gap: 10px;
-  outline: none !important;
-  color: var(--lm-fg-muted);
-}
-.pickItem span {
-  flex: 1;
-}
-.pickItem[data-selected] {
-  color: var(--lm-accent);
-  --lm-bed: var(--lm-accent-soft);
-}
-.pickItem[data-focused],
-.pickItem[data-hovered] {
-  --lm-bed: var(--lm-state-hover);
-  color: var(--lm-fg);
-}
-.pickItem[data-selected] svg:last-child {
-  color: var(--lm-accent);
 }
 .palette {
   position: fixed;
@@ -179,9 +130,7 @@
   .top .search {
     max-width: 175px;
   }
-  .top .game {
-    min-width: 0;
-  }
+
   .profilePicker {
     width: 155px;
   }
@@ -210,20 +159,4 @@
 }
 .palette footer {
   flex-wrap: wrap;
-}
-.choice {
-  display: block;
-  text-align: left;
-}
-.top .profilePicker .game {
-  background: none;
-  border-left: 0;
-}
-.profilePicker .lm-select,
-.enginePicker .lm-select {
-  width: 100%;
-  justify-content: space-between;
-}
-.top .profilePicker .game:before {
-  border-left: 2px solid var(--lm-accent);
 }

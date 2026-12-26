@@ -1,7 +1,7 @@
-import { Picker } from "./search";
+import { t, gameName, languages } from "./i18n";
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Button, BarButton, SettingList, Setting, Switch, glyph } from "@lumen/core";
+import { Button, BarButton, SettingList, Setting, Switch, Select, glyph } from "@lumen/core";
 import { FolderOpen, Plus, X, Boxes, Gamepad2, KeyRound, FileCode2, Check, Trash2, ArrowRight } from "lucide-react";
 const [Folder, Add, Clear, Box, Pad, Key, File, Tick, Trash, Next] = [
   FolderOpen,
@@ -15,11 +15,11 @@ const [Folder, Add, Clear, Box, Pad, Key, File, Tick, Trash, Next] = [
   Trash2,
   ArrowRight,
 ].map(glyph);
-const engines = {
-  stock: "Unreal Engine · Stock",
-  ue4: "Unreal 4.26 / 4.27 · Version 522",
-  kuro: "Wuthering Waves · Modified UE4",
-};
+const engines = () => ({
+  stock: "Unreal Engine · " + t("Default"),
+  ue4: "UE 4.26 / 4.27 · 522",
+  kuro: "Wuthering Waves · UE4",
+});
 const blank = () => ({
   id: crypto.randomUUID(),
   name: "",
@@ -29,7 +29,7 @@ const blank = () => ({
   engine: "stock",
   process: "",
 });
-export function Settings({ adding, list, active, save, remove, packages, setPackages, exit }) {
+export function Settings({ language, onLanguage, adding, list, active, save, remove, packages, setPackages, exit }) {
   const [p, set] = useState(() => (adding ? blank() : active)),
     [error, warn] = useState(""),
     [confirm, ask] = useState(false);
@@ -56,8 +56,8 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
           : {
               filters: [
                 k === "mappings"
-                  ? { name: "Mappings", extensions: ["usmap"] }
-                  : { name: "Local key file", extensions: ["txt", "keys"] },
+                  ? { name: t("Property mappings"), extensions: ["usmap"] }
+                  : { name: t("AES key file"), extensions: ["txt", "keys"] },
               ],
             }),
       });
@@ -76,12 +76,12 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
       <Icon />
       <span title={p[k]}>{p[k] ? p[k].split(/[\\/]/).pop() : empty}</span>
       {p[k] && (
-        <BarButton label="Clear file" onClick={() => update(k, "")}>
+        <BarButton label={t("Clear file")} onClick={() => update(k, "")}>
           <Clear />
         </BarButton>
       )}
       <Button size="sm" onClick={() => pick(k)}>
-        {p[k] ? "Change" : "Choose file"}
+        {p[k] ? t("Change") : t("Choose file")}
       </Button>
     </div>
   );
@@ -91,15 +91,15 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
         <label className="lm-field">
           <input
             type="search"
-            placeholder="Find a game"
-            aria-label="Find a game"
+            placeholder={t("Find a game")}
+            aria-label={t("Find a game")}
             value={query}
             onChange={(e) => filter(e.target.value)}
           />
         </label>
-        <h4>Game profiles</h4>
+        <h4>{t("Game profiles")}</h4>
         {list
-          .filter((g) => g.name.toLowerCase().includes(query.toLowerCase()))
+          .filter((g) => gameName(g).toLowerCase().includes(query.toLowerCase()))
           .map((g) => (
             <button
               key={g.id}
@@ -108,69 +108,61 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
               onClick={() => choose(g)}
             >
               {g.id === "sample" ? <Box size={18} /> : <Pad size={18} />}
-              <span>{g.name}</span>
+              <span>{gameName(g)}</span>
               {g.id === active.id && <Tick size={14} />}
             </button>
           ))}
         <Button leading={<Add />} onClick={() => choose(blank())}>
-          Add game
+          {t("Add game")}
         </Button>
-        <div className="private">
-          Stored on this PC
-          <br />
-          Only file paths are saved for keys.
-        </div>
+        <div className="private">{t("Profiles stay on this PC. Folio saves only the path to your key file.")}</div>
       </aside>
       <div className="sheet">
         <div className="scroll">
           <div className="section">
-            <h1>{p.name || "New game"}</h1>
-            <p>
-              {sample
-                ? "A generated Unreal archive and IoStore container for testing the viewer."
-                : "Close the game before opening its archives."}
-            </p>
+            <h1>{gameName(p) || t("New game")}</h1>
+            <p>{sample ? t("Sample files for testing previews.") : t("Quit the game before opening its files.")}</p>
             {!sample && (
               <>
                 <div className="fields">
                   <label>
-                    Profile name
+                    {t("Profile name")}
                     <div className="lm-field">
                       <input
-                        aria-label="Profile name"
+                        aria-label={t("Profile name")}
                         maxLength="70"
                         value={p.name}
                         onChange={(e) => update("name", e.target.value)}
-                        placeholder="Name this game"
                       />
                     </div>
                   </label>
                   <div className="engineField">
-                    Engine preset
-                    <Picker
-                      name="Engine preset"
+                    {t("Engine preset")}
+                    <Select
+                      className="enginePicker"
+                      ariaLabel={t("Engine preset")}
                       value={p.engine}
-                      options={Object.entries(engines).map(([id, name]) => ({ id, name }))}
+                      options={Object.entries(engines()).map(([value, label]) => ({ value, label }))}
                       onChange={(v) => update("engine", v)}
                     />
                   </div>
                 </div>
                 <div className="folderHead">
-                  <b>Archive folders</b>
+                  <b>{t("Archive folders")}</b>
                   <Button leading={<Add />} size="sm" onClick={() => pick("folders")}>
-                    Add folder
+                    {t("Add folder")}
                   </Button>
                 </div>
-                <p>Choose the folders containing .pak and .utoc files. Later folders take priority.</p>
+                <p>{t("Add folders with .pak or .utoc files. Later folders take priority.")}</p>
                 {p.folders.map((path, i) => (
                   <div className="folder" key={path}>
                     <Folder />
                     <span>{path}</span>
-                    <BarButton label="Change folder" onClick={() => pick("folders", i)}>
+                    <BarButton label={t("Change folder")} onClick={() => pick("folders", i)}>
                       <Next />
                     </BarButton>
                     <BarButton
-                      label="Remove folder"
+                      label={t("Remove folder")}
                       onClick={() =>
                         update(
                           "folders",
@@ -184,25 +176,25 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
                 ))}
                 <SettingList>
                   <Setting
-                    label="AES key file"
-                    hint="Optional. One authorized key per line, in hexadecimal."
-                    control={file("keyfile", Key, "No key file")}
+                    label={t("AES key file")}
+                    hint={t("One hex key per line.")}
+                    control={file("keyfile", Key, t("None"))}
                   />
                   <Setting
-                    label="Property mappings"
-                    hint="Use a .usmap matching your installed build."
-                    control={file("mappings", File, "No mappings")}
+                    label={t("Property mappings")}
+                    hint={t("Use the .usmap for this game version.")}
+                    control={file("mappings", File, t("None"))}
                   />
                   <Setting
-                    label="Game process"
-                    hint="Block reads while this executable is running."
+                    label={t("Game process")}
+                    hint={t("Pause file access while this process runs.")}
                     control={
                       <div className="lm-field">
                         <input
-                          aria-label="Game process"
+                          aria-label={t("Game process")}
                           value={p.process}
                           onChange={(e) => update("process", e.target.value)}
-                          placeholder="Optional .exe name"
+                          placeholder={t("Optional .exe name")}
                         />
                       </div>
                     }
@@ -212,9 +204,21 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
             )}
             <h4>Folio</h4>
             <Setting
-              label="Start with packages only"
-              hint="Show all files when a game has no accessible packages."
-              control={<Switch label="Start with packages only" checked={packages} onChange={setPackages} />}
+              label={t("Language")}
+              control={
+                <Select
+                  className="languagePicker"
+                  ariaLabel={t("Language")}
+                  options={languages}
+                  value={language}
+                  onChange={onLanguage}
+                />
+              }
+            />
+            <Setting
+              label={t("Show packages first")}
+              hint={t("Show all files if no packages are available.")}
+              control={<Switch label={t("Show packages first")} checked={packages} onChange={setPackages} />}
             />
           </div>
         </div>
@@ -225,13 +229,13 @@ export function Settings({ adding, list, active, save, remove, packages, setPack
               leading={<Trash />}
               onClick={() => (confirm ? remove(p.id) : ask(true))}
             >
-              {confirm ? "Confirm removal" : "Remove profile"}
+              {confirm ? t("Confirm removal") : t("Remove profile")}
             </Button>
           )}
           <span role="alert">{error}</span>
-          <Button onClick={exit}>Cancel</Button>
-          <Button variant="accent" disabled={!canSave} onClick={() => save({ ...p, name: p.name.trim() })}>
-            {sample ? "Open sample" : "Save and open"}
+          <Button onClick={exit}>{t("Cancel")}</Button>
+          <Button variant="accent" disabled={!canSave && !sample} onClick={() => save({ ...p, name: p.name.trim() })}>
+            {t("Save and open")}
           </Button>
         </footer>
       </div>

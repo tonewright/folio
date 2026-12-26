@@ -156,7 +156,9 @@ mod tests {
     #[test]
     fn sample_archive_to_preview() {
         let (game, report) = library::open(sample(std::path::Path::new(env!("OUT_DIR"))).unwrap()).unwrap();
-        assert_eq!(report.mounted, 2, "{:?}", report.messages);
+        assert_eq!(report.mounted, 2, "{:?}", report.archives);
+        assert_eq!(report.archives.len(), 2);
+        assert!(report.archives.iter().all(|a| a.status == "mounted" && !a.name.is_empty()));
         assert_eq!(game.search("ART jade", true, 0).count, 1);
         for (name, kind) in [
             ("Jade", "Texture"),
@@ -213,6 +215,11 @@ mod tests {
             ..Default::default()
         };
         let (game, report) = library::open(p).unwrap();
+        assert_eq!(report.archives.iter().filter(|a| a.status == "locked").count(), report.locked);
+        assert_eq!(
+            report.archives.iter().filter(|a| a.status == "mounted").count(),
+            report.mounted
+        );
         println!(
             "{} mounted, {} locked, {} files, {} packages",
             report.mounted, report.locked, report.files, report.packages

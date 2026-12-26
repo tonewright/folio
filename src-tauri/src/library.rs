@@ -16,11 +16,39 @@ pub struct Profile {
     pub process: String,
 }
 
+#[derive(Debug, Serialize)]
+pub struct ArchiveRow {
+    pub name: String,
+    folder: String,
+    bytes: Option<u64>,
+    pub status: &'static str,
+    error: Option<String>,
+}
+
+impl ArchiveRow {
+    fn new(folder: &str, name: String) -> Self {
+        let bytes = fs::metadata(Path::new(folder).join(&name)).ok().map(|m| m.len());
+        Self {
+            name,
+            folder: folder.into(),
+            bytes,
+            status: "mounted",
+            error: None,
+        }
+    }
+
+    fn failed(mut self, error: impl ToString) -> Self {
+        self.status = "failed";
+        self.error = Some(error.to_string());
+        self
+    }
+}
+
 #[derive(Default, Serialize)]
 pub struct Report {
     pub mounted: usize,
     pub locked: usize,
-    pub messages: Vec<String>,
+    pub archives: Vec<ArchiveRow>,
     pub files: usize,
     pub packages: usize,
 }
@@ -122,10 +150,11 @@ pub fn open(p: Profile) -> Result<(Library, Report)> {
             let name = item.file_name().to_string_lossy().into_owned();
             match OnDisk::open(&path) {
                 Ok(f) => files.push((name, f)),
-                Err(e) => report.messages.push(format!("{name}: {e}")),
+                Err(e) => report.archives.push(ArchiveRow::new(dir, name).failed(e)),
             }
         }
         for file in archives(files) {
+            let mut row = ArchiveRow::new(dir, file.name().to_owned());
             match file.open(&keys, pak, &All) {
                 Ok(()) => {
                     mounted.mount(file);
@@ -133,13 +162,14 @@ pub fn open(p: Profile) -> Result<(Library, Report)> {
                 }
                 Err(Refused::NoKey(_)) => {
                     report.locked += 1;
-                    report.messages.push(format!("{} · Key required", file.name()))
+                    row.status = "locked";
                 }
-                Err(e) => report.messages.push(format!("{} · {e}", file.name())),
+                Err(e) => row = row.failed(e),
             }
+            report.archives.push(row);
         }
     }
-    if report.mounted == 0 && report.messages.is_empty() {
+    if report.archives.is_empty() {
         bail!("No .pak or .utoc files found. Choose the folder containing the archives directly.")
     }
     let mut game = Game::new(mounted, dep);

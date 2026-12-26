@@ -1,7 +1,8 @@
+import { t, count } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Viewer, STUDIO, plain, controls, orbit, shading } from "@tonewright/scena";
 import { load, read } from "@tonewright/scena/wire";
-import { LineTabs, BarButton, Capsule, ToolBar, ToolName, ToolBarGap, Slider, glyph } from "@lumen/core";
+import { Skeleton, LineTabs, BarButton, Capsule, ToolBar, ToolName, ToolBarGap, Slider, glyph } from "@lumen/core";
 import { Scan, Sun, ArrowUpRight } from "lucide-react";
 const [Fit, Light, Open] = [Scan, Sun, ArrowUpRight].map(glyph);
 const normals = shading({
@@ -9,11 +10,11 @@ const normals = shading({
   shade: "vec3 shade(Surface s, Light l){return pow(.5+.5*s.normal,vec3(2.2));}",
 });
 const options = (values) => values.map((id) => ({ id, label: id }));
-const modes = options(["Clay", "Normals"]),
-  channels = options(["RGB", "R", "G", "B", "A"]);
+const channels = options(["RGB", "R", "G", "B", "A"]);
 function Model({ bytes }) {
   const ref = useRef(),
     draw = useRef();
+  const [ready, done] = useState(false);
   const [mode, setMode] = useState("Clay"),
     [gain, light] = useState(100),
     [error, fail] = useState("");
@@ -47,9 +48,14 @@ function Model({ bytes }) {
           viewer.changed();
         },
       };
-      viewer.ready().catch((e) => {
-        if (alive) fail(String(e));
-      });
+      viewer
+        .ready()
+        .then(() => {
+          if (alive) done(true);
+        })
+        .catch((e) => {
+          if (alive) fail(String(e));
+        });
     } catch (e) {
       fail(String(e));
     }
@@ -64,17 +70,27 @@ function Model({ bytes }) {
   if (error) return <div className="notice">{error}</div>;
   return (
     <div className="visual">
-      <canvas ref={ref} aria-label="Model preview" />
+      <canvas ref={ref} aria-label={t("Model preview")} />
+      {!ready && (
+        <div className="loadingPreview" role="status" aria-label={t("Loading")}>
+          <Skeleton width="55%" height="auto" />
+        </div>
+      )}
       <div className="mode">
-        <Capsule items={modes} active={mode} onSelect={setMode} ariaLabel="Shading" />
+        <Capsule
+          items={options(["Clay", "Normals"]).map((o) => ({ ...o, label: t(o.id) }))}
+          active={mode}
+          onSelect={setMode}
+          ariaLabel={t("Shading")}
+        />
       </div>
       <div className="tools">
-        <ToolBar label="Viewport">
-          <ToolName icon={<Light />}>Studio</ToolName>
+        <ToolBar label={t("Viewport")}>
+          <ToolName icon={<Light />}>{t("Studio")}</ToolName>
           <Slider
             inline
             hideLabel
-            label="Lighting"
+            label={t("Lighting")}
             min={20}
             max={175}
             value={gain}
@@ -84,7 +100,7 @@ function Model({ bytes }) {
           />
           <ToolBarGap />
           <BarButton
-            label="Reset view"
+            label={t("Reset view")}
             onClick={() => {
               draw.current?.reset();
               light(100);
@@ -114,7 +130,7 @@ function Texture({ data }) {
     <div className="visual texture">
       <canvas width={data.width} height={data.height} ref={ref} />
       <div className="mode">
-        <Capsule items={channels} active={mode} onSelect={setMode} ariaLabel="Channel" />
+        <Capsule items={channels} active={mode} onSelect={setMode} ariaLabel={t("Channel")} />
       </div>
     </div>
   );
@@ -125,7 +141,7 @@ function Text({ data }) {
   const text = file ? new TextDecoder().decode(buf) : "";
   return (
     <div className="text">
-      <h4>{file ? "First " + buf.length.toLocaleString() + " bytes" : "Objects"}</h4>
+      <h4>{file ? t("Preview") + " · " + count(buf.length) + " B" : t("Objects")}</h4>
       {file ? (
         <pre>
           {/[\x00-\x08\x0e-\x1f]/.test(text) ? Array.from(buf, (x) => x.toString(16).padStart(2, "0")).join(" ") : text}
@@ -148,10 +164,10 @@ export function View({ path, data, go, inspect }) {
       {(inspect || (!model && !tex)) && (
         <section className="about">
           <LineTabs
-            ariaLabel="Details"
+            ariaLabel={t("Details")}
             tabs={[
-              { id: "about", label: "About" },
-              { id: "inside", label: "Inside" },
+              { id: "about", label: t("Details") },
+              { id: "inside", label: t("Objects") },
             ]}
             active={tab}
             onSelect={change}
@@ -162,27 +178,27 @@ export function View({ path, data, go, inspect }) {
               .pop()
               .replace(/\.uasset$/i, "")}
           </h1>
-          <p>{data.kind}</p>
+          <p>{t(data.kind)}</p>
           {tab === "about" ? (
             <>
-              <h4>File</h4>
+              <h4>{t("File")}</h4>
               <div className="break">{path}</div>
               {data.size !== undefined && (
                 <div className="pair">
-                  <span>Size</span>
-                  {data.size.toLocaleString()} bytes
+                  <span>{t("Size")}</span>
+                  {count(data.size)} B
                 </div>
               )}
               {Object.entries(info).map(([k, v]) => (
                 <div key={k} className="pair">
-                  <span>{k}</span>
-                  {String(v)}
+                  <span>{t(k)}</span>
+                  {typeof v === "boolean" ? t(v ? "Yes" : "No") : typeof v === "number" ? count(v) : String(v)}
                 </div>
               ))}
             </>
           ) : (
             <>
-              <h4>Objects</h4>
+              <h4>{t("Objects")}</h4>
               {data.objects?.length ? (
                 data.objects.map((o, i) => (
                   <div className="break" key={i}>
@@ -190,11 +206,11 @@ export function View({ path, data, go, inspect }) {
                   </div>
                 ))
               ) : (
-                <p>No exported objects.</p>
+                <p>{t("No exported objects.")}</p>
               )}
             </>
           )}
-          {links.length > 0 && <h4>References</h4>}
+          {links.length > 0 && <h4>{t("References")}</h4>}
           {links.map((link, i) => (
             <button
               className="asset lm-bed lm-bed--row"
@@ -204,7 +220,7 @@ export function View({ path, data, go, inspect }) {
               onClick={() => go(link.path)}
             >
               <span>
-                {link.label}
+                {link.label === "Parent" ? t(link.label) : link.label}
                 <small>{link.name}</small>
               </span>
               {link.path && <Open />}
@@ -219,7 +235,7 @@ export function View({ path, data, go, inspect }) {
             <div>
               <h2>{path.split("/").pop()}</h2>
               <p>
-                {data.kind} · {tex ? info.Dimensions + " · " + info.Format : info.Triangles.toLocaleString() + " triangles"}
+                {t(data.kind)} · {tex ? info.Dimensions + " · " + info.Format : t("Triangles") + " " + count(info.Triangles)}
               </p>
             </div>
           </div>

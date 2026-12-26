@@ -1,26 +1,11 @@
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
-import { Button, Select, SelectValue, Popover, ListBox, ListBoxItem } from "react-aria-components";
-import { Kbd, glyph } from "@lumen/core";
-import {
-  Check,
-  ChevronDown,
-  Search,
-  File,
-  Archive,
-  History,
-  Gamepad2,
-  Settings,
-  Library,
-  ListFilter,
-  Plus,
-  Layers,
-} from "lucide-react";
+import { t, count, gameName, diagnostic } from "./i18n";
+import { Kbd, glyph, Skeleton } from "@lumen/core";
+import { Search, File, Archive, History, Gamepad2, Settings, Library, ListFilter, Plus, Layers } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import "./search.css";
 
-const [Tick, Down, Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack] = [
-  Check,
-  ChevronDown,
+const [Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack] = [
   Search,
   File,
   Archive,
@@ -32,40 +17,6 @@ const [Tick, Down, Find, Doc, Pak, Recent, Pad, Gear, Books, Filter, Add, Stack]
   Plus,
   Layers,
 ].map(glyph);
-
-export function Picker({ name, options, value, onChange, disabled = false, game = false }) {
-  return (
-    <Select
-      aria-label={name}
-      className={game ? "profilePicker" : "enginePicker"}
-      isDisabled={disabled}
-      selectedKey={value}
-      onSelectionChange={(key) => {
-        if (key != null && key !== value) onChange(key);
-      }}
-    >
-      <Button className={"lm-select" + (game ? " game" : "")}>
-        <SelectValue className="choice">{() => options.find((item) => item.id === value)?.name || name}</SelectValue>
-        <Down size={15} />
-      </Button>
-      <Popover className="pickMenu lm-glass" placement={game ? "bottom end" : "bottom start"} offset={6}>
-        <ListBox className="pickList" items={options}>
-          {(item) => (
-            <ListBoxItem className="pickItem lm-bed lm-bed--row" id={item.id} textValue={item.name}>
-              {({ isSelected }) => (
-                <>
-                  {game && <Pad />}
-                  <span>{item.name}</span>
-                  {isSelected && <Tick />}
-                </>
-              )}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
-    </Select>
-  );
-}
 
 export const matches = (s, q) =>
   q
@@ -120,26 +71,23 @@ export function Palette({ close, go, report, active, list, history, route, mount
       path.slice(0, path.lastIndexOf("/") + 1),
       () => go(path),
     );
-  if (!q) history.slice(0, 4).forEach((path) => file(path, "Recent assets"));
+  if (!q) history.slice(0, 4).forEach((path) => file(path, t("Recent assets")));
   if (q && ready && report) {
-    found.paths.slice(0, 12).forEach((path) => file(path, "Packages and files"));
-    if (found.count)
-      push("Results", Filter, "Show all " + found.count.toLocaleString() + " matches", "Filter within these results", () =>
-        results(q),
-      );
+    found.paths.slice(0, 12).forEach((path) => file(path, t("Packages and files")));
+    if (found.count) push(t("Results"), Filter, t("Show all") + " · " + count(found.count), "", () => results(q));
   }
   for (const [Icon, label, action] of [
-    [Books, "Library", () => route("library")],
-    [Pak, "Archives", () => route("report")],
-    [Recent, "Recent assets", () => route("recent")],
-    [Gear, "Settings", () => settings()],
-    [Add, "Add game", () => settings(true)],
+    [Books, t("Library"), () => route("library")],
+    [Pak, t("Archives"), () => route("report")],
+    [Recent, t("Recent assets"), () => route("recent")],
+    [Gear, t("Settings"), () => settings()],
+    [Add, t("Add game"), () => settings(true)],
   ]) {
-    if (matches(label, q) && (report || Icon === Gear || Icon === Add)) push("Navigate", Icon, label, "", action);
+    if (matches(label, q) && (report || Icon === Gear || Icon === Add)) push(t("Navigate"), Icon, label, "", action);
   }
   for (const g of list)
-    if (matches(g.name, q))
-      push("Games", Pad, g.name, g.id === active?.id && report ? "Open" : "Open profile", () =>
+    if (matches(gameName(g), q))
+      push(t("Games"), Pad, gameName(g), g.id === active?.id && report ? "✓" : "", () =>
         g.id === active?.id && report ? route("library") : mount(g),
       );
   const index = Math.min(cursor, options.length - 1);
@@ -187,7 +135,7 @@ export function Palette({ close, go, report, active, list, history, route, mount
   return (
     <dialog
       ref={dialog}
-      aria-label="Quick search"
+      aria-label={t("Search everything")}
       className="palette"
       onCancel={close}
       onClick={(e) => {
@@ -203,8 +151,8 @@ export function Palette({ close, go, report, active, list, history, route, mount
             aria-controls="choices"
             aria-expanded="true"
             aria-activedescendant={index >= 0 ? "row" + index : undefined}
-            aria-label="Search packages, files, games and commands"
-            placeholder="Search packages, files, games and commands"
+            aria-label={t("Search files, games and commands")}
+            placeholder={t("Search files, games and commands")}
             value={query}
             onChange={(e) => {
               queued.current = null;
@@ -215,9 +163,13 @@ export function Palette({ close, go, report, active, list, history, route, mount
           />
           <Kbd>Esc</Kbd>
         </div>
-        <div className="commands" ref={rows} role="listbox" id="choices" aria-label="Results">
-          {pending && <p>Searching…</p>}
-          {ready && found?.error && <p>{found.error}</p>}
+        <div className="commands" ref={rows} role="listbox" id="choices" aria-label={t("Results")}>
+          {pending && (
+            <div className="entry" role="status" aria-label={t("Searching")}>
+              <Skeleton width="58%" />
+            </div>
+          )}
+          {ready && found?.error && <p>{diagnostic(found.error)}</p>}
           {options.map(({ Icon, label, group, hint }, i) => (
             <div key={i}>
               {group !== options[i - 1]?.group && <h4>{group}</h4>}
@@ -239,16 +191,16 @@ export function Palette({ close, go, report, active, list, history, route, mount
               </div>
             </div>
           ))}
-          {!pending && !options.length && <p>No matches</p>}
+          {!pending && !options.length && <p>{t("No matches")}</p>}
         </div>
         <footer>
-          <span>{active?.name || "Folio"}</span>
+          <span>{active ? gameName(active) : "Folio"}</span>
           {q && ready && found.count > 0 && report ? (
             <span>
-              <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> All {found.count.toLocaleString()} matches
+              <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> {t("Show all")} · {count(found.count)}
             </span>
           ) : (
-            <span>↑ ↓ Navigate</span>
+            <span>↑ ↓ {t("Navigate")}</span>
           )}
         </footer>
       </section>
