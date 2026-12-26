@@ -5,6 +5,8 @@
 
 use super::*;
 use crate::document::Sort;
+use crate::views::look::{Coverage, Look};
+use scena_wire::Format;
 use serde_json::{json, Value};
 
 fn json(value: impl serde::Serialize) -> Value {
@@ -76,6 +78,18 @@ fn a_model_is_a_payload_with_its_counts() {
     let (header, payload) = unpack(&packet);
     assert_eq!((&header["triangles"], &header["bones"]), (&json!(21_760), &json!(0)));
     assert!(!payload.is_empty());
+}
+
+#[test]
+fn a_material_shows_as_its_colour_texture_in_the_form_the_gpu_reads() {
+    let (library, _) = open_sample("look");
+    let look = library.look("/Game/Art/MI_JadeGlass");
+    assert_eq!((look.texture.as_deref(), look.coverage), (Some("Client/Content/Art/T_Jade.uasset"), Coverage::Solid));
+    assert_eq!(library.look("/Game/Art/M_Glass"), Look::default());
+    let pixels = library.pixels(&look.texture.unwrap()).unwrap();
+    let sizes = (0..pixels.levels).map(|level| pixels.format.bytes(pixels.width >> level, pixels.height >> level));
+    assert_eq!(pixels.bytes.len() as u64, sizes.sum::<u64>());
+    assert!(pixels.format != Format::Rgba8 && pixels.srgb);
 }
 
 #[test]

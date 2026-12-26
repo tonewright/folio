@@ -10,6 +10,7 @@ use crate::kind::Kind;
 use crate::profiles::Profile;
 use crate::{keys, process};
 use anyhow::{ensure, Context, Result};
+use folders::archives_in;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Deref;
@@ -18,6 +19,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use urtext_unreal::files::Keep;
 use urtext_unreal::{All, Game, Mounted, OnDisk, Worker};
 
+mod folders;
 mod open;
 
 #[cfg(test)]
@@ -202,8 +204,8 @@ impl Library {
         let keys = keys::read(&self.profile.keyfile)?;
         let mut mounted = Mounted::default();
         for folder in &self.profile.folders {
-            for archive in open::archives_in(folder)?.0 {
-                let wanted = self.places[wanted] == (folder.clone(), archive.name().to_owned());
+            for (folder, archive) in archives_in(folder, self.profile.engine)?.archives {
+                let wanted = self.places[wanted] == (folder, archive.name().to_owned());
                 if wanted || !archive.name().to_ascii_lowercase().ends_with(".pak") {
                     let keep: &dyn Keep = if wanted { &All } else { &|_: &str| false };
                     match archive.open(&keys, self.profile.engine.paks(), keep) {

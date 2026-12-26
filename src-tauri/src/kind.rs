@@ -5,7 +5,7 @@
 
 use crate::catalogue::extension;
 use serde::{Deserialize, Serialize};
-use urtext_unreal::{DataTable, Header, Material, SkeletalMesh, StaticMesh, Texture};
+use urtext_unreal::{DataTable, Export, Header, Material, SkeletalMesh, StaticMesh, Texture};
 
 /// What a file is. The interface names each in `src/browse/kinds.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, Serialize)]
@@ -40,6 +40,11 @@ impl Kind {
 
     /// The kind of a package by the classes of its objects. The first that fits is what a person opens the package for.
     pub fn of_package(header: &Header) -> Self {
+        Self::asset(header).map_or(Self::Package, |(kind, _)| kind)
+    }
+
+    /// The object of a package that gives it its kind, unless that is [`Kind::Package`].
+    pub fn asset<'h>(header: &'h Header) -> Option<(Self, &'h Export)> {
         [
             (Self::Texture, Texture::CLASSES),
             (Self::Mesh, SkeletalMesh::CLASSES),
@@ -48,8 +53,7 @@ impl Kind {
             (Self::Table, DataTable::CLASSES),
         ]
         .into_iter()
-        .find_map(|(kind, classes)| header.exported(classes).map(|_| kind))
-        .unwrap_or(Self::Package)
+        .find_map(|(kind, classes)| header.exported(classes).map(|export| (kind, export)))
     }
 
     /// The kind of a file that is not a package, by its extension.

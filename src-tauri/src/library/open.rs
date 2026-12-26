@@ -3,16 +3,18 @@
 
 //! Opens a game's archives and reports how each one went.
 
+use super::folders::archives_in;
 use super::{Library, UNKNOWN};
 use crate::catalogue::{Catalogue, Listing};
+use crate::hands::each;
 use crate::profiles::Profile;
 use crate::{input, keys, process};
 use anyhow::{ensure, Context, Result};
 use serde::Serialize;
-use std::fs;
 use std::path::Path;
 use std::sync::atomic::AtomicU8;
-use urtext_unreal::{archives, Archive, Game, Mappings, Mounted, OnDisk, Refused};
+use std::{fs, iter};
+use urtext_unreal::{Game, Mappings, Mounted, OnDisk, Refused};
 
 /// The largest mappings file Folio reads.
 const MAPPINGS_BYTES: u64 = 256 << 20;
@@ -68,14 +70,18 @@ pub fn open(profile: Profile) -> Result<(Library, Report)> {
     let (mut rows, mut listings, mut places) = (Vec::new(), Vec::new(), Vec::new());
     let mut mounted = Mounted::default();
     for folder in &profile.folders {
-        let (archives, failed) = archives_in(folder)?;
-        rows.extend(failed.into_iter().map(|(name, error)| Row::new(folder, &name, Err(error))));
-        for archive in archives {
+        let found = archives_in(folder, profile.engine)?;
+        rows.extend(found.failed.into_iter().map(|(folder, name, error)| Row::new(&folder, &name, Err(error))));
+        let opened = each(&found.archives, |(_, archive)| {
             let listing = Listing::default();
-            let opened = archive.open(&keys, profile.engine.paks(), &listing).map(|()| places.len());
-            rows.push(Row::new(folder, archive.name(), opened.clone()));
-            if opened.is_ok() {
-                places.push((folder.clone(), archive.name().to_owned()));
+            archive.open(&keys, profile.engine.paks(), &listing).map(|()| listing)
+        });
+        for ((folder, archive), opened) in found.archives.into_iter().zip(opened) {
+            let (listing, opened) =
+                opened.map_or_else(|error| (None, Err(error)), |held| (Some(held), Ok(places.len())));
+            rows.push(Row::new(&folder, archive.name(), opened));
+            if let Some(listing) = listing {
+                places.push((folder, archive.name().to_owned()));
                 listings.push(listing);
                 mounted.mount(archive);
             }
@@ -91,39 +97,15 @@ pub fn open(profile: Profile) -> Result<(Library, Report)> {
         packages: catalogue.packages(),
         archives: rows,
     };
-    let kinds = std::iter::repeat_with(|| AtomicU8::new(UNKNOWN)).take(catalogue.rows_held()).collect();
+    let kinds = iter::repeat_with(|| AtomicU8::new(UNKNOWN)).take(catalogue.rows_held()).collect();
     let (older, documents, replaced) = Default::default();
     Ok((Library { game, catalogue, kinds, older, places, profile, documents, replaced }, report))
-}
-
-type Failed = Vec<(String, Refused)>;
-
-/// Returns the archives of a folder in the order the engine mounts them, and the files that cannot be read.
-pub fn archives_in(folder: &str) -> Result<(Vec<Archive<OnDisk>>, Failed)> {
-    let (mut files, mut failed) = (Vec::new(), Vec::new());
-    for entry in Path::new(folder).read_dir().with_context(|| folder.to_owned()).context("Cannot open folder")? {
-        let entry = entry?;
-        if !entry.file_type()?.is_file() || !is_archive(&entry.path()) {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        match OnDisk::open(&entry.path()) {
-            Ok(file) => files.push((name, file)),
-            Err(error) => failed.push((name, error.into())),
-        }
-    }
-    Ok((archives(files), failed))
 }
 
 /// Returns the game of `mounted` files, read as `profile` says.
 pub fn game(mounted: Mounted<OnDisk>, profile: &Profile) -> Result<Game<OnDisk>> {
     let game = Game::new(mounted, profile.engine.packages());
     Ok(if profile.mappings.is_empty() { game } else { game.with_mappings(mappings(&profile.mappings)?) })
-}
-
-fn is_archive(path: &Path) -> bool {
-    let ext = path.extension().unwrap_or_default();
-    ["pak", "utoc", "ucas"].iter().any(|archive| ext.eq_ignore_ascii_case(archive))
 }
 
 fn mappings(path: &str) -> Result<Mappings> {

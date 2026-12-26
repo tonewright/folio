@@ -29,6 +29,16 @@ export const withFound = (games, found) => [
   ...found.filter((game) => !games.some((other) => other.id === game.id)),
 ];
 
+/**
+ * Returns `games` with every folder of those `found` on this PC, where a profile has the `Paks` folder alone. Folio once
+ * found no other, though a game can keep archives beside it.
+ */
+export const withFolders = (games, found) =>
+  games.map((game) => {
+    const folders = found.find((other) => other.id === game.id)?.folders;
+    return folders && game.folders.join() === folders[0] + "\\Paks" ? { ...game, folders } : game;
+  });
+
 export const withoutGame = (games, id) => games.filter((game) => game.id !== id);
 
 /** Returns `folders` with `path` at `index`, or at the end, and no folder twice. */

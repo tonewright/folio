@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blankGame, isComplete, withFolder, withFound, withGame, withoutGame } from "../src/state/games.js";
+import { blankGame, isComplete, withFolder, withFolders, withFound, withGame, withoutGame } from "../src/state/games.js";
 
 const games = [{ id: "sample" }, { id: "a", name: "A" }];
 
@@ -28,4 +28,11 @@ test("a folder is added or replaced, and never listed twice", () => {
 
 test("a found game is added unless its profile is there already", () => {
   assert.deepEqual(withFound(games, [{ id: "a", name: "Found" }, { id: "b" }]), [...games, { id: "b" }]);
+});
+
+test("a profile with only the Paks folder of a found game gets its other folders, and an edited one stays", () => {
+  const found = [{ id: "a", folders: ["C:\\Content", "C:\\Saved"] }];
+  const after = (...folders) => withFolders([{ id: "a", keyfile: "k", folders }], found)[0];
+  assert.deepEqual(after("C:\\Content\\Paks"), { id: "a", keyfile: "k", folders: found[0].folders });
+  assert.deepEqual(after("C:\\Content\\Paks", "D:\\Mine").folders, ["C:\\Content\\Paks", "D:\\Mine"]);
 });

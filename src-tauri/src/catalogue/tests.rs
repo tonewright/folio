@@ -38,10 +38,10 @@ fn found(catalogue: &Catalogue, archive: Option<usize>, folder: &str, text: &str
 #[test]
 fn the_files_of_a_folder_come_before_those_of_its_folders_and_the_parts_of_a_package_are_left_out() {
     let catalogue = catalogue();
-    let art = ["Game/Art/T_A.uasset", "Game/Art/T_A.ubulk", "Game/Art/t_b.UASSET"];
+    let art = ["Game/Art/T_A.uasset", "Game/Art/t_b.UASSET"];
     assert_eq!(found(&catalogue, None, "Game/Art/", ""), art);
     assert_eq!(found(&catalogue, None, "game/", "").first().unwrap(), "Game/Art.ini");
-    assert_eq!((catalogue.len(), catalogue.packages()), (7, 4));
+    assert_eq!((catalogue.len(), catalogue.packages()), (6, 4));
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn an_archive_lists_what_it_holds_whether_or_not_the_game_sees_it() {
     let catalogue = catalogue();
     assert_eq!(found(&catalogue, Some(0), "Game/Art/Old/", ""), ["Game/Art/Old/T_Gone.uasset"]);
     assert_eq!(found(&catalogue, None, "Game/Art/Old/", "").len(), 0);
-    // A part of a package that another archive holds stands alone.
+    // A part of a package that another archive holds stands alone here, and not in the game.
     let patch = ["Game/Art/T_A.ubulk", "Game/Art/t_b.UASSET", "Game/New/T_C.uasset"];
     assert_eq!(found(&catalogue, Some(1), "", ""), patch);
     assert_eq!(found(&catalogue, Some(9), "", "").len(), 0);
@@ -74,10 +74,10 @@ fn a_folder_lists_those_inside_it_with_the_files_below_each() {
     let expected = |held: &[(&str, usize, bool)]| -> Vec<_> {
         held.iter().map(|&(path, files, nested)| (path.to_owned(), files, nested)).collect()
     };
-    assert_eq!(inside(None, ""), expected(&[("Engine/", 1, false), ("Game/", 6, true)]));
+    assert_eq!(inside(None, ""), expected(&[("Engine/", 1, false), ("Game/", 5, true)]));
     assert_eq!(
         inside(None, "Game/"),
-        expected(&[("Game/Art/", 3, false), ("Game/Maps/", 1, false), ("Game/New/", 1, false)])
+        expected(&[("Game/Art/", 2, false), ("Game/Maps/", 1, false), ("Game/New/", 1, false)])
     );
     assert_eq!(inside(Some(0), "Game/Art/"), expected(&[("Game/Art/Old/", 1, false)]));
     assert_eq!(inside(Some(1), "Game/"), expected(&[("Game/Art/", 2, false), ("Game/New/", 1, false)]));
@@ -86,7 +86,7 @@ fn a_folder_lists_those_inside_it_with_the_files_below_each() {
 #[test]
 fn a_path_matches_every_word_in_any_order_and_case_and_a_kept_result_never_changes_an_answer() {
     let queries =
-        [("", 7), ("t", 5), ("t_", 4), ("T_ aRt", 3), (r"Art\T_", 3), ("élan", 1), ("t_b", 1), ("t_", 4), ("t_ zz", 0)];
+        [("", 6), ("t", 4), ("t_", 3), ("T_ aRt", 2), (r"Art\T_", 2), ("élan", 1), ("t_b", 1), ("t_", 3), ("t_ zz", 0)];
     let kept = catalogue();
     for (text, count) in queries {
         assert_eq!(found(&kept, None, "", text), found(&catalogue(), None, "", text), "{text}");

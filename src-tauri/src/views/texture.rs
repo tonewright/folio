@@ -72,7 +72,7 @@ pub fn thumbnail(game: &Game<OnDisk>, path: &str) -> Result<Vec<u8>> {
 }
 
 /// Decodes the largest installed level of `texture` whose sides are at most `side` pixels.
-fn decode<S: ReadAt>(texture: &Texture, streams: &mut Streams<'_, S>, side: u32) -> Result<Option<Image>> {
+pub fn decode<S: ReadAt>(texture: &Texture, streams: &mut Streams<'_, S>, side: u32) -> Result<Option<Image>> {
     let format = texture.dxgi().and_then(Format::from_dxgi).context("Texture format not supported by Tessitura")?;
     for level in &texture.levels {
         let (width, height) = (level.width, level.height);

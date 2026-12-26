@@ -4,6 +4,7 @@
 //! The engine presets a profile can choose.
 
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 use urtext_unreal::{assets::Frozen, Departures, PakDepartures};
 
 /// The object version of Unreal Engine 4.26 and 4.27, for packages that do not state their own.
@@ -32,6 +33,19 @@ impl Engine {
         }
     }
 
+    /// Whether the game reads another folder in the place of `folder`. Wuthering Waves can have its textures twice, in
+    /// folders that end with `HD` and `UHD`, and loads one of the two. Folio reads the larger ones.
+    pub fn passes_over(self, folder: &Path) -> bool {
+        let name = folder.file_name().unwrap_or_default().to_string_lossy();
+        let small = name.len().checked_sub(2).and_then(|at| name.split_at_checked(at));
+        self == Self::Kuro
+            && small.is_some_and(|(before, size)| {
+                size.eq_ignore_ascii_case("HD")
+                    && !before.ends_with(['u', 'U'])
+                    && folder.with_file_name(format!("{before}UHD")).is_dir()
+            })
+    }
+
     pub fn packages(self) -> Departures {
         match self {
             Self::Stock => Departures::STOCK,
@@ -42,8 +56,11 @@ impl Engine {
                 offsets_from_here: true,
                 longer_sections: Some("KuroRuntimeLODBias_PackedData2".into()),
                 longer_skeletons: true,
+                bodies_apart: Some("bUseStandaloneBodySetup".into()),
+                level_distances: Some("bUseKuroLODDistance".into()),
+                listed_sections: true,
+                sparse_distances: true,
                 frozen: Some(Frozen { textures: 176, entry: 32 }),
-                ..Departures::STOCK
             },
         }
     }

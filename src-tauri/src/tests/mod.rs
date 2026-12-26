@@ -242,3 +242,39 @@ fn timed<T>(what: &str, work: impl FnOnce() -> T) -> T {
     println!("{what}: {:?}", start.elapsed());
     result
 }
+
+#[test]
+fn the_archives_below_a_folder_mount_by_version_and_patches_after_all_others() {
+    let dir = folder("below");
+    let put = |at: &str, name: &str, path: &'static str, held: &str| {
+        fs::create_dir_all(dir.join(at)).unwrap();
+        let file = Packed { path, data: held.into(), compressed: false, encrypted: None };
+        fs::write(dir.join(at).join(name), pak(&[file], false, None).bytes).unwrap();
+    };
+    put("", "A_P.pak", "Game/A.txt", "patch");
+    put("4.0.10", "A.pak", "Game/A.txt", "base");
+    put("4.0.10", "B.pak", "Game/B.txt", "new");
+    put("4.0.9", "B.pak", "Game/B.txt", "old");
+    let (library, report) = library::open(Profile { folders: vec![text(dir)], ..Profile::default() }).unwrap();
+    assert_eq!(statuses(&report), ["B.pak", "A.pak", "B.pak", "A_P.pak"].map(|name| (name, Status::Mounted)));
+    let read = |path, archive| library.bytes(&File { path: String::from(path), archive }, "", 0, 99).unwrap();
+    assert_eq!([read("Game/A.txt", None), read("Game/B.txt", None)], [b"patch".to_vec(), b"new".to_vec()]);
+    // Of two archives with one name, each is opened alone from its own folder.
+    assert_eq!(read("Game/B.txt", Some(0)), b"old");
+}
+
+#[test]
+fn the_smaller_of_two_sets_of_textures_is_passed_over_where_the_game_has_both() {
+    let dir = folder("sizes");
+    for set in ["HD", "UHD", "Pack_HD", "Pack_UHD", "Lone_HD"] {
+        fs::create_dir_all(dir.join(set)).unwrap();
+        fs::write(dir.join(set).join(format!("{set}.pak")), vec![0; 300]).unwrap();
+    }
+    let names = |engine| {
+        let profile = Profile { folders: vec![text(dir.clone())], engine, ..Profile::default() };
+        let (_, report) = library::open(profile).unwrap();
+        report.archives.into_iter().map(|row| row.name).collect::<Vec<_>>()
+    };
+    assert_eq!(names(Engine::Kuro), ["Lone_HD.pak", "Pack_UHD.pak", "UHD.pak"]);
+    assert_eq!(names(Engine::Stock).len(), 5);
+}

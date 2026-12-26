@@ -24,6 +24,7 @@ on beyond that, the tests [compare](#what-the-tests-hold).
 | `kind` | What kind of file one is, by its class, its extension or its first bytes |
 | `kept` | Holds the last thing made, for the views that are asked for a part at a time |
 | `packet` | Writes what is not JSON |
+| `hands` | Works on several things at a time, as when archives open |
 | `process` | Refuses to read while the game runs |
 
 `build` generates the sample library as Folio is compiled.
@@ -37,7 +38,8 @@ folder is a range of that list, so it opens as fast in a game of 400,000 files a
 **Long things come in parts.** A list of files, a tree's branch, a table and a file's bytes are asked for by offset and
 limit, so the interface never holds more than it shows and a little beside it.
 
-**A packet** carries a picture, a mesh or a text: the length of a JSON header, the header, then raw pixels or a mesh. A
+**A packet** carries a picture, a mesh with its textures or a text: the length of a JSON header, the header, then the raw
+data. A mesh's textures stay compressed, as the GPU reads them. A
 4096-pixel texture is 64 MB, which would be far slower as JSON.
 
 ## The interface, in `src`

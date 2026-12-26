@@ -121,7 +121,14 @@ impl Catalogue {
             }
         }
         let mut catalogue = Self { folders, files, game: Vec::new(), archives, recent: Recent::default() };
-        catalogue.game = (0..catalogue.files.len() as Row).filter(|&row| sees(&catalogue.path(row))).collect();
+        // A patch can hold a part of a package alone. In the game it belongs to the package, which another archive holds.
+        let part = |path: &str| {
+            names::part_stem(path).is_some_and(|stem| {
+                names::PACKAGES.iter().any(|package| catalogue.row(&format!("{stem}{package}")).is_some())
+            })
+        };
+        let seen = |&row: &Row| Some(catalogue.path(row)).is_some_and(|path| !part(&path) && sees(&path));
+        catalogue.game = (0..catalogue.files.len() as Row).filter(seen).collect();
         catalogue
     }
 

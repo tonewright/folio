@@ -155,7 +155,7 @@ export function Settings({
                     {t("Add folder")}
                   </Button>
                 </div>
-                <p>{t("Add folders with .pak or .utoc files. Later folders take priority.")}</p>
+                <p>{t("Add folders with .pak or .utoc files. The folders inside them are read too. Later folders take priority.")}</p>
                 {profile.folders.map((path, i) => (
                   <div className="folder" key={path}>
                     <IconFolder />

@@ -4,6 +4,7 @@
 //! What the interface shows of a file. Each view reads only what it needs, when a person asks for it.
 
 pub mod bytes;
+pub mod look;
 pub mod material;
 pub mod mesh;
 pub mod properties;
@@ -16,7 +17,7 @@ use crate::library::{File, Library, Source};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use urtext_unreal::files::{Ranges, Reader};
-use urtext_unreal::{Game, OnDisk, Reference, Worker};
+use urtext_unreal::{Export, Game, OnDisk, Reference, Worker};
 
 /// A way to look at a file. The interface has a tab for each, in `src/viewer/views.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -37,7 +38,7 @@ pub enum View {
 #[derive(Debug, Serialize)]
 pub struct About {
     pub kind: Kind,
-    /// The class of a package's first object.
+    /// The class of a package's main object.
     pub class: Option<String>,
     /// The archive the file is read from.
     pub archive: usize,
@@ -168,7 +169,11 @@ fn package(game: &Game<OnDisk>, path: &str, about: &mut About) -> Result<()> {
     let opened = game.package(path, &mut worker)?.context("This file is not mounted.")?;
     let header = &opened.header;
     about.kind = Kind::of_package(header);
-    about.class = header.exports().iter().find_map(|export| header.class(export)).map(str::to_owned);
+    let stem = package_stem(path).map(|stem| stem.rsplit('/').next().unwrap_or(stem)).unwrap_or_default();
+    let named = |export: &&Export| header.spelled(export.name).eq_ignore_ascii_case(stem);
+    let main = Kind::asset(header).map(|(_, export)| export).or_else(|| header.exports().iter().find(named));
+    let class = |export| header.class(export);
+    about.class = main.and_then(class).or_else(|| header.exports().iter().find_map(class)).map(str::to_owned);
     about.views.extend(match about.kind {
         Kind::Texture => Some(View::Picture),
         Kind::Mesh => Some(View::Model),

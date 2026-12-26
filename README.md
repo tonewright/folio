@@ -37,7 +37,7 @@ folder of each drive. For any other game, or one you install later, choose **Add
 
 | Setting | What it is |
 | :--- | :--- |
-| **Archive folders** | The folders that directly hold `.pak` or `.utoc` files. A file in a later folder replaces the same file in an earlier one. |
+| **Archive folders** | The folders that hold `.pak` or `.utoc` files, at any depth. A file in a later folder replaces the same file in an earlier one. For Wuthering Waves these are `Client\Content`, which holds its textures beside `Paks`, and `Client\Saved\Resources`, which holds its patches. |
 | **Engine preset** | `Unreal Engine · Default` for the stock engine, `UE 4.26 / 4.27 · 522` where packages do not state their version, or `Wuthering Waves · UE4`. |
 | **AES key file** | The keys of encrypted archives. See below. |
 | **Property mappings** | A `.usmap` of this version of the game. Unreal Engine 5 games mostly need one. |
@@ -66,7 +66,7 @@ file and open the game again. Folio stores where the file is, never what is in i
 | File | Views |
 | :--- | :--- |
 | Texture | The largest installed level of up to 4096 pixels, whole or by channel |
-| Skeletal or static mesh | The first installed level of detail: shaded, as a wireframe or by its normals |
+| Skeletal or static mesh | The first installed level of detail: with its colour textures, in plain clay, as a wireframe or by its normals |
 | Material | Its textures as pictures, its colours, numbers and switches, and its parent |
 | Data table | Its rows as a grid that you can filter |
 | Any package | Its properties as a tree that you can search, and the packages it uses |
@@ -76,7 +76,8 @@ file and open the game again. Folio stores where the file is, never what is in i
 
 What a file refers to opens with a click. Packages of most Unreal Engine 5 games need their **Property mappings** for this.
 
-Folio does not draw materials on meshes, play sounds or animations, read a game's own databases, or save or change files.
+Folio draws a mesh with one colour texture for each material, not with the game's own shaders, so what a shader tints or
+mixes looks pale. It does not play sounds or animations, read a game's own databases, or save or change files.
 
 ![A data table, with links to its textures](docs/images/table.png)
 

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { closeGame, findGames, findSample, mountGame } from "../backend/backend";
 import { store, stored } from "../storage";
-import { withFound, withGame, withoutGame } from "./games";
+import { withFolders, withFound, withGame, withoutGame } from "./games";
 import { opener } from "./opener";
 
 const CLOSED = { report: null, busy: false, error: "" };
@@ -51,11 +51,11 @@ export function useSession({ onReset, onOpen }) {
         mount(game);
       })
       .catch((error) => setState({ ...CLOSED, error: String(error) }));
-    // The search runs until a game is stored. From then on the list is the person's own.
-    if (stored("games", null)) return;
     findGames()
       .then((found) => {
-        const all = withFound(stored("games", []), found);
+        const held = stored("games", null);
+        // Games are added until one is stored. From then on the list is the person's own.
+        const all = held ? withFolders(held, found) : withFound([], found);
         if (all.length) change(all);
       })
       .catch(() => {});

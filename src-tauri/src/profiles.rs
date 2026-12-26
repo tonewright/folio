@@ -15,7 +15,7 @@ use std::path::Path;
 pub struct Profile {
     pub id: String,
     pub name: String,
-    /// The folders that hold the archives. A file in a later folder replaces the same file in an earlier one.
+    /// The folders that hold the archives, at any depth. A file in a later folder replaces the same file in an earlier one.
     pub folders: Vec<String>,
     /// The path of a key file, or empty.
     pub keyfile: String,
@@ -38,8 +38,10 @@ const SAMPLE: [(&str, &[u8]); 5] = [
 struct Known {
     id: &'static str,
     name: &'static str,
-    /// The folder of the archives, below a drive's `Games` folder.
-    paks: &'static str,
+    /// The game's folder, below a drive's `Games` folder.
+    at: &'static str,
+    /// The folders of its archives. The first is there in every install.
+    folders: &'static [&'static str],
     engine: Engine,
     process: &'static str,
 }
@@ -48,21 +50,25 @@ const KNOWN: [Known; 3] = [
     Known {
         id: "wuwa",
         name: "Wuthering Waves",
-        paks: r"Wuthering Waves\Wuthering Waves Game\Client\Content\Paks",
+        at: r"Wuthering Waves\Wuthering Waves Game\Client",
+        // The game keeps its textures beside `Paks`, and downloads areas and patches to the other folder.
+        folders: &["Content", r"Saved\Resources"],
         engine: Engine::Kuro,
         process: "Client-Win64-Shipping.exe",
     },
     Known {
         id: "nte",
         name: "Neverness to Everness",
-        paks: r"Neverness To Everness\Client\WindowsNoEditor\HT\Content\Paks",
+        at: r"Neverness To Everness\Client\WindowsNoEditor\HT",
+        folders: &[r"Content\Paks"],
         engine: Engine::Stock,
         process: "HTGame.exe",
     },
     Known {
         id: "silver",
         name: "Silver Palace",
-        paks: r"SilverPalaceLauncherGlobal\Silver Palace\SilverPalace\Content\Paks",
+        at: r"SilverPalaceLauncherGlobal\Silver Palace\SilverPalace",
+        folders: &[r"Content\Paks"],
         engine: Engine::Stock,
         process: "SilverPalaceClient-Win64-Shipping.exe",
     },
@@ -90,13 +96,14 @@ pub fn sample(dir: &Path) -> Result<Profile> {
 /// Returns a profile for each known game found in the `Games` folder of a drive.
 pub fn detected() -> Vec<Profile> {
     let find = |game: &Known| {
-        let folder =
-            ('C'..='Z').map(|drive| format!(r"{drive}:\Games\{}", game.paks)).find(|p| Path::new(p).is_dir())?;
+        let is_there = |folder: &String| Path::new(folder).is_dir();
+        let below = |drive| game.folders.iter().map(move |folder| format!(r"{drive}:\Games\{}\{folder}", game.at));
+        let drive = ('C'..='Z').find(|&drive| below(drive).next().is_some_and(|first| is_there(&first)))?;
         Some(Profile {
             id: game.id.into(),
             name: game.name.into(),
             engine: game.engine,
-            folders: vec![folder],
+            folders: below(drive).filter(is_there).collect(),
             process: game.process.into(),
             ..Default::default()
         })

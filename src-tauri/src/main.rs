@@ -12,6 +12,7 @@ mod catalogue;
 mod commands;
 mod document;
 mod engine;
+mod hands;
 mod input;
 mod kept;
 mod keys;

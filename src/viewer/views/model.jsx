@@ -35,25 +35,39 @@ vec3 shade(Surface s, Light l) {
 });
 const CLAY = [0.58, 0.65, 0.72];
 
-/** How a mesh is drawn in each mode: which of its two meshes, with what material, and whether the lighting changes it. */
+const clay = (gain) => plain.material({ colour: CLAY.map((v) => (v * gain) / 100), values: { gloss: 0.29 } });
+
+/** The draw of a part with its colour texture, or without if it has none that this GPU can read. */
+function textured({ first, count, texture, coverage }, gain, readable) {
+  const colour = [gain / 100, gain / 100, gain / 100];
+  const material = readable(texture)
+    ? plain.material({ base: texture, colour, coverage, cutoff: 1 / 3, values: { gloss: 0.12 } })
+    : clay(gain);
+  return { mesh: "asset", first, count, material };
+}
+
+/** What each mode draws of a mesh, and whether the lighting changes it. */
 const MODES = {
-  shaded: {
-    label: "Shaded",
+  textured: {
+    label: "Textured",
     lit: true,
-    draw: (gain) => ({
-      mesh: "asset",
-      material: plain.material({ colour: CLAY.map((v) => (v * gain) / 100), values: { gloss: 0.29 } }),
-    }),
+    // What can be seen through comes last, over what is behind it.
+    draws: (gain, parts, readable) =>
+      [false, true].flatMap((last) =>
+        parts.filter((part) => (part.coverage === "blend") === last).map((part) => textured(part, gain, readable)),
+      ),
   },
-  wireframe: { label: "Wireframe", draw: () => ({ mesh: "wires", material: wires.material({ colour: [0.06, 0.075, 0.09] }) }) },
-  normals: { label: "Normals", draw: () => ({ mesh: "asset", material: normals.material() }) },
+  shaded: { label: "Shaded", lit: true, draws: (gain) => [{ mesh: "asset", material: clay(gain) }] },
+  wireframe: { label: "Wireframe", draws: () => [{ mesh: "wires", material: wires.material({ colour: [0.06, 0.075, 0.09] }) }] },
+  normals: { label: "Normals", draws: () => [{ mesh: "asset", material: normals.material() }] },
 };
 
-/** Draws the Scena payload `bytes` in `canvas`. Returns what sets how, and what stops it. */
-function draw(canvas, bytes) {
+/** Draws the `parts` of the Scena payload `bytes` in `canvas`. Returns what sets how, and what stops it. */
+function draw(canvas, bytes, parts) {
   const viewer = new Viewer(canvas, { shadings: [plain, normals, wires], scale: 1.35 });
   const payload = read(bytes.slice().buffer);
-  load(viewer, payload);
+  const readable = (name) => viewer.formats.includes(payload.textures.get(name)?.format);
+  load(viewer, { ...payload, textures: new Map([...payload.textures].filter(([name]) => readable(name))) });
   const box = viewer.box("asset");
   const camera = controls(canvas, box, () => viewer.changed());
   const frame = () => orbit.zoom(orbit.frame(box, { width: canvas.clientWidth, height: canvas.clientHeight }), CLOSER);
@@ -64,8 +78,8 @@ function draw(canvas, bytes) {
     show(mode, gain) {
       if (mode === "wireframe" && !wired) viewer.mesh("wires", cornersOf(payload.meshes.get("asset")));
       wired ||= mode === "wireframe";
-      const { lit, draw } = MODES[mode];
-      const draws = [draw(gain)];
+      const { lit } = MODES[mode];
+      const draws = MODES[mode].draws(gain, parts, readable);
       viewer.frames(({ aspect }) => ({ draws, camera: camera.camera(aspect), light: STUDIO, finish: { tone: !!lit } }));
     },
     reset() {
@@ -81,20 +95,21 @@ function draw(canvas, bytes) {
 
 /** A mesh to turn. */
 function Model({ item }) {
-  const { bytes, triangles } = item;
+  const { bytes, triangles, parts } = item;
   const canvas = useRef();
   const scene = useRef();
   const [ready, setReady] = useState(false);
-  const [chosen, setMode] = useState("shaded");
+  const [chosen, setMode] = useState("textured");
   const [gain, setGain] = useState(100);
   const [error, setError] = useState("");
-  const modes = Object.keys(MODES).filter((mode) => mode !== "wireframe" || triangles <= WIRED);
+  const has = { textured: parts.some((part) => part.texture), wireframe: triangles <= WIRED };
+  const modes = Object.keys(MODES).filter((mode) => has[mode] ?? true);
   const mode = modes.includes(chosen) ? chosen : modes[0];
   useEffect(() => {
     let live = true;
     const fail = (e) => live && setError(String(e));
     try {
-      const drawn = (scene.current = draw(canvas.current, bytes));
+      const drawn = (scene.current = draw(canvas.current, bytes, parts));
       drawn.ready().then(() => live && setReady(true), fail);
       return () => {
         live = false;

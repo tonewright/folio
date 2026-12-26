@@ -5,7 +5,7 @@
 
 /// The files a package is stored in beside its header, in the order a person would look at them.
 pub const PARTS: [&str; 4] = [".uexp", ".ubulk", ".uptnl", ".m.ubulk"];
-const PACKAGES: [&str; 2] = [".uasset", ".umap"];
+pub const PACKAGES: [&str; 2] = [".uasset", ".umap"];
 
 fn without<'a>(path: &'a str, end: &str) -> Option<&'a str> {
     let (stem, tail) = path.split_at_checked(path.len().checked_sub(end.len())?)?;
