@@ -1,0 +1,46 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.pane > .tree {
+  padding: 0 14px;
+}
+.pane > .tree .virtualRows {
+  min-width: 0;
+}
+.pane > .tree .branch {
+  border-bottom: 1px solid var(--lm-line-subtle);
+}
+.property {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-fg-muted);
+}
+.property[data-sort="object"] {
+  font-weight: 600;
+  color: var(--lm-fg);
+}
+/* The values stand in one column, wherever their names start. */
+.branch > .property {
+  min-width: calc(40% - (var(--level, 0) * 14px));
+}
+.foundProperty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--lm-line-subtle);
+}
+.foundProperty small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--lm-fg-faint);
+}
+.foundProperty > div {
+  display: flex;
+  gap: 14px;
+}

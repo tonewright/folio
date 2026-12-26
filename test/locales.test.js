@@ -3,13 +3,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { find, read, scripts } from "./sources.js";
+import { find, read, rust, scripts } from "./sources.js";
 
 const english = JSON.parse(read("src/locales/en.json"));
-const rust = find("src-tauri/src/*.rs")
-  .filter((path) => !path.endsWith("/tests.rs"))
-  .map((path) => read(path).split("#[cfg(test)]\nmod tests {")[0].replace(/^\s*\/\/.*$/gm, ""))
-  .join("\n");
 
 test("every language has the same strings, and none is empty", () => {
   for (const path of find("src/locales/*.json")) {
@@ -21,16 +17,17 @@ test("every language has the same strings, and none is empty", () => {
 
 test("every string the interface asks for exists", () => {
   for (const path of scripts) {
-    for (const [, key] of read(path).matchAll(/\bt\("([^"]+)"\)/g)) assert.ok(Object.hasOwn(english, key), path + " " + key);
+    // Also those of a table, which are looked up as they are shown.
+    for (const [, key] of read(path).matchAll(/(?:\bt\(|\b(?:label|many): )"([^"]+)"/g)) assert.ok(Object.hasOwn(english, key), path + " " + key);
   }
 });
 
 test("every sentence Rust can show has a translation", () => {
   const names = ["Wuthering Waves", "Neverness to Everness", "Silver Palace"];
-  const internal = ["Folio could not start"];
+  const internal = ["Folio could not start", "UTF-16 LE", "UTF-16 BE"];
   const known = [...Object.keys(english), ...names, ...internal];
   for (const [, text] of rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)) {
-    if (text !== "IMAGENAME eq {image}") assert.ok(known.includes(text), text);
+    assert.ok(known.includes(text), text);
   }
 });
 

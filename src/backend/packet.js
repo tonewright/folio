@@ -13,17 +13,13 @@ export function readPacket(packet) {
   return { ...header, bytes: packet.subarray(start) };
 }
 
-/**
- * Reads one packet for each path, each after its own length. Returns an object by path, with null for a package that
- * could not be read.
- */
-export function readPackets(packets, paths) {
-  const items = {};
-  let at = 0;
-  for (const path of paths) {
+/** Reads packets that follow each other, each after its own length. One that could not be made is null. */
+export function readPackets(packets) {
+  const items = [];
+  for (let at = 0; at < packets.length; ) {
     const start = at + 4;
     at = start + readLength(packets, at);
-    items[path] = at > start ? readPacket(packets.subarray(start, at)) : null;
+    items.push(at > start ? readPacket(packets.subarray(start, at)) : null);
   }
   return items;
 }

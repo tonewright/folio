@@ -1,0 +1,49 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.browse {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--lm-line-subtle);
+  border-width: 1px 0 0 1px;
+}
+.browse[data-file] .list {
+  flex: none;
+  width: clamp(230px, 21vw, 340px);
+}
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 14px;
+}
+.listHead small {
+  color: var(--lm-fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+.kind {
+  height: 24px;
+  color: var(--lm-fg-muted);
+}
+.kind[aria-pressed="true"] {
+  --lm-chip-line: var(--lm-accent-ring);
+  --lm-bed: var(--lm-accent-soft);
+  color: var(--lm-accent);
+}
+
+/* With a file open there is no room for all three. The trail above still leads to every folder. */
+@media (max-width: 1040px) {
+  .browse[data-file] .folders {
+    display: none;
+  }
+}

@@ -10,6 +10,7 @@ export class Latest {
   answer = { key: null };
   #changed;
   #asked = null;
+  #again = null;
   #timer;
   #act = null;
 
@@ -27,6 +28,7 @@ export class Latest {
     // Each question is an object of its own, so that a late answer to the same key is told from this one's.
     const asked = (this.#asked = { key });
     if (key === null || (this.answer.key === key && this.answer.error === undefined)) return;
+    this.#again = () => this.ask(key, load);
     this.#timer = setTimeout(async () => {
       const result = await load().then(
         (value) => ({ value }),
@@ -45,6 +47,11 @@ export class Latest {
   whenReady(act) {
     if (this.answer.key === this.#asked?.key) act(this.answer.value);
     else this.#act = act;
+  }
+
+  /** Asks the present question again if it failed. */
+  retry() {
+    if (this.answer.error !== undefined && this.answer.key === this.#asked?.key) this.#again();
   }
 
   /** Drops the answer and the question. */

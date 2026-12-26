@@ -1,134 +1,91 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-import { BarButton, Button, Capsule, Kbd, Select } from "@lumen/core";
-import { count, gameName, t } from "../i18n";
-import {
-  IconArrowLeft,
-  IconArrowRight,
-  IconClose,
-  IconFileSliders,
-  IconGrid,
-  IconList,
-  IconLock,
-  IconSearch,
-} from "../icons";
-import { filterOf, isEditing, isFilterable } from "../state/browser";
+import { BarButton, Kbd, Select } from "@lumen/core";
+import { gameName, t } from "../i18n";
+import { IconArrowLeft, IconArrowRight, IconGrid, IconList } from "../icons";
+import { FindField } from "../parts/find-field";
+import { folderName } from "../paths";
+import { isEditing } from "../state/browser";
 import { store } from "../storage";
 import "./topbar.css";
 
-const title = (screen) =>
-  ({ library: t("Library"), recent: t("Recent assets"), report: t("Archives") })[screen] ?? t("Settings");
-
-const BackButton = ({ onClick }) => (
-  <BarButton label={t("Back")} onClick={onClick}>
+const BackButton = ({ onClick, disabled }) => (
+  <BarButton label={t("Back")} title={t("Back") + " (Alt+←)"} disabled={disabled} onClick={onClick}>
     <IconArrowLeft />
   </BarButton>
 );
 
-function Trail({ view, act }) {
+/** The game or the archive, then each folder down to the one shown or to that of the open file. */
+function Crumbs({ place, session, act }) {
+  const { archive, file } = place;
+  const root =
+    archive === null ? gameName(session.active) : session.report.archives.find((row) => row.archive === archive)?.name;
+  const parts = (file ? folderName(file.path) : place.text ? "" : place.folder).split("/").slice(0, -1);
+  const crumbs = [root, ...parts].map((name, i) => ({ name, folder: parts.slice(0, i).map((part) => part + "/").join("") }));
   return (
-    <>
-      <BackButton onClick={act.back} />
-      <BarButton label={t("Forward")} disabled={!view.future.length} onClick={act.forward}>
-        <IconArrowRight />
-      </BarButton>
-      <span className="crumb" title={view.path}>
-        {view.path}
-      </span>
-    </>
-  );
-}
-
-function FilterField({ field, value, act }) {
-  return (
-    <div className="lm-field search">
-      <IconSearch />
-      <input
-        aria-label={t("Filter results")}
-        type="search"
-        ref={field}
-        value={value}
-        onChange={(e) => act.filter(e.target.value)}
-        placeholder={t("Filter results")}
-      />
-      <BarButton label={t("Clear filter")} onClick={act.clearFilter}>
-        <IconClose />
-      </BarButton>
-    </div>
-  );
-}
-
-function FileTypes({ packages, act }) {
-  return (
-    <Capsule
-      items={[
-        { id: "packages", label: t("Packages") },
-        { id: "all", label: t("All files") },
-      ]}
-      active={packages ? "packages" : "all"}
-      onSelect={(id) => act.showPackages(id === "packages")}
-      ariaLabel={t("File types")}
-    />
+    <nav className="crumbs" aria-label={t("Folder")}>
+      {crumbs.map(({ name, folder }, i) => (
+        <span key={i}>
+          {i > 0 && <i>/</i>}
+          <button type="button" title={folder || name} onClick={() => act.enter(archive, folder)}>
+            {name}
+          </button>
+        </span>
+      ))}
+    </nav>
   );
 }
 
 function LayoutButton({ grid, act }) {
-  const label = grid ? t("List view") : t("Grid view");
   const toggle = () => {
     act.setGrid(!grid);
     store("grid", !grid);
   };
   return (
-    <BarButton label={label} title={label} onClick={toggle}>
+    <BarButton label={grid ? t("List view") : t("Grid view")} onClick={toggle}>
       {grid ? <IconList /> : <IconGrid />}
     </BarButton>
   );
 }
 
-/** The bar over every screen. `total` is how many files the screen lists, where that is known. */
-export function TopBar({ view, act, session, total, field, showPalette, inspect, setInspect }) {
+/** The bar over every screen. */
+export function TopBar({ view, act, session, field }) {
   const { report, games, active, busy } = session;
-  const library = view.screen === "library" && !!report;
-  const detail = view.screen === "detail";
+  const { screen, place } = view;
   const editing = isEditing(view);
-  const listed = report && (library || view.screen === "recent") && total !== undefined;
-  const filter = filterOf(view);
-  const filtering = view.filtering || filter !== "";
+  const browsing = screen === "browse" && !!report;
   return (
     <header className="top" data-tauri-drag-region>
-      {detail ? (
-        <Trail view={view} act={act} />
+      {browsing ? (
+        <>
+          <BackButton disabled={!view.past.length} onClick={act.back} />
+          <BarButton
+            label={t("Forward")}
+            title={t("Forward") + " (Alt+→)"}
+            disabled={!view.future.length}
+            onClick={act.forward}
+          >
+            <IconArrowRight />
+          </BarButton>
+          <Crumbs place={place} session={session} act={act} />
+        </>
       ) : (
         <>
           {editing && <BackButton onClick={act.leaveSettings} />}
-          <h2>
-            {title(view.screen)} {listed && <small>{count(total)}</small>}
-          </h2>
+          <h2>{editing ? t("Settings") : screen === "recent" ? t("Recent files") : t("Browse")}</h2>
         </>
       )}
-      {library && <FileTypes packages={view.packages} act={act} />}
       <span className="space" data-tauri-drag-region />
-      {report && isFilterable(view) && filtering && <FilterField field={field} value={filter} act={act} />}
-      {library && !filtering && report.locked > 0 && (
-        <Button size="sm" leading={<IconLock />} onClick={() => act.show("report")}>
-          {t("Locked")} {count(report.locked)}
-        </Button>
-      )}
-      {library && <LayoutButton grid={view.grid} act={act} />}
-      <button
-        className="lm-bed kTrigger"
-        title={t("Search everything") + " (Ctrl+K)"}
-        aria-label={t("Search everything")}
-        onClick={showPalette}
-      >
-        <IconSearch size={18} />
-        <Kbd>Ctrl K</Kbd>
-      </button>
-      {detail && (
-        <Button on={inspect} leading={<IconFileSliders />} onClick={() => setInspect(!inspect)}>
-          {t("Inspector")}
-        </Button>
+      {report && !editing && !(browsing && place.file) && <LayoutButton grid={view.grid} act={act} />}
+      {report && !editing && (
+        <FindField
+          input={field}
+          label={place.archive === null ? t("Find in all files") : t("Find in this archive")}
+          value={place.text}
+          onChange={act.find}
+          end={<Kbd>/</Kbd>}
+        />
       )}
       {active && !editing && (
         <Select

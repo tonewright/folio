@@ -19,15 +19,15 @@ test("a packet gives its header and the bytes after it", () => {
   assert.deepEqual({ ...item, bytes: [...item.bytes] }, { kind: "Texture", name: "Élan", bytes: [1, 2, 3] });
 });
 
-test("each thumbnail goes to its path, and an unreadable one is null", () => {
+test("joined packets are read in order, and one that could not be made is null", () => {
   const packets = [write({ kind: "A" }, [7]), Buffer.alloc(0), write({ kind: "B" }, [])];
   const lengths = packets.map((packet) => {
     const length = Buffer.alloc(4);
     length.writeUInt32LE(packet.length);
     return length;
   });
-  const items = readPackets(view(Buffer.concat(packets.flatMap((packet, i) => [lengths[i], packet]))), ["a", "x", "b"]);
-  assert.deepEqual([items.a.kind, items.a.bytes.byteLength, items.x, items.b.kind], ["A", 1, null, "B"]);
+  const items = readPackets(view(Buffer.concat(packets.flatMap((packet, i) => [lengths[i], packet]))));
+  assert.deepEqual([items[0].kind, items[0].bytes.length, items[1], items[2].kind], ["A", 1, null, "B"]);
 });
 
 test("a texture shows its colours, or one channel as grey, and is always opaque", () => {

@@ -1,0 +1,13 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.uses {
+  margin: 0 12px;
+}
+.uses .virtualRows {
+  min-width: 0;
+}
+.uses .entryRow:disabled {
+  --lm-bed: transparent;
+  color: var(--lm-fg-faint);
+}

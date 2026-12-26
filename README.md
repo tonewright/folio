@@ -2,10 +2,10 @@
 
 **Browse the textures, meshes and packages of an Unreal Engine game, without the engine.**
 
-Folio opens a game's `.pak` and IoStore archives on Windows, finds any file by its path and shows what is in it. It only
-reads: it never changes a game, and it sends nothing anywhere.
+Folio opens a game's `.pak` and IoStore archives on Windows, shows their folders as the game sees them or archive by
+archive, and shows what is in each file. It only reads: it never changes a game, and it sends nothing anywhere.
 
-![The library, with thumbnails of the sample's textures](docs/images/library.png)
+![A folder's files beside a material, with its textures as pictures](docs/images/material.png)
 
 ## Start
 
@@ -14,16 +14,20 @@ reads: it never changes a game, and it sends nothing anywhere.
 2. Quit your game. Then choose it at the top right, or choose **Add game** and add the folder that holds its archives.
 3. Choose **Save and open**.
 
-**Archives** lists what opened. Choose **Close archives** before you play.
+Over the tree, **Folders** shows the game's files as it loads them, and **Archives** what each archive holds, with the files
+that a patch has replaced. Choose **Close archives** there before you play.
 
 | To | Do this |
 | :--- | :--- |
-| Search every file, game and screen | **Ctrl+K**, then **Enter** to open a match or **Ctrl+Enter** to keep all of them |
-| Filter the list in front of you | Type, or press **Ctrl+F** or **/** |
-| Leave the filter, the search or the file | **Escape** |
+| Find a file anywhere | Type, or press **/**, then **Enter** to open the first |
+| Show only one kind of file | **Textures**, **Meshes** and the others above the list |
+| Go through a list | **↑** and **↓** beside an open file |
+| Go back and forward | **Alt+←** and **Alt+→** |
+| Find something in the open file | **Ctrl+F**, then **Enter** for the next match |
+| Leave the search or the file | **Escape** |
+| Search files, games and screens at once | **Ctrl+K** |
 | Turn a mesh, move it or go closer | Drag, **Shift** and drag, or scroll |
-| Look at one channel of a texture | **R**, **G**, **B** or **A** above it |
-| See a file's details and what it refers to | **Inspector** |
+| See another archive's version of a file | The archive's name after **Also in** |
 | Minimize, maximize or close the window | Move the pointer to the top edge |
 
 ## Set up a game
@@ -59,15 +63,22 @@ file and open the game again. Folio stores where the file is, never what is in i
 
 ## What it shows
 
-| File | Preview |
+| File | Views |
 | :--- | :--- |
 | Texture | The largest installed level of up to 4096 pixels, whole or by channel |
-| Skeletal or static mesh | The first installed level of detail, as clay or by its normals |
-| Material | Its parent and textures, which open with a click |
-| Any other package | Its objects and what it imports |
-| Any other file | Its first 2048 bytes |
+| Skeletal or static mesh | The first installed level of detail: shaded, as a wireframe or by its normals |
+| Material | Its textures as pictures, its colours, numbers and switches, and its parent |
+| Data table | Its rows as a grid that you can filter |
+| Any package | Its properties as a tree that you can search, and the packages it uses |
+| Text, such as `.json` and `.ini` | The whole file, up to 32 MB |
+| Image, such as `.png` | The picture |
+| Any file | All its bytes in hex, beside what of them is readable |
 
-It does not draw materials on meshes, play animations, search inside files, export or change archives.
+What a file refers to opens with a click. Packages of most Unreal Engine 5 games need their **Property mappings** for this.
+
+Folio does not draw materials on meshes, play sounds or animations, read a game's own databases, or save or change files.
+
+![A data table, with links to its textures](docs/images/table.png)
 
 Folio speaks English, Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. No native speaker has reviewed the
 translations yet, and corrections to [`src/locales`](src/locales) are welcome.

@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.virtual {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+.virtualRows {
+  position: relative;
+  min-width: max-content;
+}
+.virtualRows > div {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.virtualRows > div > * {
+  height: var(--row);
+}

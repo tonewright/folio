@@ -19,38 +19,46 @@
   font-weight: 650;
   pointer-events: none;
 }
-.top small {
-  color: var(--lm-fg-muted);
-  font-size: 13px;
-  font-weight: 400;
-  margin: 0 6px 0 3px;
-}
-.top .search {
-  gap: 5px;
-  width: clamp(150px, 22vw, 260px);
+.top .find {
+  flex: none;
+  width: clamp(150px, 22vw, 270px);
 }
 
-/* A long path keeps its end, which names the file. */
-.crumb {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  margin: 0 12px;
-  direction: rtl;
-  text-align: left;
-  unicode-bidi: plaintext;
-  user-select: text;
-}
-.kTrigger {
+/* A long path shortens the folders in its middle. */
+.crumbs {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.crumbs > span {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 30px;
+}
+.crumbs > span:last-child {
+  flex-shrink: 0.2;
+}
+.crumbs button {
+  min-width: 0;
+  padding: 4px 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--lm-radius-cut);
   color: var(--lm-fg-muted);
-  --lm-bed-hover: var(--lm-state-hover);
+}
+.crumbs button:hover {
+  background: var(--lm-state-hover);
+}
+.crumbs button:hover,
+.crumbs > span:last-child button {
+  color: var(--lm-fg);
+}
+.crumbs i {
+  font-style: normal;
+  color: var(--lm-fg-faint);
 }
 .profilePicker {
   width: clamp(165px, 17vw, 224px);
@@ -64,25 +72,14 @@
 }
 
 @media (max-width: 1040px) {
-  .top h2 small,
-  .kTrigger kbd {
-    display: none;
-  }
-  .top .search {
-    max-width: 175px;
-  }
-  .profilePicker {
-    width: 155px;
-  }
-  .top:has(.search) .profilePicker {
-    width: 128px;
-  }
-}
-@media (max-width: 980px) {
   .top {
     gap: 7px;
+    padding: 0 12px;
   }
-  .top h2 {
-    font-size: 16px;
+  .top .find {
+    width: 170px;
+  }
+  .profilePicker {
+    width: 140px;
   }
 }

@@ -1,0 +1,48 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--lm-radius-cut);
+  background: linear-gradient(145deg, var(--lm-surface), var(--lm-surface-overlay));
+  color: var(--lm-fg-faint);
+}
+.thumb canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.thumb[data-late] canvas {
+  animation: appear 0.16s var(--lm-ease);
+}
+.thumb[data-kind="mesh"] {
+  color: var(--lm-series-3);
+}
+.thumb[data-kind="material"] {
+  color: var(--lm-accent);
+}
+.thumb[data-kind="table"] {
+  color: var(--lm-series-5);
+}
+.thumb[data-kind="package"] {
+  color: var(--lm-series-6);
+}
+.thumb[data-kind="texture"],
+.thumb[data-kind="image"] {
+  color: var(--lm-series-1);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb[data-late] canvas {
+    animation: none;
+  }
+}

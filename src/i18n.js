@@ -48,6 +48,13 @@ export function t(key) {
 }
 
 export const count = (n) => n.toLocaleString(locale);
+
+/** A size of `n` bytes, such as "1.4 MB". */
+export function bytes(n) {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const power = n < 1024 ? 0 : Math.min(units.length - 1, Math.floor(Math.log2(n) / 10));
+  return (n / 1024 ** power).toLocaleString(locale, { maximumFractionDigits: power ? 1 : 0 }) + " " + units[power];
+}
 export const gameName = (g) => (g.id === "sample" ? t("Sample library") : g.name);
 
 /**

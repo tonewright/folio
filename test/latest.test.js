@@ -86,3 +86,20 @@ test("forgetting drops the answer and whatever is on its way", async () => {
   await settle();
   assert.deepEqual(latest.answer, { key: null });
 });
+
+test("a retry asks again only for the present question, and only if it failed", async () => {
+  const { latest, asked, load } = start();
+  latest.ask("a", load("a"));
+  await settle();
+  latest.retry();
+  asked[0].fail("the game runs");
+  await settle();
+  latest.retry();
+  await settle();
+  assert.equal(asked.length, 2);
+  asked[1].answer("a");
+  await settle();
+  latest.retry();
+  await settle();
+  assert.deepEqual([latest.answer, asked.length], [{ key: "a", value: "a" }, 2]);
+});

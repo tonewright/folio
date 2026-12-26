@@ -47,32 +47,9 @@ button svg {
   flex: 1;
 }
 
-/* A file in a list. */
-.asset {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  --lm-bed-hover: var(--lm-state-hover);
-  --lm-bed-active: var(--lm-state-active);
-}
-.asset span,
-.asset small {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.asset small {
-  color: var(--lm-fg-muted);
-  font-size: 11px;
-  margin-top: 3px;
-}
-.asset:disabled {
-  color: var(--lm-fg-muted);
+/* `FindField` has a button of its own to clear it. */
+.find input::-webkit-search-cancel-button {
+  display: none;
 }
 
 /* What a screen says in place of its content. */

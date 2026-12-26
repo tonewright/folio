@@ -26,6 +26,9 @@ tessitura = { path = "../../tessitura/crates/tessitura" }
 scena-wire = { path = "../../scena/crates/scena-wire" }
 anyhow = "1"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Diagnostics_ToolHelp"] }
+
 [dev-dependencies]
 urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
 

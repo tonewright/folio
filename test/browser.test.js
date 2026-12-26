@@ -3,85 +3,106 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterOf, libraryQuery, START, steps } from "../src/state/browser.js";
+import { branchKey, branchOf, queryOf, START, steps } from "../src/state/browser.js";
 
-/** Applies steps in turn, each `[name, ...arguments]`. */
-const after = (...calls) => calls.reduce((state, [name, ...args]) => steps[name](state, ...args), START);
+/** Returns the state after each step, given as its name and what it takes. */
+const after = (...taken) => taken.reduce((state, [name, ...args]) => steps[name](state, ...args), START);
+const file = (path, archive = null) => ({ path, archive });
+const [a, b] = [file("Game/Art/a"), file("Game/Art/b")];
+/** Returns the archive, the folder and the path of the open file. */
+const place = ({ place }) => [place.archive, place.folder, place.file?.path];
 
-test("back and forward retrace the files opened from one another", () => {
-  const there = after(["open", "a"], ["open", "b"], ["open", "c"]);
-  const back = steps.back(steps.back(there));
-  assert.deepEqual([back.path, back.past, back.future], ["a", [], ["b", "c"]]);
-  const forward = steps.forward(back);
-  assert.deepEqual([forward.path, forward.past, forward.future], ["b", ["a"], ["c"]]);
-  assert.deepEqual(steps.open(forward, "d").future, []);
-  assert.equal(steps.forward(there), there);
+test("a file opens beside the list if its folder holds it, and otherwise beside its own folder's", () => {
+  assert.deepEqual(place(after(["enter", null, "Game/"], ["open", a])), [null, "Game/", "Game/Art/a"]);
+  assert.deepEqual(place(after(["open", a])), [null, "Game/Art/", "Game/Art/a"]);
+  assert.deepEqual(place(after(["enter", null, "Engine/"], ["open", a])), [null, "Game/Art/", "Game/Art/a"]);
+  assert.deepEqual(place(after(["open", file("Game/Art/a", 2)])), [2, "Game/Art/", "Game/Art/a"]);
 });
 
-test("back from the first file returns to the list it came from", () => {
-  for (const list of ["library", "recent"]) assert.equal(after(["show", list], ["open", "a"], ["back"]).screen, list);
-  const again = after(["open", "a"], ["open", "b"], ["show", "library"], ["open", "c"]);
-  assert.deepEqual([again.past, again.origin], [[], "library"]);
+test("a file of the list leaves the list as it is, and going back restores what was searched for", () => {
+  const found = after(["enter", null, "Engine/"], ["find", "a"], ["pick", a]);
+  assert.deepEqual([...place(found), found.place.text], [null, "Engine/", "Game/Art/a", "a"]);
+  const linked = steps.open(found, b);
+  assert.deepEqual([...place(linked), linked.place.text], [null, "Game/Art/", "Game/Art/b", ""]);
+  assert.equal(steps.back(linked).place.text, "a");
 });
 
-test("recent files are the latest first, each once", () => {
-  assert.deepEqual(after(["open", "a"], ["open", "b"], ["open", "a"]).recents, ["a", "b"]);
-  const many = after(...Array.from({ length: 50 }, (_, i) => ["open", "file" + i]));
-  assert.deepEqual([many.recents.length, many.recents[0]], [40, "file49"]);
+test("back and forward go through folders and files, and a new place drops those ahead", () => {
+  const state = after(["enter", null, "Game/Art/"], ["open", a], ["open", b]);
+  const twice = steps.back(steps.back(state));
+  assert.deepEqual(place(twice), [null, "Game/Art/", undefined]);
+  assert.deepEqual(place(steps.forward(twice)), [null, "Game/Art/", "Game/Art/a"]);
+  assert.equal(steps.enter(twice, null, "Engine/").future.length, 0);
+  assert.equal(steps.back(START), START);
+  assert.equal(steps.forward(state), state);
 });
 
-test("each screen keeps its own filter, and the library's starts at the first page", () => {
-  const state = after(["turn", 3], ["filter", "jade"], ["show", "recent"], ["startFilter", "x"], ["startFilter", "y"]);
-  assert.deepEqual([filterOf(state), libraryQuery(state), state.page], ["xy", "jade", 0]);
+test("stepping through a list leaves nothing to go back to", () => {
+  const state = after(["enter", null, "Game/Art/"], ["step", a], ["step", b], ["step", a]);
+  assert.deepEqual([place(state)[2], place(steps.back(state))[2]], ["Game/Art/a", undefined]);
 });
 
-test("the filter narrows a search from the palette, which looks through every file", () => {
-  const state = after(["filter", "old"], ["show", "report"], ["narrow", "art"], ["filter", "jade"]);
-  assert.deepEqual([state.screen, state.packages, libraryQuery(state)], ["library", false, "art jade"]);
+test("the same place twice is one place", () => {
+  assert.equal(after(["open", a], ["open", a]).past.length, 1);
 });
 
-test("escape leaves the filter, then the search, then the screen", () => {
-  let state = after(["narrow", "art"], ["filter", "jade"]);
+test("recent files are listed once, latest first", () => {
+  const paths = after(["open", a], ["open", b], ["open", a], ["open", file("Game/Art/a", 1)]).recents;
+  assert.deepEqual(paths, [file("Game/Art/a", 1), a, b]);
+});
+
+test("going to a place opens the branches it lies in, and the archives' tree for one in an archive", () => {
+  const inGame = after(["open", a]);
+  assert.deepEqual([...inGame.open], [branchKey(null, "Game/")]);
+  assert.equal(inGame.archives, false);
+  const inArchive = after(["enter", 3, "Game/Art/Old/"]);
+  assert.deepEqual([...inArchive.open], ["", "Game/", "Game/Art/", "Game/Art/Old/"].map((folder) => branchKey(3, folder)));
+  assert.deepEqual([...inArchive.open].map(branchOf).at(-1), { archive: 3, folder: "Game/Art/Old/" });
+  assert.deepEqual(branchOf(branchKey(null, "")), { archive: null, folder: "" });
+  assert.equal(inArchive.archives, true);
+  assert.deepEqual([...steps.toggle(inGame, branchKey(null, "Game/")).open], []);
+});
+
+test("the game's folders show the open file as the game sees it", () => {
+  const state = after(["open", file("Game/Art/a", 1)], ["showArchives", false]);
+  assert.deepEqual([state.archives, state.place.file], [false, a]);
+  assert.equal(after(["open", a], ["showArchives", true]).place.file, a);
+  assert.equal(after(["enter", 1, ""], ["narrow", "mesh"], ["showArchives", false]).place.kind, null);
+});
+
+test("what is typed searches every folder of the archive, and a kind narrows it", () => {
+  const state = after(["enter", 1, "Game/"], ["narrow", "mesh"]);
+  assert.deepEqual(queryOf(state.place), { archive: 1, folder: "Game/", text: "", kind: "mesh" });
+  assert.deepEqual(queryOf(steps.find(state, " jade ").place), { archive: 1, folder: "", text: "jade", kind: null });
+  assert.equal(steps.narrow(state, "mesh").place.kind, null);
+});
+
+test("escape leaves the screen, then what is typed, then the file", () => {
+  let state = after(["open", a], ["find", "x"], ["show", "recent"]);
   state = steps.escape(state);
-  assert.equal(libraryQuery(state), "art");
+  assert.deepEqual([state.screen, state.place.text], ["browse", "x"]);
   state = steps.escape(state);
-  assert.equal(libraryQuery(state), "");
+  assert.deepEqual([state.place.text, state.place.file], ["", a]);
+  state = steps.escape(state);
+  assert.equal(state.place.file, null);
   assert.equal(steps.escape(state), state);
-  assert.equal(after(["show", "report"], ["escape"]).screen, "library");
 });
 
-test("escape leaves a file at once and keeps the filter that found it", () => {
-  const state = after(["show", "recent"], ["startFilter", "jade"], ["open", "a"], ["escape"]);
-  assert.deepEqual([state.screen, filterOf(state)], ["recent", "jade"]);
+test("settings return to the screen they were opened from, however often they switch", () => {
+  const state = after(["show", "recent"], ["showSettings"], ["showSettings", "new"]);
+  assert.deepEqual([state.screen, steps.leaveSettings(state).screen], ["new", "recent"]);
 });
 
-test("settings return to the screen before them", () => {
-  const state = after(["show", "report"], ["showSettings"], ["showSettings", "new"], ["leaveSettings"]);
-  assert.equal(state.screen, "report");
+test("a game that opens behind the settings waits there, and one without files shows its archives", () => {
+  const report = { files: 0 };
+  const state = after(["show", "recent"], ["showSettings"], ["start", report, { grid: false }]);
+  assert.deepEqual([state.screen, steps.leaveSettings(state).screen], ["settings", "browse"]);
+  assert.deepEqual([state.archives, state.grid], [true, false]);
 });
 
-test("a game starts in its library, or in its archives if they hold nothing", () => {
-  const preferred = { packages: true, grid: true };
-  const start = (files, packages) => {
-    const { screen, packages: only, grid } = after(["open", "a"], ["reset"], ["start", { files, packages }, preferred]);
-    return [screen, only, grid];
-  };
-  assert.deepEqual(start(9, 3), ["library", true, true]);
-  assert.deepEqual(start(9, 0), ["library", false, false]);
-  assert.deepEqual(start(0, 0), ["report", false, false]);
-});
-
-test("a new game forgets the last one but not how the library is laid out", () => {
-  assert.deepEqual(after(["open", "a"], ["narrow", "b"], ["setGrid", false], ["reset"]), { ...START, grid: false });
-});
-
-test("a game that opens behind the settings waits there", () => {
-  const report = { files: 0, packages: 0 };
-  const state = after(["showSettings", "new"], ["start", report, { packages: true, grid: true }]);
-  assert.deepEqual([state.screen, steps.leaveSettings(state).screen], ["new", "report"]);
-});
-
-test("a file asked for on a screen opens only while it shows", () => {
-  assert.equal(after(["openFrom", "library", "a"]).path, "a");
-  assert.equal(after(["show", "report"], ["openFrom", "library", "a"]).screen, "report");
+test("a file asked for in a place opens only while the person is there", () => {
+  const { place: asked } = START;
+  assert.equal(after(["pickFrom", asked, a]).place.file, a);
+  assert.equal(after(["enter", null, "Game/"], ["pickFrom", asked, a]).place.file, null);
+  assert.equal(after(["show", "recent"], ["pickFrom", asked, a]).screen, "recent");
 });

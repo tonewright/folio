@@ -2,91 +2,93 @@
 // SPDX-License-Identifier: MIT
 
 import { useState } from "react";
-import { Capsule } from "@lumen/core";
-import { count, t } from "../i18n";
-import { Picture } from "../parts/picture";
-import { fileName } from "../paths";
-import { Inspector } from "./inspector";
-import { Model } from "./model";
+import { LineTabs } from "@lumen/core";
+import { keyOf, useAnswer, useDelayed } from "../backend/answer";
+import { readAbout } from "../backend/backend";
+import { KINDS } from "../browse/kinds";
+import { bytes, diagnostic, t } from "../i18n";
+import { Notice } from "../parts/notice";
+import { fileName, folderName } from "../paths";
+import { Guard } from "./guard";
+import { FactsSlot, PATIENCE } from "./loaded";
 import { PreviewSkeleton } from "./skeleton";
+import { VIEWS } from "./views";
 import "./viewer.css";
 
-const CHANNELS = ["RGB", "R", "G", "B", "A"].map((id) => ({ id, label: id }));
-
-function Texture({ item }) {
-  const [channel, setChannel] = useState("RGB");
+/** The archive that a file is read from, and any others that hold it, each of which opens the file as it is there. */
+function Origin({ report, file, about, act }) {
+  const nameOf = (archive) => report.archives.find((row) => row.archive === archive)?.name;
+  const { archive, holders, current } = about;
+  const others = holders.filter((holder) => holder !== archive);
+  const open = (holder) => (
+    <button key={holder} type="button" className="link" onClick={() => act.open({ path: file.path, archive: holder })}>
+      {nameOf(holder)}
+    </button>
+  );
   return (
-    <div className="visual texture">
-      <Picture item={item} channel={channel} />
-      <div className="mode">
-        <Capsule items={CHANNELS} active={channel} onSelect={setChannel} ariaLabel={t("Channel")} />
-      </div>
-    </div>
+    <>
+      <span>{nameOf(archive)}</span>
+      {!current && <span className="replaced">{t("Not used by the game")}</span>}
+      {others.length > 0 && (
+        <span>
+          {t("Also in")} {others.flatMap((holder, i) => (i ? [", ", open(holder)] : [open(holder)]))}
+        </span>
+      )}
+    </>
   );
 }
 
-/** The first bytes of a file: as text, or as hexadecimal if they hold control characters that text does not. */
-function FileStart({ item }) {
-  const { bytes } = item;
-  const text = new TextDecoder().decode(bytes);
-  const hex = () => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(" ");
+/** One open file: what it is, and a tab for each way to look at it. `view` is the tab that was chosen last. */
+export function Viewer({ session, file, view, act }) {
+  const [slot, setSlot] = useState(null);
+  const load = async () => ({ file, about: await readAbout(file) });
+  const answer = useAnswer(session.id, keyOf(file.path, file.archive), load);
+  const slow = useDelayed(answer.pending, PATIENCE);
+  if (answer.ready && answer.error)
+    return (
+      <section className="viewer">
+        <header className="fileHead">
+          <h1>{fileName(file.path)}</h1>
+        </header>
+        <Notice title={t("Preview unavailable")} hint={diagnostic(answer.error)} />
+      </section>
+    );
+  // The last file stays until the next can be shown, so that stepping through a list does not flicker.
+  if (!answer.value || slow)
+    return (
+      <section className="viewer">
+        <PreviewSkeleton />
+      </section>
+    );
+  const { file: shown, about } = answer.value;
+  const chosen = about.views.includes(view) ? view : about.views[0];
+  const { View } = VIEWS[chosen];
+  const size = about.parts.reduce((sum, part) => sum + part.size, 0);
   return (
-    <div className="text">
-      <h4>
-        {t("Preview")} · {count(bytes.length)} B
-      </h4>
-      <pre>{/[\x00-\x08\x0e-\x1f]/.test(text) ? hex() : text}</pre>
-    </div>
-  );
-}
-
-function ObjectList({ objects }) {
-  return (
-    <div className="text">
-      <h4>{t("Objects")}</h4>
-      {objects.map((object, i) => (
-        <div key={i}>{object}</div>
-      ))}
-    </div>
-  );
-}
-
-function Caption({ path, item }) {
-  const { Dimensions, Format, Triangles } = item.info;
-  return (
-    <div className="caption">
-      <div>
-        <h2>{fileName(path)}</h2>
-        <p>
-          {t(item.kind)} · {Triangles === undefined ? `${Dimensions} · ${Format}` : `${t("Triangles")} ${count(Triangles)}`}
+    <section className="viewer" aria-label={fileName(shown.path)}>
+      <header className="fileHead">
+        <h1 title={shown.path}>{fileName(shown.path)}</h1>
+        <p className="facts">
+          <span>{about.class ?? t(KINDS[about.kind].label)}</span>
+          <span className="factsOfView" ref={setSlot} />
+          <span>{bytes(size)}</span>
+          <Origin report={session.report} file={shown} about={about} act={act} />
         </p>
-      </div>
-    </div>
+        {about.problem && <p className="problem">{diagnostic(about.problem)}</p>}
+        <LineTabs
+          tabs={about.views.map((id) => ({ id, label: t(VIEWS[id].label) }))}
+          active={chosen}
+          onSelect={act.choose}
+          ariaLabel={t("View")}
+        />
+      </header>
+      <FactsSlot value={slot}>
+        <div className="pane">
+          <Guard of={keyOf(shown.path, shown.archive, chosen)}>
+            <View session={session.id} file={shown} about={about} act={act} />
+          </Guard>
+        </div>
+      </FactsSlot>
+    </section>
   );
 }
-
-/** One open file. The inspector always shows beside a file that has no picture. */
-export function Viewer({ path, item, open, inspect }) {
-  const mesh = item.kind.endsWith("mesh");
-  const picture = mesh || item.kind === "Texture";
-  function content() {
-    if (mesh) return <Model bytes={item.bytes} />;
-    if (picture) return <Texture item={item} />;
-    return item.kind === "File" ? <FileStart item={item} /> : <ObjectList objects={item.objects} />;
-  }
-  return (
-    <div className="subject">
-      {(inspect || !picture) && <Inspector path={path} item={item} open={open} />}
-      <div className="center">
-        {content()}
-        {!inspect && picture && <Caption path={path} item={item} />}
-      </div>
-    </div>
-  );
-}
-
-export const ViewerLoading = () => (
-  <div className="previewStage">
-    <PreviewSkeleton />
-  </div>
-);

@@ -2,68 +2,117 @@
 // SPDX-License-Identifier: MIT
 
 // Where the person is in the open game. Every function takes the present state and returns the next, and keeps no other.
+//
+// A place is a list of files and the one of them that is open. Going back restores all of it.
 
-/** How many paths a page of the library holds. */
-export const PAGE = 80;
+import { folderName } from "../paths.js";
+
 /** How many opened files are remembered. */
 const RECENT = 40;
+/** How many places can be gone back to. */
+const PAST = 200;
+
+const HOME = {
+  /** The number of the archive that is looked through, or null for the game as it sees its files. */
+  archive: null,
+  /** Empty, or a path that ends in a slash. The list holds every file below it. */
+  folder: "",
+  /** What is typed to find files. While it is not empty, every folder is searched. */
+  text: "",
+  /** The kind that the list is narrowed to, or null. */
+  kind: null,
+  /** The open file as src/backend/backend.js has it, or null. */
+  file: null,
+};
 
 export const START = {
-  /** "library", "recent", "report" (the archives), "detail" (one file), "settings" or "new" (settings of a new game). */
-  screen: "library",
+  /** "browse", "recent", "settings" or "new" (settings of a new game). */
+  screen: "browse",
   /** The screen that settings return to. */
-  beforeSettings: "library",
-  /** The list that the open file came from. */
-  origin: "library",
+  beforeSettings: "browse",
 
-  /** The open file, and the files before and after it in the way it was reached. */
-  path: "",
+  place: HOME,
   past: [],
   future: [],
   /** The files opened, latest first. */
   recents: [],
 
-  /** A search from the palette, which the library's filter narrows further. */
-  scope: "",
-  /** What is typed to filter each screen, by screen. */
-  filters: {},
-  /** Whether the filter field shows while it is empty. It then belongs to the present screen. */
-  filtering: false,
-  /** Whether the library leaves out files that are not packages. */
-  packages: true,
-  page: 0,
-  /** Whether the library shows thumbnails. */
+  /** The view last chosen, which the next file shows too if it can. */
+  view: null,
+  /** Whether the tree shows the archives, each with its own folders. */
+  archives: false,
+  /** The branches of the tree that are open, by `branchKey`. */
+  open: new Set(),
+  /** Whether a folder shows thumbnails. */
   grid: true,
 };
 
 export const isEditing = ({ screen }) => screen === "settings" || screen === "new";
-export const isFilterable = ({ screen }) => screen === "library" || screen === "recent" || screen === "report";
 
-/** What is typed to filter the present screen. */
-export const filterOf = ({ screen, filters }) => filters[screen] ?? "";
+/** The key of a folder in the tree. */
+export const branchKey = (archive, folder) => (archive ?? "") + ":" + folder;
 
-/** What the library searches for. */
-export const libraryQuery = ({ scope, filters }) => [scope, filters.library].filter(Boolean).join(" ");
+/** Returns the `{ archive, folder }` of a folder's key. */
+export function branchOf(key) {
+  const at = key.indexOf(":");
+  return { archive: at ? Number(key.slice(0, at)) : null, folder: key.slice(at + 1) };
+}
 
-const visit = (state, path) => ({
-  ...state,
-  path,
-  recents: [path, ...state.recents.filter((other) => other !== path)].slice(0, RECENT),
+/** What the list asks for. */
+export const queryOf = ({ archive, folder, text, kind }) => ({
+  archive,
+  folder: text.trim() ? "" : folder,
+  text: text.trim(),
+  kind,
 });
+
+export const sameFile = (a, b) => a?.path === b?.path && a?.archive === b?.archive;
+
+/** Returns `open` with every folder that `folder` lies in. */
+function revealed(open, { archive, folder }) {
+  const next = new Set(open);
+  if (archive !== null) next.add(branchKey(archive, ""));
+  for (let at = folder.indexOf("/"); at >= 0 && at < folder.length - 1; at = folder.indexOf("/", at + 1))
+    next.add(branchKey(archive, folder.slice(0, at + 1)));
+  return next;
+}
+
+/** Shows a place, leaving the places behind and ahead as they are. */
+function visit(state, place) {
+  const { file } = place;
+  const recents = file ? [file, ...state.recents.filter((other) => !sameFile(other, file))].slice(0, RECENT) : state.recents;
+  return {
+    ...state,
+    screen: "browse",
+    place,
+    recents,
+    archives: place.archive !== null || (state.archives && place.archive === state.place.archive),
+    open: revealed(state.open, place),
+  };
+}
+
+const sameList = (a, b) => ["archive", "folder", "text", "kind"].every((key) => a[key] === b[key]);
+const samePlace = (a, b) => sameList(a, b) && sameFile(a.file, b.file);
+
+/** Goes to a place, from which the present one can be gone back to. */
+function go(state, place) {
+  if (samePlace(state.place, place)) return { ...state, screen: "browse" };
+  return visit({ ...state, past: [...state.past, state.place].slice(-PAST), future: [] }, place);
+}
 
 export const steps = {
   /** Forgets the last game. */
   reset: ({ grid }) => ({ ...START, grid }),
 
-  /** Shows a game that has opened: its library, or its archives if they hold no files. Settings stay in front. */
+  /** Shows a game that has opened: its files, or its archives if they hold none. Settings stay in front. */
   start: (state, report, preferred) => ({
     ...state,
-    [isEditing(state) ? "beforeSettings" : "screen"]: report.files ? "library" : "report",
-    packages: preferred.packages && report.packages > 0,
-    grid: preferred.grid && report.packages > 0,
+    [isEditing(state) ? "beforeSettings" : "screen"]: "browse",
+    archives: !report.files,
+    grid: preferred.grid,
   }),
 
-  show: (state, screen) => ({ ...state, screen, filtering: false }),
+  show: (state, screen) => ({ ...state, screen }),
   showSettings: (state, screen = "settings") => ({
     ...state,
     screen,
@@ -71,65 +120,62 @@ export const steps = {
   }),
   leaveSettings: (state) => ({ ...state, screen: state.beforeSettings }),
 
-  /** Opens a file. From another file it is one step further, and from a list a new start. */
-  open(state, path) {
-    if (state.screen !== "detail")
-      return visit(
-        {
-          ...state,
-          screen: "detail",
-          origin: state.screen === "recent" ? "recent" : "library",
-          past: [],
-          future: [],
-          filtering: false,
-        },
-        path,
-      );
-    if (path === state.path) return state;
-    return visit({ ...state, past: [...state.past, state.path], future: [] }, path);
+  /** Shows the archives in the tree, or the game's folders, from where what is open is seen as the game sees it. */
+  showArchives(state, archives) {
+    const next = { ...state, screen: "browse", archives };
+    if (archives || state.place.archive === null) return next;
+    const { file } = state.place;
+    return { ...go(next, { ...state.place, archive: null, kind: null, file: file && { ...file, archive: null } }), archives };
   },
-  /** Opens a file that was asked for on `screen`, unless the person has left it since. */
-  openFrom: (state, screen, path) => (state.screen === screen ? steps.open(state, path) : state),
+  toggle(state, key) {
+    const open = new Set(state.open);
+    if (!open.delete(key)) open.add(key);
+    return { ...state, open };
+  },
+
+  /** Shows the files of a folder, and its branch of the tree. */
+  enter(state, archive, folder) {
+    const next = go(state, { ...HOME, archive, folder });
+    return { ...next, open: new Set(next.open).add(branchKey(archive, folder)) };
+  },
+
+  /** Opens a file of the list. */
+  pick: (state, file) => go(state, { ...state.place, file }),
+  /** Opens the file before or after the open one, which leaves nothing to go back to. */
+  step: (state, file) => (state.place.file ? visit(state, { ...state.place, file }) : steps.pick(state, file)),
+  /** Opens a file from anywhere else. The list stays if it is of a folder that holds the file, or becomes its folder's. */
+  open(state, file) {
+    const { archive, folder, text, kind } = state.place;
+    const beside = folder && !text && !kind && file.archive === archive && file.path.startsWith(folder);
+    if (beside) return steps.pick(state, file);
+    return go(state, { ...HOME, archive: file.archive, folder: folderName(file.path), file });
+  },
+  /** Opens a file of the list that was asked for in `place`, unless the person has left it since. */
+  pickFrom: (state, place, file) =>
+    state.screen === "browse" && samePlace(state.place, place) ? steps.pick(state, file) : state,
+  close: (state) => go(state, { ...state.place, file: null }),
+  choose: (state, view) => ({ ...state, view }),
+
   back(state) {
-    if (!state.past.length) return { ...state, screen: state.origin };
+    if (!state.past.length) return state;
     const past = state.past.slice(0, -1);
-    return visit({ ...state, past, future: [state.path, ...state.future] }, state.past.at(-1));
+    return visit({ ...state, past, future: [state.place, ...state.future] }, state.past.at(-1));
   },
   forward(state) {
     if (!state.future.length) return state;
     const [next, ...future] = state.future;
-    return visit({ ...state, past: [...state.past, state.path], future }, next);
+    return visit({ ...state, past: [...state.past, state.place], future }, next);
   },
 
-  filter: (state, text) => ({
-    ...state,
-    filters: { ...state.filters, [state.screen]: text },
-    page: state.screen === "library" ? 0 : state.page,
-  }),
-  /** Shows the filter field, with `typed` added to it. */
-  startFilter: (state, typed = "") => ({ ...steps.filter(state, filterOf(state) + typed), filtering: true }),
-  clearFilter: (state) => ({ ...steps.filter(state, ""), filtering: false }),
-  clearScope: (state) => ({ ...state, scope: "", page: 0 }),
-
-  /** Narrows the library to a search over every file. */
-  narrow: (state, scope) => ({
-    ...state,
-    screen: "library",
-    scope,
-    filters: { ...state.filters, library: "" },
-    filtering: false,
-    packages: false,
-    page: 0,
-  }),
-  showPackages: (state, packages) => ({ ...state, packages, page: 0 }),
-  turn: (state, pages) => ({ ...state, page: Math.max(0, state.page + pages) }),
+  /** Finds files by what is typed, below every folder. */
+  find: (state, text) => ({ ...state, screen: "browse", place: { ...state.place, text, kind: null } }),
+  narrow: ({ place, ...state }, kind) => ({ ...state, place: { ...place, kind: place.kind === kind ? null : kind } }),
   setGrid: (state, grid) => ({ ...state, grid }),
 
-  /** Goes back by one: from the filter, then the scope, then the screen. */
+  /** Goes back by one: from another screen, from what is typed, then from the open file. */
   escape(state) {
-    if (filterOf(state) || state.filtering) return steps.clearFilter(state);
-    if (state.screen === "detail") return { ...state, screen: state.origin };
-    if (state.screen !== "library") return { ...state, screen: "library" };
-    return state.scope ? steps.clearScope(state) : state;
+    if (state.screen !== "browse") return { ...state, screen: "browse" };
+    if (state.place.text) return steps.find(state, "");
+    return state.place.file ? steps.close(state) : state;
   },
 };

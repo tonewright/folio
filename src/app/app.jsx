@@ -3,19 +3,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@lumen/core";
-import { Archives } from "../archives/archives";
-import { usePreview, useSearch } from "../backend/answer";
+import { usePages } from "../backend/answer";
+import { searchFiles } from "../backend/backend";
+import { Browse } from "../browse/browse";
+import { BrowseLoading } from "../browse/loading";
+import { usePlace } from "../browse/place";
+import { Recent } from "../browse/recent";
 import { changeLanguage, diagnostic, locale, t } from "../i18n";
-import { Files } from "../library/files";
-import { GalleryLoading } from "../library/gallery";
 import { Palette } from "../palette/palette";
 import { Notice } from "../parts/notice";
-import { matches } from "../paths";
 import { Settings } from "../settings/settings";
-import { filterOf, isEditing, isFilterable, libraryQuery, PAGE, START, steps } from "../state/browser";
+import { isEditing, queryOf, START, steps } from "../state/browser";
 import { useSession } from "../state/session";
-import { store, stored } from "../storage";
-import { Viewer, ViewerLoading } from "../viewer/viewer";
+import { stored } from "../storage";
 import { Frame } from "./frame";
 import { Rail } from "./rail";
 import { shortcut } from "./shortcuts";
@@ -37,36 +37,39 @@ export function App() {
   const [language, setLanguage] = useState(locale);
   const [view, act] = useBrowser();
   const [palette, setPalette] = useState(false);
-  const [inspect, setInspect] = useState(false);
   const field = useRef();
   const scroller = useRef();
 
   const session = useSession({
     onReset: act.reset,
-    onOpen: (report) => act.start(report, { packages: stored("packages", true), grid: stored("grid", true) }),
+    onOpen: (report) => act.start(report, { grid: stored("grid", true) }),
   });
   const { report, active, busy, error } = session;
-  const found = useSearch(
+  const { place } = view;
+  const browsing = view.screen === "browse";
+  const query = queryOf(place);
+  const files = usePages(
     session.id,
-    report && { query: libraryQuery(view), packages: view.packages, offset: view.page * PAGE, limit: PAGE },
-    TYPING_DELAY,
+    report && JSON.stringify(query),
+    (offset, limit) => searchFiles(query, offset, limit),
+    query.text ? TYPING_DELAY : 0,
   );
-  const file = usePreview(session.id, report && view.screen === "detail" ? view.path : null);
-  const recents = useMemo(
-    () => view.recents.filter((path) => matches(path, view.filters.recent ?? "")),
-    [view.recents, view.filters.recent],
-  );
-  const recent = view.screen === "recent";
 
-  function focusFilter(typed) {
-    act.startFilter(typed);
+  const at = usePlace(session.id, files, query, place.file);
+
+  function focusFind(typed) {
+    if (typed) act.find(place.text + typed);
     requestAnimationFrame(() => {
       const input = field.current;
       input?.focus();
       input?.setSelectionRange(input.value.length, input.value.length);
     });
   }
-  const openFirst = (paths = []) => paths[0] && act.openFrom(view.screen, paths[0]);
+  /** Opens the file `by` places after the open one. */
+  function step(by) {
+    const path = at < 0 ? undefined : files.item(at + by);
+    if (path) act.step({ path, archive: query.archive });
+  }
   const commands = {
     palette() {
       document.querySelector('.lm-select[aria-expanded="true"]')?.click();
@@ -78,13 +81,24 @@ export function App() {
       document.execCommand("insertText", false, key);
     },
     escape: act.escape,
+    back: act.back,
+    forward: act.forward,
+    next: () => step(1),
+    previous: () => step(-1),
     openFirst() {
-      if (recent) openFirst(recents);
-      else if (view.screen === "library") found.whenReady((page) => openFirst(page?.paths));
+      files.whenReady((list) => {
+        const path = list?.items[0];
+        if (path) act.pickFrom(place, { path, archive: query.archive });
+      });
     },
     enterList: () => scroller.current?.querySelector("button")?.focus(),
-    filter: () => focusFilter(),
-    type: focusFilter,
+    find: () => focusFind(),
+    findInFile() {
+      const input = document.querySelector(".viewBar input") ?? field.current;
+      input?.focus();
+      input?.select();
+    },
+    type: focusFind,
   };
   useEffect(() => {
     function press(e) {
@@ -93,9 +107,9 @@ export function App() {
         blocked: palette || busy || inPicker || !!document.querySelector(".lm-picker__menu"),
         editing: isEditing(view),
         opened: !!report,
-        filterable: isFilterable(view),
+        viewing: browsing && !!place.file,
         writing: !!e.target.matches?.("input,textarea,[contenteditable=true]"),
-        inFilter: !!field.current && e.target === field.current,
+        inFind: !!field.current && e.target === field.current,
       });
       if (!command) return;
       e.preventDefault();
@@ -119,10 +133,7 @@ export function App() {
           adding={view.screen === "new"}
           games={session.games}
           active={active}
-          save={(game, packagesFirst) => {
-            store("packages", packagesFirst);
-            session.save(game);
-          }}
+          save={session.save}
           remove={(id) => {
             act.leaveSettings();
             session.remove(id);
@@ -130,12 +141,7 @@ export function App() {
           exit={act.leaveSettings}
         />
       );
-    if (busy || (!active && !error))
-      return (
-        <div className="collection">
-          <GalleryLoading grid={view.grid} />
-        </div>
-      );
+    if (busy || (!active && !error)) return <BrowseLoading />;
     if (!report)
       return (
         <Notice
@@ -144,53 +150,24 @@ export function App() {
         >
           {active && (
             <>
+              <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
               <Button variant="accent" onClick={() => session.mount(active)}>
                 {t("Open")}
               </Button>
-              <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
             </>
           )}
         </Notice>
       );
-    if (view.screen === "report")
-      return (
-        <Archives
-          report={report}
-          query={filterOf(view)}
-          showSettings={() => act.showSettings()}
-          showLibrary={() => act.show("library")}
-          close={session.close}
-        />
-      );
-    if (view.screen !== "detail")
-      return <Files view={view} act={act} report={report} found={found} recents={recents} scroller={scroller} />;
-    if (!file.ready) return <ViewerLoading />;
-    if (file.error)
-      return (
-        <Notice title={t("Preview unavailable")} hint={diagnostic(file.error)}>
-          <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
-        </Notice>
-      );
-    return <Viewer key={view.path} path={view.path} item={file.value} open={act.open} inspect={inspect} />;
+    const shown = { session, view, act, scroller };
+    return browsing ? <Browse {...shown} files={files} at={at} /> : <Recent {...shown} />;
   }
 
   return (
     <Frame>
-      {palette && (
-        <Palette session={session} recents={view.recents} act={act} close={() => setPalette(false)} />
-      )}
+      {palette && <Palette session={session} recents={view.recents} act={act} close={() => setPalette(false)} />}
       <Rail screen={view.screen} session={session} act={act} />
       <div className="column">
-        <TopBar
-          view={view}
-          act={act}
-          session={session}
-          total={recent ? recents.length : found.ready ? found.value?.count : undefined}
-          field={field}
-          showPalette={() => setPalette(true)}
-          inspect={inspect}
-          setInspect={setInspect}
-        />
+        <TopBar view={view} act={act} session={session} field={field} />
         {content()}
       </div>
     </Frame>

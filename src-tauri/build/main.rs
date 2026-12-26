@@ -4,6 +4,7 @@
 //! Generates the sample library that Folio carries, then runs Tauri's own build step.
 
 mod sample;
+mod study;
 mod vessel;
 
 use std::path::Path;

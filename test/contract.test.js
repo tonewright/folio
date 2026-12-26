@@ -19,13 +19,22 @@ test("the interface calls every command of Rust, and only from its backend", () 
   assert.deepEqual(callers, ["src/backend/backend.js"]);
 });
 
+/** Returns the variants of an enum in lower case. */
+const variants = (path, name) => all(block(read(path), "pub enum " + name), /^ {4}(\w+),$/gm).map((v) => v.toLowerCase());
+
+test("the interface knows every kind of file and every view", () => {
+  const kinds = all(block(read("src/browse/kinds.js"), "export const KINDS"), /^ {2}(\w+):/gm);
+  assert.deepEqual(kinds.sort(), variants("src-tauri/src/kind.rs", "Kind").sort());
+  const views = all(block(read("src/viewer/views.js"), "export const VIEWS"), /^ {2}(\w+):/gm);
+  assert.deepEqual(views.sort(), variants("src-tauri/src/views/mod.rs", "View").sort());
+});
+
 test("a blank game has the fields of Rust's profile", () => {
   const fields = all(block(read("src-tauri/src/profiles.rs"), "pub struct Profile"), /pub (\w+):/g);
   assert.deepEqual(Object.keys(blankGame("x")).sort(), fields.sort());
 });
 
 test("the interface names every engine preset", () => {
-  const presets = all(block(read("src-tauri/src/engine.rs"), "pub enum Engine"), /^ {4}(\w+),$/gm);
   const named = all(block(read("src/settings/settings.jsx"), "const engines"), /^ {2}(\w+):/gm);
-  assert.deepEqual(named.sort(), presets.map((name) => name.toLowerCase()).sort());
+  assert.deepEqual(named.sort(), variants("src-tauri/src/engine.rs", "Engine").sort());
 });

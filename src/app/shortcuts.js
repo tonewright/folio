@@ -3,26 +3,30 @@
 
 // What each key press does.
 
-/** Whether a key press types a character that can begin a filter. */
+/** Whether a key press types a character that can begin a search. */
 const isTyping = (e) => !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && e.key !== " ";
 
 /**
  * Returns the command of a key press, or null if it is left to the page.
  *
  * `at` says where the press arrives: `blocked` while a menu, a dialog or a loading game takes the keys, `editing` in the
- * settings, `opened` with a game open, `filterable` on a screen with a filter, `writing` in any text field and
- * `inFilter` in the filter's.
+ * settings, `opened` with a game open, `viewing` beside an open file, `writing` in any text field and `inFind` in the one
+ * that finds files.
  */
 export function shortcut(e, at) {
   if (e.isComposing || e.defaultPrevented) return null;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") return "palette";
+  const control = e.ctrlKey || e.metaKey;
+  if (control && e.key.toLowerCase() === "k") return "palette";
   if (at.blocked) return null;
   if (at.editing) return !at.writing && isTyping(e) ? "findGame" : null;
   if (!at.opened) return null;
   if (e.key === "Escape") return "escape";
-  if (at.inFilter && e.key === "Enter") return "openFirst";
-  if (at.inFilter && e.key === "ArrowDown") return "enterList";
-  if (at.writing || !at.filterable) return null;
-  if (e.key === "/" || (e.ctrlKey && e.key === "f")) return "filter";
+  if (control && e.key.toLowerCase() === "f") return at.viewing ? "findInFile" : "find";
+  if (e.altKey) return { ArrowLeft: "back", ArrowRight: "forward" }[e.key] ?? null;
+  if (at.inFind) return { Enter: "openFirst", ArrowDown: "enterList" }[e.key] ?? null;
+  if (at.writing || control) return null;
+  if (e.key === "/") return "find";
+  if (at.viewing && e.key === "ArrowDown") return "next";
+  if (at.viewing && e.key === "ArrowUp") return "previous";
   return isTyping(e) ? "type" : null;
 }

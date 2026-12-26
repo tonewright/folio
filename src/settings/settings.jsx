@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { BarButton, Button, Select, Setting, SettingList, Switch } from "@lumen/core";
+import { BarButton, Button, Select, Setting, SettingList } from "@lumen/core";
 import { gameName, languages, t } from "../i18n";
 import {
   IconArrowRight,
@@ -19,7 +19,6 @@ import {
 } from "../icons";
 import { matches } from "../paths";
 import { blankGame, isComplete, withFolder } from "../state/games";
-import { stored } from "../storage";
 import "./settings.css";
 
 // By `Engine` in src-tauri/src/engine.rs.
@@ -46,7 +45,6 @@ export function Settings({
   exit,
 }) {
   const [profile, setProfile] = useState(() => (adding || !active ? blankGame(crypto.randomUUID()) : active));
-  const [packagesFirst, setPackagesFirst] = useState(() => stored("packages", true));
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [query, setQuery] = useState("");
@@ -219,11 +217,6 @@ export function Settings({
                 />
               }
             />
-            <Setting
-              label={t("Show packages first")}
-              hint={t("Show all files if no packages are available.")}
-              control={<Switch label={t("Show packages first")} checked={packagesFirst} onChange={setPackagesFirst} />}
-            />
           </div>
         </div>
         <footer className="actions">
@@ -241,7 +234,7 @@ export function Settings({
           <Button
             variant="accent"
             disabled={!isComplete(profile)}
-            onClick={() => save({ ...profile, name: profile.name.trim() }, packagesFirst)}
+            onClick={() => save({ ...profile, name: profile.name.trim() })}
           >
             {t("Save and open")}
           </Button>

@@ -1,0 +1,15 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.browseLoading {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  align-content: start;
+  gap: 40px 14px;
+  flex: 1;
+  overflow: hidden;
+  padding: 20px;
+}
+.browseLoading .lm-skeleton {
+  aspect-ratio: 1;
+}

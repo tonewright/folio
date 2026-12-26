@@ -1,0 +1,55 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.tableHead,
+.tableRow {
+  display: grid;
+  min-width: 100%;
+  width: max-content;
+  /* That of the values, as the columns are as wide as so many of its characters. */
+  font: 12px var(--lm-font-mono);
+}
+.tableHead {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 32px;
+  background: var(--lm-surface);
+  font-weight: 600;
+  color: var(--lm-fg-muted);
+  box-shadow: inset 0 -1px var(--lm-line);
+}
+.tableRow {
+  border-bottom: 1px solid var(--lm-line-subtle);
+}
+.tableRow:hover {
+  background: var(--lm-state-hover);
+}
+.tableHead > span,
+.tableRow > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tableHead > span,
+.tableRow > :first-child {
+  font-family: var(--lm-font-ui);
+}
+/* The names of the rows stay in view as the others pass behind them. */
+.tableHead > :first-child,
+.tableRow > :first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  padding-left: 20px;
+  background: var(--lm-surface);
+}
+.tableRow > :first-child {
+  background: var(--lm-bg-sunken);
+  font-weight: 500;
+  user-select: text;
+}

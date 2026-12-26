@@ -1,0 +1,30 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.hex {
+  padding: 0 20px;
+  font: 12.5px/21px var(--lm-font-mono);
+}
+.hexLine {
+  display: flex;
+  gap: 24px;
+  white-space: pre;
+  user-select: text;
+}
+.hexPlace,
+.hexLine [data-sort="zero"] {
+  color: var(--lm-fg-faint);
+}
+.hexPlace {
+  user-select: none;
+}
+.hexDigits {
+  width: 50ch;
+}
+.hexLine [data-sort="text"] {
+  color: var(--lm-series-3);
+}
+.hexLine [data-sort="found"] {
+  color: var(--lm-fg-on-accent);
+  background: var(--lm-accent);
+}

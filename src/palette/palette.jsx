@@ -3,17 +3,18 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Kbd, Skeleton } from "@lumen/core";
-import { useSearch } from "../backend/answer";
+import { useAnswer } from "../backend/answer";
+import { searchFiles } from "../backend/backend";
 import { count, diagnostic, gameName, t } from "../i18n";
 import {
   IconArchive,
+  IconBox,
   IconCheck,
-  IconFile,
+  IconFileText,
+  IconFolder,
   IconGamepad,
   IconHistory,
-  IconLayers,
-  IconLibrary,
-  IconListFilter,
+  IconList,
   IconPlus,
   IconSearch,
   IconSettings,
@@ -35,11 +36,8 @@ export function Palette({ session, recents, act, close }) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const q = query.trim();
-  const found = useSearch(
-    session.id,
-    q && report ? { query: q, packages: false, offset: 0, limit: SHOWN } : null,
-    TYPING_DELAY,
-  );
+  const load = () => searchFiles({ archive: null, folder: "", text: q, kind: null }, 0, SHOWN);
+  const found = useAnswer(session.id, q && report ? q : null, load, TYPING_DELAY);
   useLayoutEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -47,20 +45,24 @@ export function Palette({ session, recents, act, close }) {
     return () => element.close();
   }, []);
 
-  const fileOption = (group) => (path) => ({
+  const fileOption = (group) => (file) => ({
     group,
-    Icon: isPackage(path) ? IconLayers : IconFile,
-    label: fileName(path),
-    hint: folderName(path),
-    run: () => act.open(path),
+    Icon: isPackage(file.path) ? IconBox : IconFileText,
+    label: fileName(file.path),
+    hint: folderName(file.path),
+    run: () => act.open(file),
   });
+  function showAll() {
+    act.showArchives(false);
+    act.find(q);
+  }
   function commandOptions() {
     const group = t("Navigate");
     const screens = report
       ? [
-          { group, Icon: IconLibrary, label: t("Library"), run: () => act.show("library") },
-          { group, Icon: IconArchive, label: t("Archives"), run: () => act.show("report") },
-          { group, Icon: IconHistory, label: t("Recent assets"), run: () => act.show("recent") },
+          { group, Icon: IconFolder, label: t("Folders"), run: () => act.showArchives(false) },
+          { group, Icon: IconArchive, label: t("Archives"), run: () => act.showArchives(true) },
+          { group, Icon: IconHistory, label: t("Recent files"), run: () => act.show("recent") },
         ]
       : [];
     const settings = [
@@ -69,21 +71,21 @@ export function Palette({ session, recents, act, close }) {
     ];
     const profiles = games.map((game) => {
       const current = !!report && game.id === active?.id;
-      const run = () => (current ? act.show("library") : session.mount(game));
+      const run = () => (current ? act.show("browse") : session.mount(game));
       return { group: t("Games"), Icon: IconGamepad, label: gameName(game), current, run };
     });
     return [...screens, ...settings, ...profiles].filter((option) => matches(option.label, q));
   }
-  function listOptions({ paths, count: total } = { paths: [], count: 0 }) {
+  function listOptions({ items, count: total } = { items: [], count: 0 }) {
     const all = {
       group: t("Results"),
-      Icon: IconListFilter,
+      Icon: IconList,
       label: t("Show all") + " · " + count(total),
-      run: () => act.narrow(q),
+      run: showAll,
     };
     const files = q
-      ? [...paths.map(fileOption(t("Packages and files"))), ...(total ? [all] : [])]
-      : recents.slice(0, RECENT).map(fileOption(t("Recent assets")));
+      ? [...items.map((path) => ({ path, archive: null })).map(fileOption(t("Files"))), ...(total ? [all] : [])]
+      : recents.slice(0, RECENT).map(fileOption(t("Recent files")));
     return [...files, ...commandOptions()];
   }
 
@@ -100,10 +102,10 @@ export function Palette({ session, recents, act, close }) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       setCursor(Math.max(0, Math.min(options.length - 1, index + (e.key === "ArrowDown" ? 1 : -1))));
     } else if (e.key === "Enter") {
-      const showAll = e.ctrlKey;
+      const all = e.ctrlKey;
       // Before the results are in, the first of them is meant, whatever row was marked without them.
       const row = found.pending ? 0 : index;
-      const choose = (value) => run(showAll && value?.count ? { run: () => act.narrow(q) } : listOptions(value)[row]);
+      const choose = (value) => run(all && value?.count ? { run: showAll } : listOptions(value)[row]);
       if (q && report) found.whenReady(choose);
       else choose();
     } else if (e.key === "Escape") {

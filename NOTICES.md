@@ -29,7 +29,7 @@ notices of their own.
 | React | MIT |
 | Lucide | ISC |
 | React Aria, through Lumen | Apache-2.0 |
-| serde, serde_json, anyhow | MIT or Apache-2.0 |
+| serde, serde_json, anyhow, windows-sys | MIT or Apache-2.0 |
 
 They bring libraries of their own, a few of them under MPL-2.0, BSD, Zlib or Unicode-3.0. To list what a build contains,
 run `cargo tree -e normal --format "{p} {l}"` in `src-tauri`.

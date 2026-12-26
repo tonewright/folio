@@ -1,0 +1,43 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.textLines {
+  font: 12.5px/20px var(--lm-font-mono);
+  tab-size: 4;
+}
+.textLine {
+  padding-right: 20px;
+  white-space: pre;
+  user-select: text;
+}
+.lineNumber {
+  display: inline-block;
+  width: 64px;
+  padding-right: 18px;
+  text-align: right;
+  color: var(--lm-fg-faint);
+  user-select: none;
+}
+.textLine [data-sort="key"] {
+  color: var(--lm-series-6);
+}
+.textLine [data-sort="text"] {
+  color: var(--lm-series-3);
+}
+.textLine [data-sort="number"] {
+  color: var(--lm-series-1);
+}
+.textLine [data-sort="section"] {
+  color: var(--lm-accent);
+}
+.textLine [data-sort="note"] {
+  color: var(--lm-fg-faint);
+}
+.viewer mark {
+  color: inherit;
+  background: var(--lm-accent-ring);
+}
+.viewer mark[data-at] {
+  color: var(--lm-fg-on-accent);
+  background: var(--lm-accent);
+}

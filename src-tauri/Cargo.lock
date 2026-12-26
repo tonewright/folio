@@ -888,6 +888,7 @@ dependencies = [
  "urtext-ids",
  "urtext-unreal",
  "urtext-unreal-fixtures",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
