@@ -1,0 +1,229 @@
+.enginePicker,
+.profilePicker {
+  min-width: 0;
+}
+.enginePicker .lm-select,
+.profilePicker .lm-select {
+  width: 100%;
+  gap: 12px;
+}
+.profilePicker {
+  width: clamp(165px, 17vw, 224px);
+}
+.choice,
+.pickItem span,
+.entry div,
+.entry small,
+.scope span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.profilePicker .game {
+  background: none;
+  border-left: 0;
+  max-width: 100%;
+  --lm-bed: var(--lm-state-hover);
+  --lm-bed-mark: linear-gradient(95deg, var(--lm-accent-soft), transparent);
+}
+.lm-select[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.pickMenu {
+  min-width: max(var(--trigger-width), 224px);
+  max-width: 390px;
+  padding: 5px;
+  border-radius: 8px;
+  z-index: 150;
+  background: color-mix(in oklab, var(--lm-surface) 94%, transparent);
+  overflow: auto;
+}
+.pickList {
+  outline: none !important;
+  max-height: min(350px, 60vh);
+  overflow: auto;
+}
+.pickItem {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 10px;
+  outline: none !important;
+  color: var(--lm-fg-muted);
+}
+.pickItem span {
+  flex: 1;
+}
+.pickItem[data-selected] {
+  color: var(--lm-accent);
+  --lm-bed: var(--lm-accent-soft);
+}
+.pickItem[data-focused],
+.pickItem[data-hovered] {
+  --lm-bed: var(--lm-state-hover);
+  color: var(--lm-fg);
+}
+.pickItem[data-selected] svg:last-child {
+  color: var(--lm-accent);
+}
+.palette {
+  position: fixed;
+  inset: 0;
+  margin: clamp(46px, 10vh, 90px) auto auto;
+  padding: 0;
+  width: min(600px, 90vw);
+  border: 1px solid var(--lm-line);
+  background: radial-gradient(80% 60% at 50% 0%, var(--lm-accent-soft), transparent 70%), var(--lm-media-stage);
+  color: var(--lm-fg);
+  border-radius: 11px;
+  box-shadow: 0 40px 80px -30px var(--lm-shade-strong);
+  overflow: hidden;
+}
+.palette::backdrop {
+  background: rgba(0, 0, 0, 0.42);
+}
+.palette section {
+  display: flex;
+  flex-direction: column;
+  max-height: 76vh;
+}
+.prompt,
+.entry,
+.palette footer,
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prompt {
+  padding: 0 20px;
+  min-height: 60px;
+  color: var(--lm-fg-muted);
+  border-bottom: 1px solid var(--lm-line-subtle);
+}
+.prompt input {
+  flex: 1;
+  font-size: 16px;
+}
+.prompt input::placeholder {
+  color: var(--lm-fg-muted);
+}
+.commands {
+  overflow: auto;
+  padding: 0 8px 8px;
+  min-height: 54px;
+}
+.commands h4,
+.commands p {
+  margin: 14px 12px 5px;
+}
+.entry {
+  padding: 9px 14px;
+  min-height: 39px;
+  --lm-bed-hover: var(--lm-state-hover);
+}
+.entry[aria-selected="true"] {
+  color: var(--lm-accent);
+}
+.entry:hover:not([aria-selected="true"]) {
+  --lm-bed: var(--lm-state-hover);
+}
+.entry div {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.entry small {
+  display: block;
+  color: var(--lm-fg-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.palette footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--lm-line);
+  color: var(--lm-fg-muted);
+  font-size: 12px;
+  padding: 10px 18px;
+  min-height: 44px;
+}
+.scope {
+  padding: 1px 20px 10px;
+  color: var(--lm-fg-muted);
+  font-size: 12px;
+}
+.scope span {
+  color: var(--lm-accent);
+}
+.top .space {
+  min-width: 0;
+}
+.top .search {
+  gap: 5px;
+  max-width: 260px;
+  min-width: 100px;
+}
+.kTrigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  color: var(--lm-fg-muted);
+  --lm-bed-hover: var(--lm-state-hover);
+}
+@media (max-width: 1020px) {
+  .kTrigger kbd {
+    display: none;
+  }
+  .top .search {
+    max-width: 175px;
+  }
+  .top .game {
+    min-width: 0;
+  }
+  .profilePicker {
+    width: 155px;
+  }
+}
+
+.engineField {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+  font-weight: 500;
+}
+.enginePicker .lm-select {
+  font-weight: 400;
+}
+.profilePicker .lm-select {
+  min-width: 0;
+}
+.palette footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.palette footer span:last-child {
+  flex: none;
+}
+.palette footer {
+  flex-wrap: wrap;
+}
+.choice {
+  display: block;
+  text-align: left;
+}
+.top .profilePicker .game {
+  background: none;
+  border-left: 0;
+}
+.profilePicker .lm-select,
+.enginePicker .lm-select {
+  width: 100%;
+  justify-content: space-between;
+}
+.top .profilePicker .game:before {
+  border-left: 2px solid var(--lm-accent);
+}

@@ -1,0 +1,29 @@
+[package]
+name = "folio"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[build-dependencies]
+urtext-ids = {path="../../urtext/crates/unreal/ids"}
+urtext-unreal-fixtures = {path="../../urtext/crates/unreal/unreal-fixtures"}
+tessitura = {path="../../tessitura/crates/tessitura"}
+tessitura-encode = {path="../../tessitura/crates/tessitura-encode"}
+tauri-build = "2.8"
+
+[dependencies]
+tauri = { version = "2.13", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2.9"
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+urtext-unreal = {path="../../urtext/crates/unreal/unreal"}
+tessitura = {path="../../tessitura/crates/tessitura"}
+scena-wire = {path="../../scena/crates/scena-wire"}
+anyhow = "1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = 2
+strip = true

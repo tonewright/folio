@@ -1,0 +1,24 @@
+{
+  "name": "folio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "ui": "vite build",
+    "build": "npm run ui && cargo build --release --manifest-path src-tauri/Cargo.toml",
+    "start": "npm run ui && cargo run --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@lumen/core": "file:../lumen",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tonewright/scena": "file:../scena",
+    "lucide-react": "1.33.0",
+    "react": "19.2.8",
+    "react-aria-components": "^1.20.0",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "vite": "7.3.6"
+  }
+}
