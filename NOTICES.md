@@ -11,6 +11,7 @@ Folio links these libraries, all GPL-3.0-or-later, Copyright 2026 stringwright:
 | [Urtext](https://github.com/tonewright/urtext) | reading archives and packages |
 | [Tessitura](https://github.com/tonewright/tessitura) | decoding textures |
 | [Prelude](https://github.com/tonewright/prelude) | finding games, and whether one runs |
+| [Inlay](https://github.com/tonewright/inlay) | writing `.glb` files |
 | [Scena](https://github.com/tonewright/scena) | drawing meshes |
 | [Lumen](https://github.com/tonewright/lumen) | the controls and their look |
 

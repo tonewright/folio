@@ -6,7 +6,7 @@ on beyond that, the tests [compare](#what-the-tests-hold).
 
 ```
  screens ──> state ──> backend.js ══ commands.rs ──> views, extract ──> assets ──> library ──> catalogue
- (React)    (pure)                                             Urtext, Tessitura, Prelude, Scena's wire format
+ (React)    (pure)                                      Urtext, Tessitura, Prelude, Inlay, Scena's wire format
 ```
 
 On both sides a part uses only those of the rows below its own, and never the other way round.
@@ -109,6 +109,6 @@ Nothing tests the drawing itself. Try a change of it on the sample, in a wide an
 ## Choices
 
 - **Local key files only.** Folio makes no network request, so nobody has to trust it with one.
-- **Libraries by path.** Urtext, Tessitura, Prelude, Scena and Lumen change together with Folio, and a checkout
-  beside it needs no release between them.
+- **Libraries by path.** Urtext, Tessitura, Prelude, Inlay, Scena and Lumen change together with Folio, and a
+  checkout beside it needs no release between them.
 - **One Rust crate.** Only Tauri's commands would stay behind in a second, and a build compiles both either way.

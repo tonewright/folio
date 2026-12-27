@@ -23,6 +23,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 urtext-unreal = { path = "../../urtext/crates/unreal/unreal" }
 tessitura = { path = "../../tessitura/crates/tessitura" }
+inlay = { path = "../../inlay", default-features = false }
 prelude-launch = { path = "../../prelude" }
 scena-wire = { path = "../../scena/crates/scena-wire" }
 anyhow = "1"

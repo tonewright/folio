@@ -8,57 +8,22 @@ use super::task::Task;
 use crate::assets::look::Coverage;
 use crate::assets::model::Model;
 use anyhow::{Context, Result};
-use serde_json::{json, Value};
+use inlay::bin::JointWidth;
+use inlay::{Bin, Dimensions, Glb};
+use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use urtext_unreal::assets::Bone;
 
 /// The bones of one set of weights. A vertex with more has further sets.
 const SET: usize = 4;
 
-const FLOAT: u32 = 5126;
-const SHORT: u32 = 5123;
-const INT: u32 = 5125;
-const VERTICES: u32 = 34962;
-const INDICES: u32 = 34963;
-
 /// Returns the file of the mesh at `path`. The pictures of its materials are written beside it, each where its own package
 /// lies, and named by the way there.
-pub fn written(task: &Task, path: &str, model: &Model) -> Result<Vec<u8>> {
-    let mut file = File::default();
-    let normals = model.normals.iter().map(|&n| unit(turned(n)));
-    let positions: Vec<_> = model.positions.iter().map(|&at| metres(at)).collect();
-    let bound = |pick: fn(f32, f32) -> f32| {
-        positions.iter().copied().reduce(|a, b| [pick(a[0], b[0]), pick(a[1], b[1]), pick(a[2], b[2])])
-    };
-    let place = file.floats("VEC3", positions.as_flattened(), Some(VERTICES));
-    file.accessors[place]["min"] = json!(bound(f32::min));
-    file.accessors[place]["max"] = json!(bound(f32::max));
-    let mut attributes = json!({ "POSITION": place });
-    let normals: Vec<_> = normals.collect();
-    attributes["NORMAL"] = file.floats("VEC3", normals.as_flattened(), Some(VERTICES)).into();
-    for (set, held) in model.coordinates.iter().enumerate() {
-        attributes[format!("TEXCOORD_{set}")] = file.floats("VEC2", held.as_flattened(), Some(VERTICES)).into();
-    }
-    let sets = model.influences.iter().map(Vec::len).max().unwrap_or(0).div_ceil(SET);
-    let weighed: Vec<_> = model.influences.iter().map(|held| weighed(held)).collect();
-    for set in 0..sets {
-        let pick = |of: fn(&(u16, u16)) -> u16| -> Vec<u16> {
-            let four =
-                |held: &Vec<(u16, u16)>| std::array::from_fn::<_, SET, _>(|at| held.get(set * SET + at).map_or(0, of));
-            weighed.iter().flat_map(four).collect()
-        };
-        attributes[format!("JOINTS_{set}")] = file.shorts(&pick(|held| held.0), false).into();
-        attributes[format!("WEIGHTS_{set}")] = file.shorts(&pick(|held| held.1), true).into();
-    }
-
-    let (mut primitives, mut materials) = (Vec::new(), Materials::default());
-    for (slot, range) in &model.parts {
-        let corners = &model.indices[range.clone()];
-        let bytes: Vec<u8> = corners.iter().flat_map(|index| index.to_le_bytes()).collect();
-        let indices = file.accessor(&bytes, corners.len(), "SCALAR", INT, Some(INDICES));
-        let material = materials.of(task, path, model, *slot);
-        primitives.push(json!({ "attributes": attributes, "indices": indices, "material": material }));
-    }
+pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
+    let (mut file, attributes, corners) = drawn(model).context("This mesh is too large.")?;
+    let mut materials = Materials::default();
+    let part = |(&(slot, _), indices)| json!({ "attributes": attributes, "indices": indices, "material": materials.of(task, path, model, slot) });
+    let primitives: Vec<_> = model.parts.iter().zip(corners).map(part).collect();
 
     let name = task.named(path, "glb");
     let name = name.rsplit('/').next().and_then(|name| name.strip_suffix(".glb")).unwrap_or_default();
@@ -83,9 +48,9 @@ pub fn written(task: &Task, path: &str, model: &Model) -> Result<Vec<u8>> {
         "materials": materials.held,
     });
     if !model.bones.is_empty() {
-        let inverse: Vec<f32> = inverses(&model.bones)?.iter().flat_map(columns).collect();
+        let inverse: Vec<_> = inverses(&model.bones)?.iter().map(columns).collect();
         let joints: Vec<_> = (0..model.bones.len()).collect();
-        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.floats("MAT4", &inverse, None) }]);
+        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context("Invalid skeleton")? }]);
         nodes[model.bones.len()]["skin"] = json!(0);
     }
     if !materials.images.is_empty() {
@@ -96,70 +61,40 @@ pub fn written(task: &Task, path: &str, model: &Model) -> Result<Vec<u8>> {
         document["samplers"] = json!([{ "magFilter": 9729, "minFilter": 9987 }]);
     }
     document["nodes"] = nodes.into();
-    file.finish(document)
+    file.finish_glb(document).context("This mesh is too large.")
 }
 
-/// The bytes that a document describes, and what it says of them.
-#[derive(Default)]
-struct File {
-    bytes: Vec<u8>,
-    views: Vec<Value>,
-    accessors: Vec<Value>,
+/// Returns the numbers of a mesh, with the attributes of its vertices and the indices of each part. They are checked where a
+/// model is read, so this fails only if they do not fit in a file.
+fn drawn(model: &Model) -> Result<(Bin<'static>, Map<String, Value>, Vec<usize>)> {
+    let count = model.positions.len();
+    let width = model.influences.iter().map(Vec::len).max().unwrap_or(0).next_multiple_of(SET);
+    let vertex = 24 + 8 * model.coordinates.len() + 6 * width;
+    let bytes = count.saturating_mul(vertex).saturating_add(4 * model.indices.len());
+    let (mut file, mut attributes) = (Bin::with_capacity(bytes)?, Map::new());
+
+    let place = vectors(&mut file, &model.positions, metres)?;
+    let (low, high) = inlay::bounds(&model.positions)?;
+    file.bound(place, &metres(low), &metres(high))?;
+    attributes.insert("POSITION".into(), place.into());
+    attributes.insert("NORMAL".into(), vectors(&mut file, &model.normals, |normal| unit(turned(normal)))?.into());
+    for (set, held) in model.coordinates.iter().enumerate() {
+        let place = file.floats(Dimensions::Vec2, count, |out| out.copy_from_slice(held.as_flattened()))?;
+        attributes.insert(format!("TEXCOORD_{set}"), place.into());
+    }
+    if width > 0 {
+        let (joints, weights) = weighed(&model.influences, width);
+        file.influences(&mut attributes, &joints, &weights, width, JointWidth::Narrowest)?;
+    }
+    let parts = model.parts.iter().map(|(_, range)| file.indices(count, &model.indices[range.clone()]));
+    let parts = parts.collect::<Result<_, _>>()?;
+    Ok((file, attributes, parts))
 }
 
-impl File {
-    fn accessor(&mut self, bytes: &[u8], count: usize, shape: &str, number: u32, target: Option<u32>) -> usize {
-        let mut view = json!({ "buffer": 0, "byteOffset": self.bytes.len(), "byteLength": bytes.len() });
-        if let Some(target) = target {
-            view["target"] = target.into();
-        }
-        self.views.push(view);
-        self.bytes.extend_from_slice(bytes);
-        self.bytes.resize(self.bytes.len().next_multiple_of(4), 0);
-        let view = self.views.len() - 1;
-        self.accessors.push(json!({ "bufferView": view, "componentType": number, "count": count, "type": shape }));
-        self.accessors.len() - 1
-    }
-
-    fn floats(&mut self, shape: &str, held: &[f32], target: Option<u32>) -> usize {
-        let numbers = match shape {
-            "VEC2" => 2,
-            "VEC3" => 3,
-            _ => 16,
-        };
-        let bytes: Vec<u8> = held.iter().flat_map(|v| v.to_le_bytes()).collect();
-        self.accessor(&bytes, held.len() / numbers, shape, FLOAT, target)
-    }
-
-    /// Adds four numbers for each vertex. `share` says that they stand for 0 to 1.
-    fn shorts(&mut self, held: &[u16], share: bool) -> usize {
-        let bytes: Vec<u8> = held.iter().flat_map(|v| v.to_le_bytes()).collect();
-        let place = self.accessor(&bytes, held.len() / 4, "VEC4", SHORT, Some(VERTICES));
-        if share {
-            self.accessors[place]["normalized"] = true.into();
-        }
-        place
-    }
-
-    /// Returns the whole file: a header, then the document and the bytes, each after its length and its name.
-    fn finish(self, mut document: Value) -> Result<Vec<u8>> {
-        document["buffers"] = json!([{ "byteLength": self.bytes.len() }]);
-        document["bufferViews"] = self.views.into();
-        document["accessors"] = self.accessors.into();
-        let mut text = serde_json::to_vec(&document)?;
-        text.resize(text.len().next_multiple_of(4), b' ');
-        let length = |bytes: usize| u32::try_from(bytes).context("This mesh is too large.");
-        let mut out = Vec::with_capacity(28 + text.len() + self.bytes.len());
-        out.extend(b"glTF");
-        out.extend(2u32.to_le_bytes());
-        out.extend(length(28 + text.len() + self.bytes.len())?.to_le_bytes());
-        for (name, held) in [(b"JSON", &text), (b"BIN\0", &self.bytes)] {
-            out.extend(length(held.len())?.to_le_bytes());
-            out.extend(name);
-            out.extend(held);
-        }
-        Ok(out)
-    }
+/// Adds what `make` returns for each of `held`.
+fn vectors(file: &mut Bin, held: &[[f32; 3]], make: impl Fn([f32; 3]) -> [f32; 3]) -> Result<usize> {
+    let fill = |out: &mut [f32]| out.as_chunks_mut().0.iter_mut().zip(held).for_each(|(out, &held)| *out = make(held));
+    Ok(file.floats(Dimensions::Vec3, held.len(), fill)?)
 }
 
 /// The materials of a mesh, each slot once, and the pictures they show, each once.
@@ -238,18 +173,21 @@ fn unit(v: [f32; 3]) -> [f32; 3] {
     }
 }
 
-/// Returns a vertex's influences with weights that make up a whole, as rounding can leave them short of it.
-fn weighed(held: &[(u16, u16)]) -> Vec<(u16, u16)> {
-    let sum: u32 = held.iter().map(|&(_, weight)| u32::from(weight)).sum();
-    if sum == 0 {
-        return vec![(0, u16::MAX)];
+/// Returns `width` bones for each vertex and their weights, which make up a whole. A vertex without any follows the first.
+fn weighed(influences: &[Vec<(u16, u16)>], width: usize) -> (Vec<u16>, Vec<f32>) {
+    let (mut joints, mut weights) = (vec![0; influences.len() * width], vec![0.; influences.len() * width]);
+    let vertices = joints.chunks_exact_mut(width).zip(weights.chunks_exact_mut(width));
+    for (held, (joints, weights)) in influences.iter().zip(vertices) {
+        let sum: f32 = held.iter().map(|&(_, weight)| f32::from(weight)).sum();
+        if sum == 0. {
+            weights[0] = 1.;
+            continue;
+        }
+        for (at, &(bone, weight)) in held.iter().enumerate() {
+            (joints[at], weights[at]) = (bone, f32::from(weight) / sum);
+        }
     }
-    let whole = u32::from(u16::MAX);
-    let mut held: Vec<_> =
-        held.iter().map(|&(bone, weight)| (bone, (u32::from(weight) * whole / sum) as u16)).collect();
-    let short = whole - held.iter().map(|&(_, weight)| u32::from(weight)).sum::<u32>();
-    held[0].1 += short as u16;
-    held
+    (joints, weights)
 }
 
 fn node(bone: &Bone) -> Value {
@@ -279,10 +217,10 @@ mod tests {
 
     #[test]
     fn weights_make_up_a_whole_and_keep_their_order() {
-        for held in [vec![(3, 40_000), (9, 25_000)], vec![(1, 1), (2, 1), (3, 1)], vec![], vec![(7, 65_535)]] {
-            let made = weighed(&held);
-            assert_eq!(made.iter().map(|&(_, weight)| u32::from(weight)).sum::<u32>(), 65_535);
-            assert!(made.iter().map(|held| held.0).eq(held.iter().map(|held| held.0)) || held.is_empty());
-        }
+        let held = [vec![(3, 40_000), (9, 25_000)], vec![(1, 1), (2, 1), (3, 1)], vec![], vec![(7, 0)]];
+        let (joints, weights) = weighed(&held, 4);
+        assert_eq!(joints, [3, 9, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert!(weights.chunks(4).all(|held| (held.iter().sum::<f32>() - 1.).abs() < 1e-6), "{weights:?}");
+        assert_eq!(weights[8..], [1., 0., 0., 0., 1., 0., 0., 0.]);
     }
 }
