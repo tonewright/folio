@@ -98,8 +98,8 @@ Folio te dice por qué.
 
 ## Añadir un juego
 
-Folio encuentra por sí solo Wuthering Waves, Neverness to Everness y Silver Palace si están en una carpeta `Games` en la raíz
-de una unidad. Para cualquier otro juego, elige **Añadir juego**:
+Folio busca Wuthering Waves, Neverness to Everness y Silver Palace donde Steam, Epic Games y el lanzador de Kuro dicen que
+están, y en una carpeta `Games` en la raíz de cada unidad. Para cualquier otro juego, elige **Añadir juego**:
 
 | Ajuste | Qué poner |
 | :--- | :--- |

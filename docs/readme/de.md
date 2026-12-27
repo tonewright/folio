@@ -97,8 +97,8 @@ Grund.
 
 ## Ein Spiel hinzufügen
 
-Folio findet Wuthering Waves, Neverness to Everness und Silver Palace von selbst, wenn sie in einem Ordner `Games` direkt auf
-einem Laufwerk liegen. Für jedes andere Spiel wähle **Spiel hinzufügen**:
+Folio sucht Wuthering Waves, Neverness to Everness und Silver Palace dort, wo sie laut Steam, Epic Games und Kuros Launcher
+liegen, und in einem Ordner `Games` direkt auf jedem Laufwerk. Für jedes andere Spiel wähle **Spiel hinzufügen**:
 
 | Einstellung | Was du einträgst |
 | :--- | :--- |

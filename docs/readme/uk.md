@@ -96,8 +96,8 @@ Folio лише читає. Він ніколи не змінює гру й ні�
 
 ## Додати гру
 
-Folio сам знаходить Wuthering Waves, Neverness to Everness і Silver Palace, якщо вони лежать у папці `Games` у корені диска.
-Для будь-якої іншої гри виберіть **Додати гру**:
+Folio шукає Wuthering Waves, Neverness to Everness і Silver Palace там, де їх указують Steam, Epic Games і лаунчер Kuro, а
+також у папці `Games` у корені кожного диска. Для будь-якої іншої гри виберіть **Додати гру**:
 
 | Налаштування | Що вказати |
 | :--- | :--- |

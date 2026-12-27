@@ -96,8 +96,8 @@ and face shapes are not converted. If a file cannot be converted, you get its or
 
 ## Add a game
 
-Folio finds Wuthering Waves, Neverness to Everness and Silver Palace by itself if they are in a `Games` folder at the top of
-a drive. For any other game, choose **Add game**:
+Folio looks for Wuthering Waves, Neverness to Everness and Silver Palace where Steam, Epic Games and Kuro's launcher say
+they are, and in a `Games` folder at the top of each drive. For any other game, choose **Add game**:
 
 | Setting | What to enter |
 | :--- | :--- |

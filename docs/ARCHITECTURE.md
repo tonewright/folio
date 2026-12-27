@@ -6,7 +6,7 @@ on beyond that, the tests [compare](#what-the-tests-hold).
 
 ```
  screens ──> state ──> backend.js ══ commands.rs ──> views, extract ──> assets ──> library ──> catalogue
- (React)    (pure)                                                      Urtext, Tessitura, Scena's wire format
+ (React)    (pure)                                             Urtext, Tessitura, Prelude, Scena's wire format
 ```
 
 On both sides a part uses only those of the rows below its own, and never the other way round.
@@ -22,7 +22,7 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `assets` | What a view and an extracted file are both made from: a texture's levels, a mesh's vertices and triangles, a material's settings, a package's properties |
 | `library` | Opens a profile's archives, reports each, and reads a file as the game sees it or from one archive |
 | `catalogue` | Every path of every archive: the folders, the files below one, and those that match a search |
-| `profiles` | What a profile is, the sample's, and the games found on this PC |
+| `profiles` | What a profile is, the sample's, and the games that launchers or a `Games` folder hold |
 | `keys` | Reads the key file |
 | `process` | Refuses to read while the game runs |
 | `engine` | How each preset's files differ from the stock engine's |
@@ -109,6 +109,6 @@ Nothing tests the drawing itself. Try a change of it on the sample, in a wide an
 ## Choices
 
 - **Local key files only.** Folio makes no network request, so nobody has to trust it with one.
-- **Libraries by path.** Urtext, Tessitura, Scena and Lumen change together with Folio, and a checkout beside it needs
-  no release between them.
+- **Libraries by path.** Urtext, Tessitura, Prelude, Scena and Lumen change together with Folio, and a checkout
+  beside it needs no release between them.
 - **One Rust crate.** Only Tauri's commands would stay behind in a second, and a build compiles both either way.

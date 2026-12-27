@@ -94,7 +94,7 @@ Folio에는 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)�
 
 ## 게임 추가하기
 
-Wuthering Waves(명조), Neverness to Everness, Silver Palace가 드라이브 최상위의 `Games` 폴더에 있으면 Folio가 알아서 찾습니다. 다른 게임은 **게임 추가**를 선택하세요.
+Wuthering Waves(명조), Neverness to Everness, Silver Palace는 Steam, Epic Games, Kuro 런처가 알려 주는 위치와 각 드라이브 최상위의 `Games` 폴더에서 Folio가 알아서 찾습니다. 다른 게임은 **게임 추가**를 선택하세요.
 
 | 설정 | 입력할 내용 |
 | :--- | :--- |
