@@ -1,15 +1,6 @@
 version: 2
+# Dependabot cannot read the libraries that Folio takes from the folders beside it, so npm and Cargo are updated by hand.
 updates:
-  - package-ecosystem: cargo
-    directory: "/src-tauri"
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 3
-  - package-ecosystem: npm
-    directory: "/"
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 3
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
