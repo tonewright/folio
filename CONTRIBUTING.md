@@ -1,14 +1,16 @@
 # Contributing to Folio
 
-Thank you for helping. For anything larger than a fix, open an issue before you write it. Report a security problem
-[in private](SECURITY.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
+Open an issue before you write anything larger than a fix. Report a security problem [in private](SECURITY.md). The
+[code of conduct](CODE_OF_CONDUCT.md) applies to everyone.
+
+Read [how Folio is made](docs/ARCHITECTURE.md) and [the rules](CLAUDE.md) before you change it. Contributions are under the
+[MIT licence](LICENSE).
 
 ## Set up
 
-You need Windows with the MSVC build tools, [Node](https://nodejs.org) 22.18 or later, and Rust through
-[rustup](https://rustup.rs), which installs the pinned version by itself.
+You need Windows, the MSVC build tools, [Node](https://nodejs.org) 22.18 or later and [rustup](https://rustup.rs).
 
-Folio builds against four libraries checked out beside it:
+Clone Folio and the four libraries it builds against into one folder:
 
 ```powershell
 git clone https://github.com/tonewright/folio
@@ -18,7 +20,7 @@ git clone https://github.com/tonewright/scena
 git clone https://github.com/tonewright/lumen
 ```
 
-These are the revisions it was last tested with. If a newer one does not build, check these out:
+If a newer library does not build, check out the revision Folio was last tested with:
 
 | Library | Revision |
 | :--- | :--- |
@@ -38,7 +40,7 @@ npm start
 
 ## Checks
 
-Run all of these before a pull request. They need no game: the tests make their own archives.
+Run these before a pull request. They need no game.
 
 ```powershell
 npm run ui
@@ -47,7 +49,7 @@ cargo fmt --check --manifest-path src-tauri/Cargo.toml
 cargo clippy --locked --release --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
 ```
 
-`node --test "test/*.test.js"` alone takes under a second. To try a game that is installed and closed:
+To test on an installed game, close it and run:
 
 ```powershell
 $env:FOLIO_PAKS = "D:\Games\Example\Content\Paks"
@@ -55,35 +57,21 @@ cargo test --locked --release --manifest-path src-tauri/Cargo.toml -- --ignored 
 ```
 
 `FOLIO_ENGINE` (`stock`, `ue4` or `kuro`), `FOLIO_PROCESS`, `FOLIO_KEYS` and `FOLIO_MAPPINGS` fill in the rest of the profile.
-Never commit a game's files, mappings or keys.
-
-## Make a change
-
-Read [how Folio is made](docs/ARCHITECTURE.md) first.
-
-- **One home for each thing.** Look for the code that does it already. What Folio needs of a format belongs in Urtext.
-- **Each part uses only what lies below it.** `test/layers.test.js` holds the order.
-- **Logic apart from drawing.** What can be a function of its arguments is one, with a test. A test states one behaviour.
-- **Plain, short words**, in the interface, the docs and the names. A comment says why, or what a name cannot.
-- **Every text is translated.** Add a new string to all of `src/locales`. The tests find a language that lacks it, and a
-  string that nothing uses.
 
 ## Translate
 
-The interface's texts are in [`src/locales`](src/locales), a file for each language, and the README's translations in
-[`docs/readme`](docs/readme). A correction to either is welcome from anyone who speaks the language well, in a pull request or
-an issue.
+Corrections are welcome in a pull request or an issue. The interface's texts are in [`src/locales`](src/locales), one file a
+language, and the README's translations in [`docs/readme`](docs/readme).
 
-- `#` in a text stands for a number or a name. The forms of a plural are separated by `|`, in the order of the language's own
-  plural rules: `# file|# files`.
-- A word in bold in the README is one of the interface, so change both. The tests compare them.
+- `#` stands for a number or a name.
+- `|` separates plural forms, in the order of the language's plural rules: `# file|# files`.
+- Bold words in the README are the interface's own, so change both.
 
 To add a language, add its file to `src/locales`, its name to `src/i18n.js` and its README to `docs/readme`.
 
-## Take the pictures
+## Update the README's pictures
 
-The README's pictures show the sample library, never a game. If a change shows in them, build Folio, take them again and look
-at each:
+If your change shows in the pictures, take them again and look at each. They show the sample library, never a game.
 
 ```powershell
 npm run build
@@ -92,7 +80,12 @@ npm run pictures
 
 ## Commit
 
-One commit holds one whole change with its tests and docs. Its subject is a
-[Conventional Commit](https://www.conventionalcommits.org) of at most 72 characters: `type(scope): what is now true`.
+One commit is one complete change, with its tests and docs. The subject is a
+[Conventional Commit](https://www.conventionalcommits.org) of at most 72 characters that says what is now true:
 
-A contribution is under the [MIT licence](LICENSE).
+```text
+fix: a folder with no thumbnails opens
+```
+
+Use `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`. The body says why, what changed,
+what you measured and what you left out.
