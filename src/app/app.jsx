@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@lumen/core";
 import { usePages } from "../backend/answer";
 import { searchFiles } from "../backend/backend";
@@ -9,39 +9,47 @@ import { Browse } from "../browse/browse";
 import { BrowseLoading } from "../browse/loading";
 import { usePlace } from "../browse/place";
 import { Recent } from "../browse/recent";
+import { Ask } from "../extract/ask";
+import { EntryMenu } from "../extract/entry-menu";
+import { Note } from "../extract/note";
+import { Queue } from "../extract/queue";
 import { changeLanguage, diagnostic, locale, t } from "../i18n";
 import { Palette } from "../palette/palette";
 import { Notice } from "../parts/notice";
 import { Settings } from "../settings/settings";
-import { isEditing, queryOf, START, steps } from "../state/browser";
+import { isEditing, queryOf } from "../state/browser";
+import { useBrowser } from "../state/browsing";
+import { useExtraction } from "../state/extraction";
 import { useSession } from "../state/session";
 import { stored } from "../storage";
 import { Frame } from "./frame";
+import { useKeys } from "./keys";
 import { Rail } from "./rail";
-import { shortcut } from "./shortcuts";
 import { TopBar } from "./topbar";
-
-const TYPING_DELAY = 85;
-
-/** Returns the state of `browser.js`, and each of its steps as a function that takes it. */
-function useBrowser() {
-  const [state, setState] = useState(START);
-  const act = useMemo(() => {
-    const bind = ([name, step]) => [name, (...args) => setState((state) => step(state, ...args))];
-    return Object.fromEntries(Object.entries(steps).map(bind));
-  }, []);
-  return [state, act];
-}
 
 export function App() {
   const [language, setLanguage] = useState(locale);
   const [view, act] = useBrowser();
   const [palette, setPalette] = useState(false);
+  // What was right-clicked, as `EntryMenu` has it, or null.
+  const [clicked, setClicked] = useState(null);
+  const extracted = useExtraction();
+  const extraction = {
+    ...extracted,
+    start(entries) {
+      act.show("queue");
+      extracted.start(entries);
+    },
+  };
   const field = useRef();
   const scroller = useRef();
 
   const session = useSession({
-    onReset: act.reset,
+    onReset() {
+      act.reset();
+      setClicked(null);
+      extracted.reset();
+    },
     onOpen: (report) => act.start(report, { grid: stored("grid", true) }),
   });
   const { report, active, busy, error } = session;
@@ -52,73 +60,26 @@ export function App() {
     session.id,
     report && JSON.stringify(query),
     (offset, limit) => searchFiles(query, offset, limit),
-    query.text ? TYPING_DELAY : 0,
+    query.text !== "",
   );
-
   const at = usePlace(session.id, files, query, place.file);
 
-  function focusFind(typed) {
-    if (typed) act.find(place.text + typed);
-    requestAnimationFrame(() => {
-      const input = field.current;
-      input?.focus();
-      input?.setSelectionRange(input.value.length, input.value.length);
-    });
-  }
-  /** Opens the file `by` places after the open one. */
-  function step(by) {
-    const path = at < 0 ? undefined : files.item(at + by);
-    if (path) act.step({ path, archive: query.archive });
-  }
-  const commands = {
-    palette() {
-      document.querySelector('.lm-select[aria-expanded="true"]')?.click();
-      setPalette((shown) => !shown);
-    },
-    findGame(key) {
-      document.querySelector(".profiles input")?.focus();
-      // Unlike setting the value, this sends the input event that React listens for.
-      document.execCommand("insertText", false, key);
-    },
-    escape: act.escape,
-    back: act.back,
-    forward: act.forward,
-    next: () => step(1),
-    previous: () => step(-1),
-    openFirst() {
-      files.whenReady((list) => {
-        const path = list?.items[0];
-        if (path) act.pickFrom(place, { path, archive: query.archive });
-      });
-    },
-    enterList: () => scroller.current?.querySelector("button")?.focus(),
-    find: () => focusFind(),
-    findInFile() {
-      const input = document.querySelector(".viewBar input") ?? field.current;
-      input?.focus();
-      input?.select();
-    },
-    type: focusFind,
-  };
-  useEffect(() => {
-    function press(e) {
-      const inPicker = e.target.closest?.(".lm-picker") && !e.ctrlKey && e.key !== "Escape";
-      const command = shortcut(e, {
-        blocked: palette || busy || inPicker || !!document.querySelector(".lm-picker__menu"),
-        editing: isEditing(view),
-        opened: !!report,
-        viewing: browsing && !!place.file,
-        writing: !!e.target.matches?.("input,textarea,[contenteditable=true]"),
-        inFind: !!field.current && e.target === field.current,
-      });
-      if (!command) return;
-      e.preventDefault();
-      if (command === "type" || command === "findGame") commands[command](e.key);
-      else commands[command]();
-    }
-    window.addEventListener("keydown", press);
-    return () => window.removeEventListener("keydown", press);
+  useKeys({
+    view,
+    act,
+    files,
+    at,
+    field,
+    scroller,
+    opened: !!report,
+    blocked: palette || clicked || extraction.asked || busy,
+    togglePalette: () => setPalette((shown) => !shown),
   });
+
+  function menu(e, entries, after) {
+    e.preventDefault();
+    setClicked({ x: e.clientX, y: e.clientY, entries, after });
+  }
 
   function content() {
     if (isEditing(view))
@@ -158,14 +119,35 @@ export function App() {
           )}
         </Notice>
       );
-    const shown = { session, view, act, scroller };
+    if (view.screen === "queue") return <Queue session={session} extraction={extraction} act={act} />;
+    const shown = { session, view, act, scroller, extraction, menu };
     return browsing ? <Browse {...shown} files={files} at={at} /> : <Recent {...shown} />;
   }
 
   return (
     <Frame>
       {palette && <Palette session={session} recents={view.recents} act={act} close={() => setPalette(false)} />}
-      <Rail screen={view.screen} session={session} act={act} />
+      {report && extraction.asked && <Ask session={session} extraction={extraction} />}
+      {report && clicked && (
+        <EntryMenu
+          key={clicked.x + " " + clicked.y + " " + clicked.entries[0].key}
+          menu={clicked}
+          session={session}
+          extraction={extraction}
+          close={() => setClicked((present) => (present === clicked ? null : present))}
+        />
+      )}
+      {report && extraction.note && view.screen !== "queue" && (
+        <Note
+          session={session}
+          added={extraction.note.added}
+          show={() => {
+            extraction.dismiss();
+            act.show("queue");
+          }}
+        />
+      )}
+      <Rail screen={view.screen} session={session} extraction={extraction} act={act} />
       <div className="column">
         <TopBar view={view} act={act} session={session} field={field} />
         {content()}

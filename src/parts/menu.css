@@ -1,0 +1,39 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 190px;
+  max-width: 320px;
+  padding: 5px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-surface-overlay);
+  color: var(--lm-fg);
+  box-shadow: 0 16px 44px var(--lm-shade-strong);
+}
+.menu p {
+  overflow: hidden;
+  padding: 5px 10px 7px;
+  font-size: 11px;
+  color: var(--lm-fg-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  outline: none;
+  background: var(--lm-state-hover);
+}
+.menu svg {
+  color: var(--lm-fg-muted);
+}

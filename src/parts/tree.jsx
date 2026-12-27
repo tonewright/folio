@@ -13,9 +13,10 @@ const ROW = 27;
 
 /**
  * A tree, from the rows that `rowsOf` returns. `children(node)` draws a node beside its arrow. `toggle(node)` opens or closes
- * one, and `select(node)` is called for the one clicked. The node with the key `selected` is marked.
+ * one, `select(node)` is called for the one clicked, and `menu(event, node)` for a right click. The node with the key
+ * `selected` is marked.
  */
-export function Tree({ rows, label, selected, toggle, select, onRange, children }) {
+export function Tree({ rows, label, selected, toggle, select, menu, onRange, children }) {
   const box = useRef();
   // The key of the row that has the focus, or had it last. A new selection takes its place.
   const [cursor, setCursor] = useState(null);
@@ -85,6 +86,7 @@ export function Tree({ rows, label, selected, toggle, select, onRange, children 
             style={indent}
             onFocus={(e) => e.target === e.currentTarget && setCursor(key)}
             onClick={() => select(node)}
+            onContextMenu={(e) => menu?.(e, node)}
             onKeyDown={(e) => {
               if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
               e.preventDefault();

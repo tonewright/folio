@@ -3,13 +3,14 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Kbd, Skeleton } from "@lumen/core";
-import { useAnswer } from "../backend/answer";
+import { TYPING, useAnswer } from "../backend/answer";
 import { searchFiles } from "../backend/backend";
 import { count, diagnostic, gameName, t } from "../i18n";
 import {
   IconArchive,
   IconBox,
   IconCheck,
+  IconExtract,
   IconFileText,
   IconFolder,
   IconGamepad,
@@ -19,31 +20,24 @@ import {
   IconSearch,
   IconSettings,
 } from "../icons";
+import { Modal } from "../parts/modal";
 import { fileName, folderName, isPackage, matches } from "../paths";
 import "./palette.css";
 
 // Files listed before "Show all".
 const SHOWN = 12;
 const RECENT = 4;
-const TYPING_DELAY = 75;
 
 /** The Ctrl+K search over every file, the games and the screens. */
 export function Palette({ session, recents, act, close }) {
   const { report, active, games } = session;
-  const dialog = useRef();
   const field = useRef();
   const rows = useRef();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const q = query.trim();
   const load = () => searchFiles({ archive: null, folder: "", text: q, kind: null }, 0, SHOWN);
-  const found = useAnswer(session.id, q && report ? q : null, load, TYPING_DELAY);
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element.showModal();
-    field.current.focus();
-    return () => element.close();
-  }, []);
+  const found = useAnswer(session.id, q && report ? q : null, load, TYPING);
 
   const fileOption = (group) => (file) => ({
     group,
@@ -63,6 +57,7 @@ export function Palette({ session, recents, act, close }) {
           { group, Icon: IconFolder, label: t("Folders"), run: () => act.showArchives(false) },
           { group, Icon: IconArchive, label: t("Archives"), run: () => act.showArchives(true) },
           { group, Icon: IconHistory, label: t("Recent files"), run: () => act.show("recent") },
+          { group, Icon: IconExtract, label: t("Queue"), run: () => act.show("queue") },
         ]
       : [];
     const settings = [
@@ -118,15 +113,7 @@ export function Palette({ session, recents, act, close }) {
   }, [index, q, found.ready]);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-label={t("Search everything")}
-      className="palette"
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === dialog.current) close();
-      }}
-    >
+    <Modal label={t("Search everything")} className="palette" focus={field} close={close}>
       <section>
         <div className="prompt">
           <IconSearch size={20} />
@@ -193,6 +180,6 @@ export function Palette({ session, recents, act, close }) {
           )}
         </footer>
       </section>
-    </dialog>
+    </Modal>
   );
 }

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! Writes the sample library: patterns as BC7 textures and what is made with them in a pak, a patch over it, and a glass
-//! vessel in an IoStore container.
+//! Writes the sample library: patterns as BC7 textures and what is made with them in a pak, a patch over it, and a vessel
+//! without a glaze in an IoStore container.
 
-use crate::study;
+use crate::{study, vessel};
 use std::path::Path;
 use tessitura_encode::{encode, Quality, Target};
 use urtext_unreal_fixtures::{
@@ -35,6 +35,7 @@ pub fn generate(dir: &Path) {
     let glaze = |at: usize, colour| packed(&format!("Client/Content/Art/T_{}", GLAZES[at].0), pattern(at, colour));
     let mut files: Vec<File> = (0..GLAZES.len()).flat_map(|at| glaze(at, GLAZES[at].1)).collect();
     files.extend(packed("Client/Content/Art/MI_JadeGlass", study::material()));
+    files.extend(packed("Client/Content/Art/SM_Elixir", vessel::glazed()));
     files.extend(packed("Client/Content/Data/DT_Glazes", study::table()));
     files.extend(packed("Client/Content/Data/DA_Elixir", study::asset()));
     files.push(file("Client/Content/Data/kiln.bytes".into(), study::bytes()));
@@ -43,7 +44,7 @@ pub fn generate(dir: &Path) {
     files.push(file("Client/Config/Draft.ini".into(), "[Draft]\nKeep=False\n".into()));
     let patch = glaze(0, [70., 205., 120.]);
 
-    let chunks = crate::vessel::vessel();
+    let chunks = vessel::unglazed();
     let (toc, mut data) = container(&chunks, &Shelving { version: 3, ..Default::default() });
     for (name, bytes) in [
         ("Art.pak", pak_deleting(&files, &[], false, None).bytes),

@@ -3,18 +3,24 @@
 
 //! What the interface shows of a file. Each view reads only what it needs, when a person asks for it.
 
-pub mod bytes;
-pub mod look;
-pub mod material;
-pub mod mesh;
-pub mod properties;
-pub mod text;
-pub mod texture;
+mod bytes;
+mod document;
+mod material;
+mod model;
+mod picture;
+mod properties;
+mod text;
 
-use crate::catalogue::{extension, is_package, package_stem, PARTS};
+pub use document::Id;
+pub use material::Parameters;
+pub use properties::{Columns, Nodes, Rows};
+
+use crate::kept::Kept;
 use crate::kind::Kind;
-use crate::library::{File, Library, Source};
-use anyhow::{Context, Result};
+use crate::library::{opened, File, Library, Link, Source};
+use crate::names::{extension, is_package, package_stem, stored};
+use anyhow::Result;
+use document::Document;
 use serde::Serialize;
 use urtext_unreal::files::{Ranges, Reader};
 use urtext_unreal::{Export, Game, OnDisk, Reference, Worker};
@@ -60,15 +66,6 @@ pub struct Part {
     pub size: u64,
 }
 
-/// A package that a file refers to.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Link {
-    /// The name that the engine has for the package.
-    pub name: String,
-    /// Where the package is mounted, if it is.
-    pub path: Option<String>,
-}
-
 /// An object that a package imports.
 #[derive(Debug, Serialize)]
 pub struct Import {
@@ -77,22 +74,21 @@ pub struct Import {
     pub link: Link,
 }
 
-impl Library {
-    pub(crate) fn link(&self, name: &str) -> Link {
-        Link { name: name.into(), path: self.game().files().package_named(name).map(str::to_owned) }
-    }
+/// Shows the files of an open game.
+pub struct Viewer {
+    pub library: Library,
+    /// The package whose properties were last read, as they are asked for a page at a time.
+    documents: Kept<File, Document>,
+}
 
-    /// Returns the package that `reference` names, or `None` if it names an object of the package itself.
-    pub(crate) fn linked(&self, reference: &Reference) -> Option<Link> {
-        match reference {
-            Reference::Imported { package, .. } => Some(self.link(package)),
-            _ => None,
-        }
+impl Viewer {
+    pub fn new(library: Library) -> Self {
+        Self { library, documents: Kept::default() }
     }
 
     pub fn about(&self, file: &File) -> Result<About> {
-        let (holders, archive) = self.holders(file)?;
-        let source = self.source(file)?;
+        let (holders, archive) = self.library.holders(file)?;
+        let source = self.library.source(file)?;
         let mut reader = Reader::default();
         let mut about = About {
             kind: Kind::of_path(&file.path),
@@ -104,12 +100,9 @@ impl Library {
             views: Vec::new(),
             problem: None,
         };
-        let mut paths = vec![(format!(".{}", extension(&file.path)), file.path.clone())];
-        if let Some(stem) = package_stem(&file.path) {
-            paths.extend(PARTS.map(|part| (part.into(), format!("{stem}{part}"))));
-        }
-        for (name, path) in paths {
+        for (part, path) in stored(&file.path) {
             if let Some(member) = source.files().member(&path, &mut reader)? {
+                let name = if part.is_empty() { format!(".{}", extension(&path)) } else { part.into() };
                 about.parts.push(Part { name, size: member.len() });
             }
         }
@@ -121,7 +114,7 @@ impl Library {
                 }
             }
             false => {
-                about.kind = text::kind(&source, &file.path, about.kind)?;
+                about.kind = self.kind(file, about.kind)?;
                 about.views.extend(match about.kind {
                     Kind::Image => Some(View::Image),
                     Kind::Text => Some(View::Text),
@@ -135,38 +128,29 @@ impl Library {
 
     /// Returns every package that a package imports from, but the engine's own classes, which no file holds.
     pub fn uses(&self, file: &File) -> Result<Vec<Import>> {
-        let source = self.source(file)?;
-        let mut worker = Worker::default();
-        let loaded = source.package(&file.path, &mut worker)?.context("This file is not mounted.")?.load()?;
-        let mut found: Vec<Import> = Vec::new();
-        for import in loaded.package.header().imports() {
-            let Reference::Imported { class, package, .. } = import else { continue };
-            // An import can also name a package itself, after which it names what is used of it.
-            let class = class.filter(|class| class != "Package").map(String::from);
-            if package.starts_with("/Script/") {
-                continue;
+        self.library.package(file, |loaded| {
+            let mut found: Vec<Import> = Vec::new();
+            for import in loaded.package.header().imports() {
+                let Reference::Imported { class, package, .. } = import else { continue };
+                // An import can also name a package itself, after which it names what is used of it.
+                let class = class.filter(|class| class != "Package").map(String::from);
+                if package.starts_with("/Script/") {
+                    continue;
+                }
+                match found.iter_mut().find(|held| held.link.name == package) {
+                    Some(held) => held.class = held.class.take().or(class),
+                    None => found.push(Import { class, link: self.library.link(&package) }),
+                }
             }
-            match found.iter_mut().find(|held| held.link.name == package) {
-                Some(held) => held.class = held.class.take().or(class),
-                None => found.push(Import { class, link: self.link(&package) }),
-            }
-        }
-        found.sort_by(|a, b| a.link.name.cmp(&b.link.name));
-        Ok(found)
-    }
-
-    /// Reads a small picture of a file, or only its kind if it is not a texture.
-    pub fn thumbnail(&self, file: &File) -> Result<Vec<u8>> {
-        match is_package(&file.path) {
-            true => texture::thumbnail(&*self.source(file)?, &file.path),
-            false => crate::packet::packet(&texture::Thumbnail::of(Kind::of_path(&file.path)), &[]),
-        }
+            found.sort_by(|a, b| a.link.name.cmp(&b.link.name));
+            Ok(found)
+        })
     }
 }
 
 fn package(game: &Game<OnDisk>, path: &str, about: &mut About) -> Result<()> {
     let mut worker = Worker::default();
-    let opened = game.package(path, &mut worker)?.context("This file is not mounted.")?;
+    let opened = opened(game, path, &mut worker)?;
     let header = &opened.header;
     about.kind = Kind::of_package(header);
     let stem = package_stem(path).map(|stem| stem.rsplit('/').next().unwrap_or(stem)).unwrap_or_default();

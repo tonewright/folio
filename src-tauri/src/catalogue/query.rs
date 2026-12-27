@@ -5,8 +5,9 @@
 
 use super::{Catalogue, Row};
 use crate::kind::Kind;
+use crate::lock::lock;
 use serde::{Deserialize, Serialize};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 /// How many results are kept for later queries.
 const KEPT: usize = 3;
@@ -38,7 +39,7 @@ pub struct Recent(Mutex<Vec<(Query, Arc<Vec<Row>>)>>);
 impl Recent {
     /// Returns the result of `query`, or else the smallest result of a query that is no narrower.
     fn nearest(&self, query: &Query) -> (bool, Option<Arc<Vec<Row>>>) {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = lock(&self.0);
         if let Some(at) = held.iter().position(|(other, _)| other == query) {
             let hit = held.remove(at);
             held.push(hit);
@@ -55,7 +56,7 @@ impl Recent {
     }
 
     fn keep(&self, query: Query, rows: Arc<Vec<Row>>) {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut held = lock(&self.0);
         if held.len() >= KEPT {
             held.remove(0);
         }

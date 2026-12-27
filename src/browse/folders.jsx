@@ -9,10 +9,9 @@ import { bytes, count, diagnostic, locale, t } from "../i18n";
 import { IconArchive, IconCircleAlert, IconFolder, IconLock } from "../icons";
 import { Tree } from "../parts/tree";
 import { branchKey, branchOf } from "../state/browser";
+import { folderEntry } from "../state/queue";
 import { rowsOf } from "../state/tree";
 import "./folders.css";
-
-const CLOSED = { locked: "Locked", failed: "Failed" };
 
 const folderNode = (archive, { path, files, nested }) => ({
   key: branchKey(archive, path),
@@ -30,7 +29,7 @@ function archiveNodes(archives) {
       key: row.status === "mounted" ? branchKey(row.archive, "") : "closed " + i,
       name: row.name,
       title: [row.folder + "\\" + row.name, diagnostic(row.error)].filter(Boolean).join("\n"),
-      end: row.status === "mounted" ? row.bytes !== null && bytes(row.bytes) : t(CLOSED[row.status]),
+      end: row.status === "mounted" ? row.bytes !== null && bytes(row.bytes) : row.status === "locked" ? t("Locked") : t("Failed"),
       nested: row.status === "mounted",
       closed: row.status !== "mounted",
       Icon: { mounted: IconArchive, locked: IconLock, failed: IconCircleAlert }[row.status],
@@ -38,8 +37,8 @@ function archiveNodes(archives) {
     .sort((a, b) => Number(a.closed) - Number(b.closed) || names.compare(a.name, b.name));
 }
 
-/** The folders of the game, or its archives with the folders of each. */
-export function Folders({ session, view, act }) {
+/** The folders of the game, or its archives with the folders of each. `menu` is as `FileList` has it, for entries. */
+export function Folders({ session, view, act, menu }) {
   const { report } = session;
   const { place, archives, open } = view;
   const supply = useSupply(session.id, { keep: 5000 });
@@ -88,6 +87,11 @@ export function Folders({ session, view, act }) {
         selected={selected}
         toggle={(node) => act.toggle(node.key)}
         select={select}
+        menu={(e, node) => {
+          if (node.closed) return;
+          const { archive, folder } = branchOf(node.key);
+          menu(e, [folderEntry(archive, folder)]);
+        }}
       >
         {({ name, title, end, closed, Icon }) => (
           <>

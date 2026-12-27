@@ -1,0 +1,15 @@
+name: Suggest something
+description: Something Folio should do or show, or that is hard to use
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What you want to do
+      description: The task, and how you do it today. You can write in any language that Folio speaks.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How Folio could help, if you have an idea.

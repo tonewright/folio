@@ -3,13 +3,12 @@
 
 //! A file that is no package, as text or as a picture.
 
+use super::Viewer;
 use crate::kind::{image_type, Kind};
-use crate::library::{File, Library};
+use crate::library::File;
 use crate::packet::packet;
 use anyhow::{ensure, Context, Result};
 use serde::Serialize;
-use urtext_unreal::files::{Ranges, Reader};
-use urtext_unreal::{Game, OnDisk};
 
 /// The largest file shown as text or as a picture. A longer one still shows as bytes.
 const WHOLE: u64 = 32 << 20;
@@ -29,43 +28,42 @@ struct Image {
     media: &'static str,
 }
 
-impl Library {
+impl Viewer {
     /// Returns the packet of a [`Text`].
     pub fn text(&self, file: &File) -> Result<Vec<u8>> {
-        let (encoding, text) = decode(&whole(&*self.source(file)?, &file.path)?);
+        let (encoding, text) = decode(&self.whole(file)?);
         packet(&Text { encoding }, text.as_bytes())
     }
 
     /// Returns the packet of an [`Image`].
     pub fn image(&self, file: &File) -> Result<Vec<u8>> {
         let media = image_type(&file.path).context("This file is not a picture.")?;
-        packet(&Image { media }, &whole(&*self.source(file)?, &file.path)?)
+        packet(&Image { media }, &self.whole(file)?)
     }
-}
 
-fn whole(game: &Game<OnDisk>, path: &str) -> Result<Vec<u8>> {
-    let mut reader = Reader::default();
-    let mut member = game.files().member(path, &mut reader)?.context("This file is not mounted.")?;
-    ensure!(member.len() <= WHOLE, "This file is too large to show whole.");
-    let mut bytes = Vec::new();
-    member.range(0, member.len() as usize, &mut bytes)?;
-    Ok(bytes)
-}
+    fn whole(&self, file: &File) -> Result<Vec<u8>> {
+        self.library.bytes_at(file, &file.path, |held| {
+            ensure!(held.len() <= WHOLE, "This file is too large to show whole.");
+            let mut bytes = Vec::new();
+            held.range(0, held.len() as usize, &mut bytes)?;
+            Ok(bytes)
+        })
+    }
 
-/// Returns the kind of a file that its content bears out. `named` is the kind its path suggests.
-pub fn kind(game: &Game<OnDisk>, path: &str, named: Kind) -> Result<Kind> {
-    let mut reader = Reader::default();
-    let mut member = game.files().member(path, &mut reader)?.context("This file is not mounted.")?;
-    let size = member.len();
-    if size > WHOLE {
-        return Ok(Kind::Other);
+    /// Returns the kind of a file that its content bears out. `named` is the kind its path suggests.
+    pub(super) fn kind(&self, file: &File, named: Kind) -> Result<Kind> {
+        self.library.bytes_at(file, &file.path, |held| {
+            if held.len() > WHOLE {
+                return Ok(Kind::Other);
+            }
+            if named == Kind::Image {
+                return Ok(named);
+            }
+            let mut start = Vec::new();
+            held.range(0, held.len().min(START) as usize, &mut start)?;
+            Ok(if is_text(&start) { Kind::Text } else { Kind::Other })
+        })
     }
-    if named == Kind::Image {
-        return Ok(named);
-    }
-    let mut start = Vec::new();
-    member.range(0, size.min(START) as usize, &mut start)?;
-    Ok(if is_text(&start) { Kind::Text } else { Kind::Other })
 }
 
 /// Whether bytes from the start of a file are text. The last character may be cut.

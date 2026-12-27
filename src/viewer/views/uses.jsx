@@ -3,21 +3,20 @@
 
 import { useState } from "react";
 import { readUses } from "../../backend/backend";
-import { Thumbnail, useThumbnails } from "../../browse/thumbnail";
+import { Thumbnail, useThumbnails } from "../../files/thumbnail";
 import { count, t } from "../../i18n";
 import { Notice } from "../../parts/notice";
 import { Virtual } from "../../parts/virtual";
-import { shortName } from "../../paths";
+import { linkedFile, shortName } from "../../paths";
 import { Loaded } from "../loaded";
-import "../../browse/file-list.css";
+import "../../files/list.css";
 import "./uses.css";
 
 const ROW = 48;
 
 function Uses({ session, uses, act }) {
   const [[first, last], setRange] = useState([0, 0]);
-  const fileOf = ({ path }) => path && { path, archive: null };
-  const thumbnail = useThumbnails(session, uses.slice(first, last).map(fileOf).filter(Boolean));
+  const thumbnail = useThumbnails(session, uses.slice(first, last).map(linkedFile).filter(Boolean));
   return (
     <>
       <div className="viewBar">
@@ -28,7 +27,7 @@ function Uses({ session, uses, act }) {
       <Virtual count={uses.length} height={ROW} onRange={(first, last) => setRange([first, last])} className="uses">
         {(i) => {
           const use = uses[i];
-          const file = fileOf(use);
+          const file = linkedFile(use);
           return (
             <button
               key={i}

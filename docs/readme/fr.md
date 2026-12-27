@@ -1,0 +1,153 @@
+<h1 align="center">Folio</h1>
+
+<p align="center">Découvrez ce que contient un jeu Unreal Engine : ses textures, modèles, matériaux et données. Puis récupérez ce qu’il vous faut.</p>
+
+<p align="center">
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Licence : MIT"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 et 11">
+  <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 et 5">
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> ·
+  <a href="zh-CN.md">简体中文</a> ·
+  <a href="ko.md">한국어</a> ·
+  <a href="ja.md">日本語</a> ·
+  <a href="de.md">Deutsch</a> ·
+  Français ·
+  <a href="es.md">Español</a> ·
+  <a href="uk.md">Українська</a>
+</p>
+
+![Un vase émaillé à faire tourner dans Folio, à côté du dossier où il se trouve](../images/fr/model.webp)
+
+- Parcourez tous les fichiers d’un jeu par dossier, avec des vignettes, même s’il y en a des centaines de milliers.
+- Trouvez n’importe quel fichier au fil de la frappe.
+- Faites tourner un modèle avec ses textures, et lisez matériaux, tables de données et propriétés.
+- Extrayez un fichier, un dossier ou tout le jeu : en images, `.glb` et `.json`, ou en fichiers d’origine.
+- Voyez quels fichiers un correctif a remplacés, et ce qu’ils étaient avant.
+
+Folio ne fait que lire. Il ne modifie jamais un jeu et n’utilise jamais le réseau.
+
+## Premiers pas
+
+> [!NOTE]
+> Folio n’est pas encore disponible au téléchargement. En attendant, [compilez-le](../../CONTRIBUTING.md#set-up) (en anglais).
+
+1. Lancez Folio. Une petite bibliothèque d’exemple s’ouvre pour tout essayer aussitôt.
+2. Quittez votre jeu. Folio ne lit pas un jeu en cours d’exécution.
+3. Choisissez votre jeu en haut à droite. S’il n’y est pas, [ajoutez-le](#ajouter-un-jeu).
+4. Choisissez un dossier à gauche, puis un fichier.
+
+Folio a besoin de [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), déjà présent dans Windows 11.
+
+## Explorer
+
+![Les fichiers d’un dossier avec leurs vignettes](../images/fr/browse.webp)
+
+**Dossiers** montre les fichiers tels que le jeu les charge. **Archives** montre le contenu de chaque archive, y compris les
+fichiers qu’un correctif a remplacés. Choisissez-y **Fermer les archives** avant de jouer.
+
+| Fichier | Ce que vous voyez |
+| :--- | :--- |
+| Texture | L’image, jusqu’à 4096 pixels de large, entière ou un canal à la fois |
+| Modèle | Sa forme à faire tourner : avec ses textures, unie, en fil de fer ou selon ses normales |
+| Matériau | Ses textures, couleurs, nombres et options, et son parent |
+| Table de données | Ses lignes, que vous pouvez filtrer |
+| Tout autre paquet | Ses propriétés, où vous pouvez chercher, et les paquets qu’il utilise |
+| Texte ou image | Le fichier entier : le texte jusqu’à 32 Mo, et les images comme `.png` |
+| N’importe quel fichier | Ses octets |
+
+Un nom en doré ouvre le fichier qu’il désigne.
+
+<table>
+  <tr>
+    <td width="50%"><img src="../images/fr/material.webp" alt="Un matériau avec ses textures, ses couleurs et ses nombres"></td>
+    <td width="50%"><img src="../images/fr/table.webp" alt="Une table de données dont les lignes mènent à des textures"></td>
+  </tr>
+</table>
+
+| Pour faire ceci | Utilisez |
+| :--- | :--- |
+| Trouver un fichier n’importe où | Tapez, puis **Enter** ouvre le premier résultat |
+| Chercher à la fois fichiers, jeux et écrans | **Ctrl+K** |
+| Chercher dans le fichier ouvert | **Ctrl+F** |
+| Ouvrir le fichier suivant ou précédent | **↓** et **↑** |
+| Revenir en arrière et repartir en avant | **Alt+←** et **Alt+→** |
+| Tourner un modèle, le déplacer ou s’en approcher | Glissez, glissez avec **Shift**, ou faites défiler |
+| Sélectionner plusieurs fichiers | Cliquez avec **Ctrl** ou **Shift**, ou **Ctrl+A** |
+| Quitter une recherche, une sélection ou un fichier | **Escape** |
+
+## Extraire des fichiers
+
+![La file d’attente, avec des fichiers et un dossier, et l’endroit où les enregistrer](../images/fr/queue.webp)
+
+1. Faites un clic droit sur un fichier, un dossier ou une archive. Vous pouvez d’abord sélectionner plusieurs fichiers.
+2. Choisissez **Extraire**, ou **Ajouter à la file** pour en réunir d’autres. La file est le troisième bouton du bord gauche.
+3. Choisissez où enregistrer et le format, puis **Extraire**. Vous pouvez continuer à parcourir pendant ce temps.
+
+| Format | Ce que vous obtenez |
+| :--- | :--- |
+| **Prêt à l’emploi** | Les textures en `.png` ou `.dds`, les modèles en `.glb` avec leurs os et leurs textures de couleur, et tout le reste en `.json` |
+| **Fichiers d’origine** | Les fichiers du jeu, inchangés |
+
+Les fichiers gardent leurs dossiers du jeu et remplacent ceux du même nom dans le dossier choisi. Les sons, les animations et
+les formes du visage ne sont pas convertis. Si un fichier ne peut pas être converti, vous recevez l’original et Folio vous dit
+pourquoi.
+
+## Ajouter un jeu
+
+Folio trouve seul Wuthering Waves, Neverness to Everness et Silver Palace s’ils sont dans un dossier `Games` à la racine d’un
+disque. Pour tout autre jeu, choisissez **Ajouter un jeu** :
+
+| Réglage | Ce qu’il faut indiquer |
+| :--- | :--- |
+| **Dossiers d’archives** | Le dossier des fichiers `.pak` ou `.utoc` du jeu, souvent `Content\Paks`. Ses sous-dossiers sont lus aussi. |
+| **Préréglage du moteur** | Gardez le premier, sauf si votre jeu est Wuthering Waves ou si ses paquets ne s’ouvrent pas. |
+| **Fichier de clés AES** | Les clés du jeu, si ses fichiers sont chiffrés. |
+| **Mappage des propriétés** | Un fichier `.usmap` pour cette version du jeu. La plupart des jeux Unreal Engine 5 en ont besoin. |
+| **Processus du jeu** | Le nom du fichier `.exe` du jeu, pour que Folio sache quand il est lancé. |
+
+Pour Wuthering Waves, ajoutez deux dossiers, `Client\Content` et `Client\Saved\Resources`, dans cet ordre. Le second contient
+les mises à jour du jeu.
+
+### Clés
+
+Folio ne contient aucune clé et n’en télécharge aucune. Donnez-lui un fichier à vous :
+
+- `.json`, sous la forme que lit FModel. Pour Wuthering Waves, le `keys.json` de
+  [wuwa-keys](https://github.com/yarik0chka/wuwa-keys) convient.
+- `.txt` ou `.keys`, avec une clé de 64 chiffres hexadécimaux par ligne.
+
+Folio retient où se trouve le fichier, jamais ce qu’il contient.
+
+## Quelque chose ne va pas
+
+| Vous voyez | Que faire |
+| :--- | :--- |
+| **Verrouillées** à côté d’une archive | Il lui faut une clé. Après une mise à jour du jeu, prenez un nouveau fichier de clés et rouvrez le jeu. |
+| Folio vous demande de quitter le jeu | Il ne lit rien tant que le jeu est lancé. Si vous venez de le quitter, attendez un instant. |
+| Les modèles ou les propriétés ne s’ouvrent pas | Ajoutez le **Mappage des propriétés** de cette version du jeu, ou essayez un autre **Préréglage du moteur**. |
+| Aucune géométrie n’est installée pour un modèle | Le jeu n’a pas encore téléchargé cette partie. |
+| Un modèle paraît pâle ou uni | Folio montre les textures de couleur d’un modèle, pas les effets que le jeu ajoute. |
+| Le jeu est récent ou très modifié | Il utilise peut-être ses propres formats, que Folio ne sait pas lire. [Dites-le-nous](https://github.com/tonewright/folio/issues/new/choose). |
+
+## Langues
+
+Folio parle anglais, chinois, coréen, japonais, allemand, français, espagnol et ukrainien. Choisissez votre langue dans
+**Paramètres**. Aucune personne de langue maternelle n’a encore relu les traductions, alors les
+[corrections](../../CONTRIBUTING.md#translate) sont bienvenues.
+
+## Participer
+
+[CONTRIBUTING](../../CONTRIBUTING.md) dit comment compiler et modifier Folio, [ARCHITECTURE](../ARCHITECTURE.md) comment il
+est construit, et le [CHANGELOG](../../CHANGELOG.md) ce qui est nouveau. Chacun suit le
+[code de conduite](../../CODE_OF_CONDUCT.md). Ces pages sont en anglais.
+
+## Licence
+
+Le code propre à Folio est sous [licence MIT](../../LICENSE). Un `Folio.exe` compilé contient des bibliothèques sous
+GPL-3.0-or-later : le transmettre suit donc la GPL. Les détails sont dans les [NOTICES](../../NOTICES.md).
+
+Unreal Engine est une marque d’Epic Games. Folio n’est lié ni à Epic Games ni aux studios dont il lit les jeux. Utilisez-le
+seulement avec des fichiers que vous avez le droit d’ouvrir.

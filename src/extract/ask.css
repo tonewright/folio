@@ -1,0 +1,37 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+/* A dialog, with the name of each option beside its choice. */
+.ask {
+  width: min(470px, 92vw);
+  margin: auto;
+}
+.ask > section {
+  padding: 20px 22px 18px;
+}
+.ask > section > p {
+  margin: 3px 0 18px;
+  font-size: 12.5px;
+}
+.ask .extractOptions {
+  gap: 12px;
+}
+.ask .extractOptions section {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+}
+.ask .extractOptions h4 {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ask footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}

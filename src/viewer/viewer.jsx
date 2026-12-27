@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: MIT
 
 import { useState } from "react";
-import { LineTabs } from "@lumen/core";
-import { keyOf, useAnswer, useDelayed } from "../backend/answer";
+import { Button, LineTabs } from "@lumen/core";
+import { keyOf, useAnswer, useSlow } from "../backend/answer";
 import { readAbout } from "../backend/backend";
-import { KINDS } from "../browse/kinds";
+import { KINDS } from "../files/kinds";
 import { bytes, diagnostic, t } from "../i18n";
-import { Notice } from "../parts/notice";
-import { fileName, folderName } from "../paths";
+import { fileName } from "../paths";
+import { fileEntry } from "../state/queue";
 import { Guard } from "./guard";
-import { FactsSlot, PATIENCE } from "./loaded";
+import { FactsSlot } from "./loaded";
 import { PreviewSkeleton } from "./skeleton";
+import { Unavailable } from "./unavailable";
 import { VIEWS } from "./views";
 import "./viewer.css";
 
@@ -38,19 +39,36 @@ function Origin({ report, file, about, act }) {
   );
 }
 
+/** Buttons to extract a file, now or with others. */
+function ExtractButtons({ file, extraction }) {
+  const entry = fileEntry(file);
+  const queued = extraction.queued.has(entry.key);
+  return (
+    <div className="fileActions">
+      <Button size="sm" disabled={queued} onClick={() => extraction.add([entry])}>
+        {queued ? t("In the queue") : t("Add to queue")}
+      </Button>
+      <Button size="sm" variant="accent" onClick={() => extraction.ask([entry])}>
+        {t("Extract")}
+      </Button>
+    </div>
+  );
+}
+
 /** One open file: what it is, and a tab for each way to look at it. `view` is the tab that was chosen last. */
-export function Viewer({ session, file, view, act }) {
+export function Viewer({ session, file, view, act, extraction }) {
   const [slot, setSlot] = useState(null);
   const load = async () => ({ file, about: await readAbout(file) });
   const answer = useAnswer(session.id, keyOf(file.path, file.archive), load);
-  const slow = useDelayed(answer.pending, PATIENCE);
+  const slow = useSlow(answer.pending);
   if (answer.ready && answer.error)
     return (
       <section className="viewer">
         <header className="fileHead">
+          <ExtractButtons file={file} extraction={extraction} />
           <h1>{fileName(file.path)}</h1>
         </header>
-        <Notice title={t("Preview unavailable")} hint={diagnostic(answer.error)} />
+        <Unavailable error={answer.error} />
       </section>
     );
   // The last file stays until the next can be shown, so that stepping through a list does not flicker.
@@ -67,6 +85,7 @@ export function Viewer({ session, file, view, act }) {
   return (
     <section className="viewer" aria-label={fileName(shown.path)}>
       <header className="fileHead">
+        <ExtractButtons file={shown} extraction={extraction} />
         <h1 title={shown.path}>{fileName(shown.path)}</h1>
         <p className="facts">
           <span>{about.class ?? t(KINDS[about.kind].label)}</span>

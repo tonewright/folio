@@ -10,8 +10,7 @@ use urtext_unreal::{assets::Frozen, Departures, PakDepartures};
 /// The object version of Unreal Engine 4.26 and 4.27, for packages that do not state their own.
 const UE4: i32 = 522;
 
-/// How a game's files differ from the stock engine's. The interface names each in
-/// `src/settings/settings.jsx`.
+/// How a game's files differ from the stock engine's. The interface names each in `src/settings/profile-fields.jsx`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Engine {

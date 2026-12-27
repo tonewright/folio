@@ -3,6 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { isMarked } from "../src/state/marks.js";
 import { branchKey, branchOf, queryOf, START, steps } from "../src/state/browser.js";
 
 /** Returns the state after each step, given as its name and what it takes. */
@@ -86,6 +87,27 @@ test("escape leaves the screen, then what is typed, then the file", () => {
   state = steps.escape(state);
   assert.equal(state.place.file, null);
   assert.equal(steps.escape(state), state);
+});
+
+test("marked files last until another list or file shows, and escape takes the marks first", () => {
+  const state = after(["enter", null, "Game/Art/"], ["toggleMark", a.path, 0]);
+  const isKept = ({ marks }) => isMarked(marks, a.path);
+  assert.ok(isKept(steps.setGrid(steps.toggle(state, branchKey(null, "Game/")), false)));
+  for (const next of [
+    steps.pick(state, b),
+    steps.find(state, "x"),
+    steps.narrow(state, "mesh"),
+    steps.enter(state, null, "Game/"),
+    steps.escape(state),
+  ])
+    assert.ok(!isKept(next));
+  assert.equal(steps.escape(state).place.folder, "Game/Art/");
+});
+
+test("files asked for in a place are marked only while the person is there", () => {
+  const state = after(["enter", null, "Game/Art/"]);
+  assert.ok(isMarked(steps.mark(state, state.place, [a.path]).marks, a.path));
+  assert.equal(steps.mark(state, START.place, [a.path]), state);
 });
 
 test("settings return to the screen they were opened from, however often they switch", () => {

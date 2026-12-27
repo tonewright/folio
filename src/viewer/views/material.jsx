@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 import { readMaterial } from "../../backend/backend";
-import { Thumbnail, useThumbnails } from "../../browse/thumbnail";
+import { Thumbnail, useThumbnails } from "../../files/thumbnail";
 import { t } from "../../i18n";
 import { Notice } from "../../parts/notice";
-import { shortName } from "../../paths";
+import { linkedFile, shortName } from "../../paths";
 import { PackageLink } from "../link";
 import { Loaded } from "../loaded";
 import "./material.css";
 
 function Textures({ session, textures, act }) {
-  const fileOf = ({ texture }) => texture?.path && { path: texture.path, archive: null };
+  const fileOf = ({ texture }) => linkedFile(texture);
   const thumbnail = useThumbnails(session, textures.map(fileOf).filter(Boolean));
   return (
     <div className="swatches">

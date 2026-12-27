@@ -10,6 +10,8 @@ Not released yet.
 - Find any file by its path, and show only one kind of file.
 - Views of textures, meshes, materials, data tables, properties, text and images, and of any file in hex.
 - See models with their colour textures.
+- Extract files, folders and whole archives, at once or from a queue: as the game has them, or as `.png`, `.dds`, `.glb` and
+  `.json`.
 - Open a game's archives from every folder below the ones you choose.
 - See each archive's version of a file that a patch replaced.
 - Game profiles, with presets for stock Unreal Engine, Unreal Engine 4.26 and 4.27, and Wuthering Waves.

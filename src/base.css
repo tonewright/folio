@@ -64,3 +64,11 @@ button svg {
   margin: 10px 0 20px;
   user-select: text;
 }
+
+/* What went wrong, beside what still shows. */
+.problem {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--lm-warn);
+  user-select: text;
+}

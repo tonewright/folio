@@ -49,6 +49,9 @@ function LayoutButton({ grid, act }) {
   );
 }
 
+/** The names of the screens that have no trail. */
+const titleOf = (screen) => ({ recent: t("Recent files"), queue: t("Queue") })[screen] ?? t("Browse");
+
 /** The bar over every screen. */
 export function TopBar({ view, act, session, field }) {
   const { report, games, active, busy } = session;
@@ -73,11 +76,11 @@ export function TopBar({ view, act, session, field }) {
       ) : (
         <>
           {editing && <BackButton onClick={act.leaveSettings} />}
-          <h2>{editing ? t("Settings") : screen === "recent" ? t("Recent files") : t("Browse")}</h2>
+          <h2>{editing ? t("Settings") : titleOf(screen)}</h2>
         </>
       )}
       <span className="space" data-tauri-drag-region />
-      {report && !editing && !(browsing && place.file) && <LayoutButton grid={view.grid} act={act} />}
+      {report && !editing && screen !== "queue" && !(browsing && place.file) && <LayoutButton grid={view.grid} act={act} />}
       {report && !editing && (
         <FindField
           input={field}

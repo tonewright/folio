@@ -3,13 +3,9 @@
 
 import { createContext, useContext } from "react";
 import { createPortal } from "react-dom";
-import { keyOf, useAnswer, useDelayed } from "../backend/answer";
-import { diagnostic, t } from "../i18n";
-import { Notice } from "../parts/notice";
+import { keyOf, useAnswer, useSlow } from "../backend/answer";
 import { PreviewSkeleton } from "./skeleton";
-
-/** How long the last thing shown stays while the next one loads. */
-export const PATIENCE = 180;
+import { Unavailable } from "./unavailable";
 
 const Slot = createContext(null);
 export const FactsSlot = Slot.Provider;
@@ -20,11 +16,14 @@ export function Facts({ children }) {
   return slot && createPortal(children, slot);
 }
 
-/** Shows what `load(file)` returns as `children(value)`. The last value stays until the next arrives or that takes long. */
+/**
+ * Shows what `load(file)` returns as `children(value, file)`. The last value stays, with the file it is of, until the next
+ * arrives or that takes long.
+ */
 export function Loaded({ session, file, load, children }) {
-  const answer = useAnswer(session, keyOf(file.path, file.archive), () => load(file));
-  const slow = useDelayed(answer.pending, PATIENCE);
-  if (answer.ready && answer.error) return <Notice title={t("Preview unavailable")} hint={diagnostic(answer.error)} />;
-  if (answer.value === undefined || slow) return <PreviewSkeleton />;
-  return children(answer.value);
+  const answer = useAnswer(session, keyOf(file.path, file.archive), async () => ({ file, value: await load(file) }));
+  const slow = useSlow(answer.pending);
+  if (answer.ready && answer.error) return <Unavailable error={answer.error} />;
+  if (!answer.value || slow) return <PreviewSkeleton />;
+  return children(answer.value.value, answer.value.file);
 }

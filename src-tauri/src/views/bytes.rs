@@ -3,15 +3,16 @@
 
 //! A file's bytes, a range at a time.
 
-use crate::catalogue::{package_stem, PARTS};
-use crate::library::{File, Library};
+use super::Viewer;
+use crate::library::File;
+use crate::names::stored;
 use anyhow::{ensure, Context, Result};
-use urtext_unreal::files::{Ranges, Reader};
+use urtext_unreal::files::Ranges;
 
 /// The most bytes given by one call.
 const MOST: u64 = 1 << 20;
 
-impl Library {
+impl Viewer {
     /// Returns the bytes from `offset`, at most `length` of them. `part` is the extension of one of a package's files, or
     /// empty for the file itself.
     pub fn bytes(&self, file: &File, part: &str, offset: u64, length: u64) -> Result<Vec<u8>> {
@@ -50,14 +51,9 @@ impl Library {
     }
 
     fn member<T>(&self, file: &File, part: &str, read: impl FnOnce(&mut dyn Ranges) -> Result<T>) -> Result<T> {
-        let mut path = file.path.clone();
-        if let (Some(stem), true) = (package_stem(&file.path), PARTS.contains(&part)) {
-            path = format!("{stem}{part}");
-        }
-        let source = self.source(file)?;
-        let mut reader = Reader::default();
-        let mut member = source.files().member(&path, &mut reader)?.context("This file is not mounted.")?;
-        read(&mut member)
+        let path =
+            stored(&file.path).find(|(held, _)| *held == part).map_or_else(|| file.path.clone(), |(_, path)| path);
+        self.library.bytes_at(file, &path, read)
     }
 }
 

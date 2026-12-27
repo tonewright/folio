@@ -4,13 +4,12 @@
 //! Every file of a game, by folder and by archive.
 
 mod listing;
-mod names;
 mod query;
 
 pub use listing::Listing;
-pub use names::{extension, is_package, package_stem, PARTS};
 pub use query::{Page, Query};
 
+use crate::names::{self, is_package};
 use query::Recent;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -182,10 +181,9 @@ impl Catalogue {
     /// Whether a later archive than `archive` holds the file of a row, or for a package any of its parts.
     pub fn replaced(&self, archive: usize, row: Row) -> bool {
         let path = self.path(row);
-        let parts = package_stem(&path).map(|stem| PARTS.map(|part| self.row(&format!("{stem}{part}"))));
-        let rows = parts.into_iter().flatten().flatten().chain([row]);
         let later = self.archives.get(archive + 1..).unwrap_or_default();
-        rows.into_iter().any(|row| later.iter().any(|held| held.binary_search(&row).is_ok()))
+        let mut rows = names::stored(&path).filter_map(|(_, path)| self.row(&path));
+        rows.any(|row| later.iter().any(|held| held.binary_search(&row).is_ok()))
     }
 
     /// Whether the game sees a file, so that no patch has removed it.

@@ -11,9 +11,16 @@
   border-width: 1px 0 0 1px;
 }
 .fileHead {
+  position: relative;
   flex: none;
   padding: 14px 20px 0;
   border-bottom: 1px solid var(--lm-line-subtle);
+}
+.fileActions {
+  float: right;
+  display: flex;
+  gap: 8px;
+  margin-left: 16px;
 }
 .fileHead h1 {
   overflow: hidden;
@@ -36,14 +43,8 @@
   margin: 0 6px;
   color: var(--lm-fg-faint);
 }
-.facts .replaced,
-.problem {
+.facts .replaced {
   color: var(--lm-warn);
-}
-.problem {
-  margin-top: 6px;
-  font-size: 12px;
-  user-select: text;
 }
 .link {
   max-width: 100%;

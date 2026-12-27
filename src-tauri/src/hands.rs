@@ -10,10 +10,16 @@ use std::thread;
 
 /// Returns what `make` returns for each of `items`, in their order. It works on several at a time.
 pub fn each<T: Sync, R: Send>(items: &[T], make: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    each_with(items, |(), item| make(item))
+}
+
+/// Does as [`each`] does. Each thread hands `make` a value of its own, which it keeps from one item to the next.
+pub fn each_with<T: Sync, R: Send, H: Default>(items: &[T], make: impl Fn(&mut H, &T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let work = || {
+        let mut held = H::default();
         let taken = iter::from_fn(|| Some(next.fetch_add(1, Relaxed)).filter(|&at| at < items.len()));
-        taken.map(|at| (at, make(&items[at]))).collect::<Vec<_>>()
+        taken.map(|at| (at, make(&mut held, &items[at]))).collect::<Vec<_>>()
     };
     let mut made: Vec<_> = thread::scope(|scope| {
         let hands = thread::available_parallelism().map_or(1, usize::from).min(items.len());

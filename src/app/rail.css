@@ -12,6 +12,7 @@
   padding: 9px 0 12px;
 }
 .railbtn {
+  position: relative;
   width: 38px;
   height: 38px;
   color: var(--lm-media-fg-dim);
@@ -32,6 +33,33 @@
   border-radius: 0 9px 9px 0;
   background: var(--lm-accent);
   box-shadow: 0 0 10px var(--lm-accent-ring);
+}
+.badge {
+  position: absolute;
+  top: 1px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--lm-accent);
+  color: var(--lm-fg-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ring {
+  position: absolute;
+  inset: -1px;
+  fill: none;
+  stroke: var(--lm-line);
+  stroke-width: 2;
+  transform: rotate(-90deg);
+}
+.ring circle:last-child {
+  stroke: var(--lm-accent);
 }
 .railbtn:disabled {
   opacity: 0.35;

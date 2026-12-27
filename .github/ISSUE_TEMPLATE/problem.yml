@@ -1,0 +1,37 @@
+name: Something does not work
+description: A file that Folio does not open or shows wrongly, or a problem with Folio itself
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Attach no game's file and no key. For a file that crashes or hangs Folio, see SECURITY.md first.
+        You can write in any language that Folio speaks.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Folio said, word for word. A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: The game and its version, and its Unreal Engine version if you know it. Leave this out if it happens in the sample library too.
+  - type: input
+    id: file
+    attributes:
+      label: File
+      description: The path of the file in the game, such as Client/Content/Art/T_Hair.uasset.
+  - type: textarea
+    id: beside
+    attributes:
+      label: What another tool shows
+      description: What FModel shows of the same file, if you have it.
+  - type: input
+    id: version
+    attributes:
+      label: Folio and Windows
+      description: The commit you built Folio from, and your version of Windows.
+    validations:
+      required: true

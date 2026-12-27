@@ -110,8 +110,8 @@ function Text({ text, encoding, language }) {
 
 /** A whole text file. */
 export const TextView = ({ session, file }) => (
-  <Loaded session={session} file={file} load={async (file) => ({ ...(await readText(file)), file })}>
-    {({ file, text, encoding }) => (
+  <Loaded session={session} file={file} load={readText}>
+    {({ text, encoding }, file) => (
       <Text key={keyOf(file.path, file.archive)} text={text} encoding={encoding} language={extensionOf(file.path)} />
     )}
   </Loaded>

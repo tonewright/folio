@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.marksBar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--lm-line-subtle);
+  background: var(--lm-surface);
+}
+.marksBar b {
+  font-weight: 600;
+}
+.marksBar small {
+  color: var(--lm-fg-faint);
+}

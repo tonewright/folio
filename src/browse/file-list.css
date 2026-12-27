@@ -11,28 +11,73 @@
 .fileList .virtualRows {
   min-width: 0;
 }
-.entryRow,
 .tile {
   width: 100%;
   min-width: 0;
   text-align: left;
 }
-.entryRow:hover,
 .tile:hover {
   --lm-bed: var(--lm-state-hover);
-}
-.entryRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 8px;
-}
-.entryRow .thumb {
-  width: 36px;
 }
 .entryRow[aria-current] {
   --lm-bed: var(--lm-accent-soft);
   --lm-bed-mark: linear-gradient(var(--lm-accent), var(--lm-accent)) left center / 2px 60% no-repeat;
+}
+
+/* A box to mark a file with, which shows on the file under the pointer, and on every tile once one is marked. */
+.entryRow,
+.tile {
+  position: relative;
+}
+.mark,
+.queued {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: rgba(11, 13, 18, 0.7);
+}
+.mark {
+  top: 13px;
+  left: 13px;
+  width: 20px;
+  height: 20px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+  color: transparent;
+  opacity: 0;
+}
+.entryRow .mark {
+  left: 16px;
+  top: 14px;
+}
+:is(.entryRow, .tile):is(:hover, :focus-visible) .mark,
+[data-marking] .tile .mark,
+[aria-pressed="true"] > .mark {
+  opacity: 1;
+}
+.mark:hover {
+  box-shadow: inset 0 0 0 1.5px var(--lm-accent);
+}
+[aria-pressed="true"] > .mark {
+  background: var(--lm-accent);
+  box-shadow: none;
+  color: var(--lm-fg-on-accent);
+}
+:is(.entryRow, .tile)[aria-pressed="true"] {
+  --lm-bed: var(--lm-accent-soft);
+}
+.queued {
+  top: 14px;
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--lm-accent);
+}
+.entryRow .queued {
+  position: static;
+  order: 1;
+  margin-left: auto;
 }
 .tiles {
   display: grid;
@@ -50,20 +95,4 @@
 }
 .tile > .lm-skeleton:first-child {
   aspect-ratio: 1;
-}
-.entryName,
-.entryName small {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.entryName {
-  font-weight: 500;
-}
-.entryName small {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--lm-fg-muted);
 }

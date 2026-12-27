@@ -6,6 +6,7 @@
 // A place is a list of files and the one of them that is open. Going back restores all of it.
 
 import { folderName } from "../paths.js";
+import { allMarked, NO_MARKS, withMarked, withToggled } from "./marks.js";
 
 /** How many opened files are remembered. */
 const RECENT = 40;
@@ -26,7 +27,7 @@ const HOME = {
 };
 
 export const START = {
-  /** "browse", "recent", "settings" or "new" (settings of a new game). */
+  /** "browse", "recent", "queue", "settings" or "new" (settings of a new game). */
   screen: "browse",
   /** The screen that settings return to. */
   beforeSettings: "browse",
@@ -34,6 +35,8 @@ export const START = {
   place: HOME,
   past: [],
   future: [],
+  /** The files of the list that are marked, as src/state/marks.js has them. Another list or file starts with none. */
+  marks: NO_MARKS,
   /** The files opened, latest first. */
   recents: [],
 
@@ -85,6 +88,7 @@ function visit(state, place) {
     ...state,
     screen: "browse",
     place,
+    marks: NO_MARKS,
     recents,
     archives: place.archive !== null || (state.archives && place.archive === state.place.archive),
     open: revealed(state.open, place),
@@ -168,13 +172,29 @@ export const steps = {
   },
 
   /** Finds files by what is typed, below every folder. */
-  find: (state, text) => ({ ...state, screen: "browse", place: { ...state.place, text, kind: null } }),
-  narrow: ({ place, ...state }, kind) => ({ ...state, place: { ...place, kind: place.kind === kind ? null : kind } }),
+  find: (state, text) => ({
+    ...state,
+    screen: "browse",
+    place: { ...state.place, text, kind: null },
+    marks: NO_MARKS,
+  }),
+  narrow: ({ place, ...state }, kind) => ({
+    ...state,
+    place: { ...place, kind: place.kind === kind ? null : kind },
+    marks: NO_MARKS,
+  }),
   setGrid: (state, grid) => ({ ...state, grid }),
 
-  /** Goes back by one: from another screen, from what is typed, then from the open file. */
+  toggleMark: (state, path, at) => ({ ...state, marks: withToggled(state.marks, path, at) }),
+  /** Marks files of the list that was asked for in `place`, unless the person has left it since. */
+  mark: (state, place, paths) => (samePlace(state.place, place) ? { ...state, marks: withMarked(state.marks, paths) } : state),
+  markAll: (state) => ({ ...state, marks: allMarked(state.marks) }),
+  unmark: (state) => ({ ...state, marks: NO_MARKS }),
+
+  /** Goes back by one: from another screen, from marked files, from what is typed, then from the open file. */
   escape(state) {
     if (state.screen !== "browse") return { ...state, screen: "browse" };
+    if (state.marks.all || state.marks.paths.size) return steps.unmark(state);
     if (state.place.text) return steps.find(state, "");
     return state.place.file ? steps.close(state) : state;
   },

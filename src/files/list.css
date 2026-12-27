@@ -1,0 +1,52 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+/* The bar over a list of files. */
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 14px;
+}
+.listHead small {
+  color: var(--lm-fg-faint);
+  font-variant-numeric: tabular-nums;
+}
+.listHead > .lm-btn {
+  margin-left: auto;
+}
+
+/* A row that names a file, or a thing that holds files, beside its picture. */
+.entryRow {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  text-align: left;
+}
+.entryRow:hover {
+  --lm-bed: var(--lm-state-hover);
+}
+.entryRow .thumb {
+  width: 36px;
+}
+.entryName,
+.entryName small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.entryName {
+  font-weight: 500;
+}
+.entryName small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--lm-fg-muted);
+}

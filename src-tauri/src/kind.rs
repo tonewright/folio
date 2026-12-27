@@ -3,11 +3,11 @@
 
 //! What a file is, as a person sorts them.
 
-use crate::catalogue::extension;
+use crate::names::extension;
 use serde::{Deserialize, Serialize};
 use urtext_unreal::{DataTable, Export, Header, Material, SkeletalMesh, StaticMesh, Texture};
 
-/// What a file is. The interface names each in `src/browse/kinds.js`.
+/// What a file is. The interface names each in `src/files/kinds.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {

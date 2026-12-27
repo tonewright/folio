@@ -3,7 +3,7 @@
 
 // Helpers for the paths of mounted files, which always use forward slashes.
 
-// `isPackage` and `matches` are also in src-tauri/src/catalogue/names.rs. test/paths.json holds both sides to the same answers.
+// `isPackage` and `matches` are also in src-tauri/src/names.rs. test/paths.json holds both sides to the same answers.
 
 /** Whether a path is a package, by its extension. */
 export const isPackage = (path) => /\.(uasset|umap)$/i.test(path);
@@ -33,3 +33,6 @@ export function matches(text, query) {
     .split(/\s+/)
     .every((word) => lower.includes(word));
 }
+
+/** Returns the file that a link from Rust leads to, as the game sees it, or null if nothing holds it. */
+export const linkedFile = (link) => (link?.path ? { path: link.path, archive: null } : null);

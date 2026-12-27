@@ -7,14 +7,15 @@
 use crate::catalogue::Query;
 use crate::engine::Engine;
 use crate::kind::Kind;
-use crate::library::{self, File, Library, Report, Status};
+use crate::library::{self, File, Report, Status};
 use crate::packet::unpack;
 use crate::profiles::{sample, Profile};
-use crate::views::View;
+use crate::views::{View, Viewer};
 use std::fs;
 use std::path::PathBuf;
 use urtext_unreal_fixtures::{header_len, package, pak, texture, Bulk, Export, File as Packed, KEY, OTHER};
 
+mod extract;
 mod views;
 
 /// Returns an empty folder. Each test has its own, as they run side by side.
@@ -38,50 +39,50 @@ fn note(note: &str, key: Option<&[u8; 32]>) -> Vec<u8> {
 type Files = Vec<(&'static str, Vec<u8>)>;
 
 /// Opens a game of one pak that holds `files`.
-fn open_files(test: &str, engine: Engine, files: Files) -> Library {
+fn open_files(test: &str, engine: Engine, files: Files) -> Viewer {
     open_paks(test, engine, vec![("Game.pak", files)])
 }
 
-fn open_paks(test: &str, engine: Engine, paks: Vec<(&str, Files)>) -> Library {
+fn open_paks(test: &str, engine: Engine, paks: Vec<(&str, Files)>) -> Viewer {
     let dir = folder(test);
     for (name, files) in paks {
         let file = |(path, data)| Packed { path, data, compressed: false, encrypted: None };
         let files: Vec<_> = files.into_iter().map(file).collect();
         fs::write(dir.join(name), pak(&files, engine == Engine::Kuro, None).bytes).unwrap();
     }
-    library::open(Profile { folders: vec![text(dir)], engine, ..Profile::default() }).unwrap().0
+    opened(Profile { folders: vec![text(dir)], engine, ..Profile::default() }).0
 }
 
-/// The file that the game sees at `path`.
-fn seen(path: &str) -> File {
-    File { path: path.into(), archive: None }
+fn opened(profile: Profile) -> (Viewer, Report) {
+    let (library, report) = library::open(profile).unwrap();
+    (Viewer::new(library), report)
 }
 
 fn statuses(report: &Report) -> Vec<(&str, Status)> {
     report.archives.iter().map(|row| (row.name.as_str(), row.status)).collect()
 }
 
-fn open_sample(test: &str) -> (Library, Report) {
-    library::open(sample(&folder(test)).unwrap()).unwrap()
+pub fn open_sample(test: &str) -> (Viewer, Report) {
+    opened(sample(&folder(test)).unwrap())
 }
 
 #[test]
 fn the_sample_mounts_whole_and_a_patch_removes_a_file() {
-    let (library, report) = open_sample("mounts");
+    let (viewer, report) = open_sample("mounts");
     let names = ["Art.pak", "Study.utoc", "Art_P.pak"];
     assert_eq!(statuses(&report), names.map(|name| (name, Status::Mounted)));
-    assert_eq!((report.files, report.packages), (22, 19));
-    let draft = |archive| library.about(&File { path: "Client/Config/Draft.ini".into(), archive });
+    assert_eq!((report.files, report.packages), (23, 20));
+    let draft = |archive| viewer.about(&File { path: "Client/Config/Draft.ini".into(), archive });
     assert_eq!(draft(None).unwrap_err().to_string(), "This file is not mounted.");
     assert_eq!(draft(Some(0)).unwrap().holders, [0]);
 }
 
 #[test]
 fn a_replaced_file_can_still_be_read_from_its_own_archive() {
-    let (library, _) = open_sample("replaced");
+    let (viewer, _) = open_sample("replaced");
     let read = |archive| {
         let file = File { path: "Client/Content/Art/T_Jade.uasset".into(), archive };
-        (library.about(&file).unwrap(), unpack(&library.picture(&file).unwrap()).1.to_vec())
+        (viewer.about(&file).unwrap(), unpack(&viewer.picture(&file).unwrap()).1.to_vec())
     };
     let (new, old) = (read(None), read(Some(0)));
     assert_eq!((new.0.archive, new.0.holders, new.0.current), (2, vec![0, 2], true));
@@ -89,37 +90,37 @@ fn a_replaced_file_can_still_be_read_from_its_own_archive() {
     assert_ne!(new.1, old.1);
     assert_eq!(read(Some(2)).1, new.1);
     let elsewhere = File { path: "Client/Content/Art/T_Amber.uasset".into(), archive: Some(2) };
-    assert_eq!(library.picture(&elsewhere).unwrap_err().to_string(), "This file is not mounted.");
+    assert_eq!(viewer.picture(&elsewhere).unwrap_err().to_string(), "This file is not mounted.");
 }
 
 #[test]
 fn the_files_of_a_folder_are_counted_and_found_by_kind() {
-    let (library, _) = open_sample("kinds");
+    let (viewer, _) = open_sample("kinds");
     let query = Query { folder: "Client/Content/".into(), ..Query::default() };
     let expected = [
         (Kind::Texture, 15),
-        (Kind::Mesh, 1),
+        (Kind::Mesh, 2),
         (Kind::Material, 1),
         (Kind::Table, 1),
         (Kind::Package, 1),
         (Kind::Text, 1),
         (Kind::Other, 1),
     ];
-    assert_eq!(library.kinds(&query).unwrap(), expected.into());
+    assert_eq!(viewer.library.kinds(&query).unwrap(), expected.into());
     let meshes = Query { kind: Some(Kind::Mesh), ..query };
-    let found = library.search(&meshes, 0, 80).unwrap();
-    assert_eq!((found.count, &*found.paths[0]), (1, "Client/Content/Art/SM_Elixir.uasset"));
-    assert_eq!(library.place(&meshes, "client/content/art/sm_elixir.uasset").unwrap(), Some(0));
+    let found = viewer.library.search(&meshes, 0, 80).unwrap();
+    assert_eq!((found.count, &*found.paths[0]), (2, "Client/Content/Art/SM_Bisque.uasset"));
+    assert_eq!(viewer.library.place(&meshes, "client/content/art/sm_elixir.uasset").unwrap(), Some(1));
 }
 
 #[test]
 fn a_package_whose_parts_a_patch_replaces_is_read_whole_from_its_own_archive() {
     let base = vec![("Game/T.uasset", b"head".to_vec()), ("Game/T.uexp", b"old".to_vec())];
     let paks = vec![("Game.pak", base), ("Game_P.pak", vec![("Game/T.uexp", b"new".to_vec())])];
-    let library = open_paks("parts", Engine::Stock, paks);
+    let viewer = open_paks("parts", Engine::Stock, paks);
     let read = |archive| {
         let file = File { path: "Game/T.uasset".into(), archive };
-        (library.about(&file).unwrap().current, library.bytes(&file, ".uexp", 0, 9).unwrap())
+        (viewer.about(&file).unwrap().current, viewer.bytes(&file, ".uexp", 0, 9).unwrap())
     };
     assert_eq!((read(None), read(Some(0))), ((true, b"new".to_vec()), (false, b"old".to_vec())));
 }
@@ -131,8 +132,8 @@ fn a_package_that_a_patch_replaces_keeps_its_kind_in_its_own_archive() {
     let (uasset, uexp) = package(&[export(data)], 1, 522, None);
     let base = vec![("Game/T.uasset", uasset), ("Game/T.uexp", uexp)];
     let paks = vec![("Game.pak", base), ("Game_P.pak", vec![("Game/T.uasset", vec![1; 64])])];
-    let library = open_paks("older", Engine::Ue4, paks);
-    let kinds = |archive| library.kinds(&Query { archive, ..Query::default() }).unwrap();
+    let viewer = open_paks("older", Engine::Ue4, paks);
+    let kinds = |archive| viewer.library.kinds(&Query { archive, ..Query::default() }).unwrap();
     assert_eq!(kinds(None), [(Kind::Package, 1)].into());
     assert_eq!(kinds(Some(0)), [(Kind::Texture, 1)].into());
 }
@@ -148,9 +149,9 @@ fn a_json_key_file_opens_the_archives_its_keys_fit() {
     fs::write(dir.join("keys.json"), json).unwrap();
 
     let keyfile = text(dir.join("keys.json"));
-    let (library, report) = library::open(Profile { folders: vec![text(dir)], keyfile, ..Profile::default() }).unwrap();
+    let (viewer, report) = opened(Profile { folders: vec![text(dir)], keyfile, ..Profile::default() });
     assert_eq!(statuses(&report), [("Ours.pak", Status::Mounted), ("Theirs.pak", Status::Locked)]);
-    assert_eq!(library.bytes(&seen("Game/Note.txt"), "", 0, 99).unwrap(), b"read");
+    assert_eq!(viewer.bytes(&File::seen("Game/Note.txt"), "", 0, 99).unwrap(), b"read");
 }
 
 #[test]
@@ -159,9 +160,9 @@ fn a_later_folder_replaces_the_files_of_an_earlier_one() {
     fs::write(base.join("A.pak"), note("old", None)).unwrap();
     fs::write(patch.join("A.pak"), note("new", None)).unwrap();
     let folders = vec![text(base), text(patch)];
-    let (library, report) = library::open(Profile { folders, ..Profile::default() }).unwrap();
+    let (viewer, report) = opened(Profile { folders, ..Profile::default() });
     assert_eq!((statuses(&report).len(), report.files), (2, 1));
-    assert_eq!(library.bytes(&seen("Game/Note.txt"), "", 0, 99).unwrap(), b"new");
+    assert_eq!(viewer.bytes(&File::seen("Game/Note.txt"), "", 0, 99).unwrap(), b"new");
 }
 
 #[test]
@@ -169,7 +170,7 @@ fn a_broken_archive_is_reported_beside_those_that_open() {
     let dir = folder("broken");
     fs::write(dir.join("Broken.pak"), [0; 300]).unwrap();
     fs::write(dir.join("Good.pak"), note("read", None)).unwrap();
-    let (_, report) = library::open(Profile { folders: vec![text(dir)], ..Profile::default() }).unwrap();
+    let (_, report) = opened(Profile { folders: vec![text(dir)], ..Profile::default() });
     assert_eq!(statuses(&report), [("Broken.pak", Status::Failed), ("Good.pak", Status::Mounted)]);
 }
 
@@ -210,28 +211,33 @@ fn an_installed_game_mounts() {
         mappings: var("FOLIO_MAPPINGS"),
         ..Profile::default()
     };
-    let (library, report) = timed("open", || library::open(profile).unwrap());
+    let (viewer, report) = timed("open", || opened(profile));
     let mounted = statuses(&report).iter().filter(|(_, status)| *status == Status::Mounted).count();
     println!("{mounted} of {} archives mounted, {} locked", report.archives.len(), report.locked);
     println!("{} files, {} packages", report.files, report.packages);
 
     let mut folder = String::new();
-    while let Some(next) = timed("folders", || library.subfolders(None, &folder)).into_iter().max_by_key(|f| f.files) {
+    while let Some(next) =
+        timed("folders", || viewer.library.subfolders(None, &folder)).into_iter().max_by_key(|f| f.files)
+    {
         folder = next.path;
     }
     let query = |text: &str| Query { text: text.into(), ..Query::default() };
     for text in ["", "a", "actor", "actor 10"] {
-        println!("{} matches for {text:?}", timed("search", || library.search(&query(text), 0, 80).unwrap()).count);
+        println!(
+            "{} matches for {text:?}",
+            timed("search", || viewer.library.search(&query(text), 0, 80).unwrap()).count
+        );
     }
     let largest = Query { folder, ..Query::default() };
-    println!("kinds in the largest folder: {:?}", timed("kinds", || library.kinds(&largest)));
-    let paths = library.search(&largest, 0, 40).unwrap().paths;
+    println!("kinds in the largest folder: {:?}", timed("kinds", || viewer.library.kinds(&largest)));
+    let paths = viewer.library.search(&largest, 0, 40).unwrap().paths;
     println!(
         "{} thumbnails",
-        timed("thumbnails", || paths.iter().filter(|p| library.thumbnail(&seen(p)).is_ok()).count())
+        timed("thumbnails", || paths.iter().filter(|p| viewer.thumbnail(&File::seen(p)).is_ok()).count())
     );
     for path in paths.iter().take(2) {
-        let about = timed("about", || library.about(&seen(path)).unwrap());
+        let about = timed("about", || viewer.about(&File::seen(path)).unwrap());
         println!("{:?} {:?} {:?}", about.kind, about.views, about.problem);
     }
 }
@@ -255,9 +261,9 @@ fn the_archives_below_a_folder_mount_by_version_and_patches_after_all_others() {
     put("4.0.10", "A.pak", "Game/A.txt", "base");
     put("4.0.10", "B.pak", "Game/B.txt", "new");
     put("4.0.9", "B.pak", "Game/B.txt", "old");
-    let (library, report) = library::open(Profile { folders: vec![text(dir)], ..Profile::default() }).unwrap();
+    let (viewer, report) = opened(Profile { folders: vec![text(dir)], ..Profile::default() });
     assert_eq!(statuses(&report), ["B.pak", "A.pak", "B.pak", "A_P.pak"].map(|name| (name, Status::Mounted)));
-    let read = |path, archive| library.bytes(&File { path: String::from(path), archive }, "", 0, 99).unwrap();
+    let read = |path, archive| viewer.bytes(&File { path: String::from(path), archive }, "", 0, 99).unwrap();
     assert_eq!([read("Game/A.txt", None), read("Game/B.txt", None)], [b"patch".to_vec(), b"new".to_vec()]);
     // Of two archives with one name, each is opened alone from its own folder.
     assert_eq!(read("Game/B.txt", Some(0)), b"old");
@@ -272,7 +278,7 @@ fn the_smaller_of_two_sets_of_textures_is_passed_over_where_the_game_has_both() 
     }
     let names = |engine| {
         let profile = Profile { folders: vec![text(dir.clone())], engine, ..Profile::default() };
-        let (_, report) = library::open(profile).unwrap();
+        let (_, report) = opened(profile);
         report.archives.into_iter().map(|row| row.name).collect::<Vec<_>>()
     };
     assert_eq!(names(Engine::Kuro), ["Lone_HD.pak", "Pack_UHD.pak", "UHD.pak"]);

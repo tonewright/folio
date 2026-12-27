@@ -9,6 +9,8 @@ import { Supply } from "./supply";
 
 /** How many things a page holds. */
 const PAGE = 100;
+/** How long a search waits for the next letter, in milliseconds. */
+export const TYPING = 100;
 
 export const keyOf = (...parts) => JSON.stringify(parts);
 
@@ -56,10 +58,10 @@ export const useSupply = (session, options) => useHeld(session, (redraw) => new 
  * A long list that is loaded a page at a time. `load(offset, limit)` returns `{ count, items }`.
  *
  * The first page is asked for as `useAnswer` does, so the last list stays until the next one is there. `item(i)` is undefined
- * until it arrives, which it does once `see(first, last)` has named it.
+ * until it arrives, which it does once `see(first, last)` has named it. `typed` says that a person types what is searched for.
  */
-export function usePages(session, key, load, delay) {
-  const first = useAnswer(session, key, async () => ({ ...(await load(0, PAGE)), key, load }), delay);
+export function usePages(session, key, load, typed) {
+  const first = useAnswer(session, key, async () => ({ ...(await load(0, PAGE)), key, load }), typed ? TYPING : 0);
   const rest = useSupply(session, { keep: 40 });
   const [range, setRange] = useState([0, 0]);
   const list = first.value;
@@ -92,16 +94,19 @@ export function usePages(session, key, load, delay) {
   };
 }
 
-/** Whether `on` has stood for `delay` milliseconds. */
-export function useDelayed(on, delay) {
-  const [late, setLate] = useState(false);
+/** How long the last thing shown stays while the next one loads, in milliseconds. */
+const PATIENCE = 180;
+
+/** Whether something has been `pending` for so long that the last answer should no longer show. */
+export function useSlow(pending) {
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (!on) return;
-    const timer = setTimeout(() => setLate(true), delay);
+    if (!pending) return;
+    const timer = setTimeout(() => setSlow(true), PATIENCE);
     return () => {
       clearTimeout(timer);
-      setLate(false);
+      setSlow(false);
     };
-  }, [on, delay]);
-  return on && late;
+  }, [pending]);
+  return pending && slow;
 }

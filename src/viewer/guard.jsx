@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { Component } from "react";
-import { t } from "../i18n";
-import { Notice } from "../parts/notice";
+import { Unavailable } from "./unavailable";
 
 /** Shows a notice in place of a view that fails to draw, until `of` names another. Without it the whole window would go. */
 export class Guard extends Component {
@@ -14,6 +13,6 @@ export class Guard extends Component {
 
   render() {
     const { error } = this.state;
-    return error ? <Notice title={t("Preview unavailable")} hint={String(error)} /> : this.props.children;
+    return error ? <Unavailable error={error} /> : this.props.children;
   }
 }

@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: MIT
 
 import { Button } from "@lumen/core";
-import { keyOf, useAnswer, useDelayed } from "../backend/answer";
-import { countKinds } from "../backend/backend";
+import { keyOf, useAnswer, useSlow } from "../backend/answer";
+import { countKinds, searchFiles } from "../backend/backend";
+import { MarksBar } from "../extract/marks-bar";
+import { KINDS } from "../files/kinds";
 import { count, diagnostic, t } from "../i18n";
 import { Notice } from "../parts/notice";
-import { PATIENCE } from "../viewer/loaded";
+import { isMarked, marked } from "../state/marks";
+import { fileEntry, listEntry, markedEntries } from "../state/queue";
 import { Viewer } from "../viewer/viewer";
 import { FileList } from "./file-list";
 import { Folders } from "./folders";
-import { KINDS } from "./kinds";
+import "../files/list.css";
 import "./browse.css";
-
 
 /** The kinds that the files of a folder have, to narrow the list by. */
 function Kinds({ session, place, act }) {
@@ -20,7 +22,7 @@ function Kinds({ session, place, act }) {
   const query = { archive, folder, text: "", kind: null };
   const searched = place.text.trim() !== "";
   const { value, pending } = useAnswer(session.id, searched ? null : keyOf(archive, folder), () => countKinds(query));
-  const slow = useDelayed(pending, PATIENCE);
+  const slow = useSlow(pending);
   const kinds = searched || !value || slow ? [] : Object.keys(KINDS).filter((kind) => value[kind]);
   if (kinds.length < 2) return null;
   return kinds.map((kind) => (
@@ -49,20 +51,44 @@ function NoFiles({ place, error, act }) {
 }
 
 /** The folders, the files of one of them, and the file that is open. */
-export function Browse({ session, view, act, files, at, scroller }) {
-  const { place } = view;
+export function Browse({ session, view, act, extraction, menu, files, at, scroller }) {
+  const { place, marks } = view;
   const { file } = place;
   // The list held now may still be of the last place.
   const listed = files.key && JSON.parse(files.key);
-  const slow = useDelayed(files.pending, PATIENCE);
+  const slow = useSlow(files.pending);
+  const some = files.ready ? marked(marks, files.count) : 0;
+  const marking = {
+    any: some > 0,
+    has: ({ path }) => isMarked(marks, path),
+    toggle: ({ path }, i) => files.ready && act.toggleMark(path, i),
+    async to(i) {
+      if (!files.ready) return;
+      const from = Math.max(0, marks.last < 0 ? at : marks.last);
+      const [first, last] = [Math.min(from, i), Math.max(from, i)];
+      let paths = Array.from({ length: last - first + 1 }, (_, i) => files.item(first + i));
+      if (paths.includes(undefined))
+        paths = await searchFiles(listed, first, paths.length).then(
+          (found) => found.items,
+          () => [],
+        );
+      act.mark(place, paths);
+    },
+  };
+  const whole = listed && listed.folder && !listed.text && !listed.kind;
   return (
     <div className="browse" data-file={file ? "" : undefined}>
-      <Folders session={session} view={view} act={act} />
+      <Folders session={session} view={view} act={act} menu={menu} />
       <section className="list" aria-label={t("Files")} aria-busy={files.pending}>
         <div className="listHead">
           <Kinds session={session} place={place} act={act} />
           <span className="space" />
           {files.ready && !files.error && <small>{count(files.count)}</small>}
+          {files.ready && files.count > 0 && !file && (
+            <Button size="sm" onClick={() => extraction.ask([listEntry(listed)])}>
+              {whole ? t("Extract folder") : t("Extract all")}
+            </Button>
+          )}
         </div>
         {files.count > 0 && !files.error && !(slow && files.pending) ? (
           <FileList
@@ -79,13 +105,22 @@ export function Browse({ session, view, act, files, at, scroller }) {
             at={at}
             grid={view.grid && !file}
             pick={act.pick}
+            menu={(e, file) => {
+              if (some && marking.has(file)) menu(e, markedEntries(marks, listed), act.unmark);
+              else menu(e, [fileEntry(file)]);
+            }}
+            queued={extraction.queued}
+            marks={marking}
             scroller={scroller}
           />
         ) : (
           files.ready && <NoFiles place={place} error={files.error} act={act} />
         )}
+        {some > 0 && (
+          <MarksBar session={session} marks={marks} query={listed} count={files.count} act={act} extraction={extraction} />
+        )}
       </section>
-      {file && <Viewer session={session} file={file} view={view.view} act={act} />}
+      {file && <Viewer session={session} file={file} view={view.view} act={act} extraction={extraction} />}
     </div>
   );
 }

@@ -3,7 +3,8 @@
 
 //! Notes the paths of an archive while its index is read.
 
-use super::names;
+use crate::lock::lock;
+use crate::names;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use urtext_unreal::files::{Keep, KeptNames};
@@ -21,7 +22,7 @@ struct Folders {
 
 impl Listing {
     fn folders(&self) -> MutexGuard<'_, Folders> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.0)
     }
 
     /// Returns each folder with its files. A file that is part of a package beside it is left out.

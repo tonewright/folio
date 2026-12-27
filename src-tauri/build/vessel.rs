@@ -1,20 +1,34 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! The sample's static mesh.
+//! The sample's static meshes: a fluted vessel with a stopper, glazed in a pak and unglazed in a container.
 
 use urtext_ids::PackageId;
 use urtext_unreal_fixtures::{
-    listing, scripts, shown, Bundle, Cooked, Engine, Held, StillBuffers, StillMesh, FIVE_NAMES, STILL_CLASS,
+    listing, nameless, package_of, scripts, shown, Bundle, Cooked, Engine, Export, Held, Import, StillBuffers,
+    StillMesh, FIVE_NAMES, STILL_CLASS,
 };
 
 fn words(out: &mut Vec<u8>, values: &[u32]) {
     out.extend(values.iter().flat_map(|v| v.to_le_bytes()));
 }
 
-/// Returns the chunks of a container holding a fluted vessel with a stopper. Urtext's fixture supplies the UE4 package and
-/// its section, and only the geometry of its first level of detail is replaced.
-pub fn vessel() -> Vec<Cooked> {
+/// Writes a number from 0 to 1 as half of a float.
+fn half(v: f32) -> [u8; 2] {
+    let bits = v.to_bits();
+    let exponent = (bits >> 23) as i32 - 112;
+    let small = if exponent > 0 { (exponent as u32) << 10 | bits >> 13 & 0x3ff } else { 0 };
+    (small as u16).to_le_bytes()
+}
+
+/// Goes from 0 to 1 and back, so that a texture meets its own mirror image instead of its other edge.
+fn mirrored(v: f32) -> f32 {
+    1. - (v.rem_euclid(2.) - 1.).abs()
+}
+
+/// Returns the mesh as an export's bytes. Urtext's fixture supplies the UE4 asset and its section, and only the geometry of
+/// its first level of detail is replaced. A glazed one wears the material that is the package's first import.
+fn mesh(glazed: bool) -> Vec<u8> {
     let mut profile: Vec<(f32, f32, f32)> = vec![
         (-1.28, 0.001, 0.),
         (-1.28, 0.48, 0.),
@@ -51,11 +65,13 @@ pub fn vessel() -> Vec<Cooked> {
         let r = r * (1. - flute * (1. + (16. * a - 3. * z).cos()));
         [r * a.cos(), r * a.sin(), z]
     };
-    let (mut positions, mut axes, mut indices) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut positions, mut axes, mut coordinates, mut indices) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for i in 0..profile.len() {
-        for j in 0..sides {
+        // The last corner lies on the first, where the texture starts again.
+        for j in 0..=sides {
             let a = std::f32::consts::TAU * j as f32 / sides as f32;
             positions.extend(point(i, a).into_iter().flat_map(f32::to_le_bytes));
+            coordinates.extend([a * 3. / std::f32::consts::PI, profile[i].0 * 1.6].map(|v| half(mirrored(v))).concat());
             let (r, l) = (point(i, a + 0.001), point(i, a - 0.001));
             let (u, d) = (point((i + 1).min(profile.len() - 1), a), point(i.saturating_sub(1), a));
             let (x, y, z) = (r[0] - l[0], r[1] - l[1], u[2] - d[2]);
@@ -65,12 +81,11 @@ pub fn vessel() -> Vec<Cooked> {
                 axes.extend(v.map(|f| (127. * f / length).round() as i8 as u8));
                 axes.push(127);
             }
-            if i + 1 < profile.len() {
-                let k = i * sides + j;
-                let b = i * sides + (j + 1) % sides;
-                indices.extend(
-                    [k, b, b + sides, k, b + sides, k + sides].map(|v| v as u16).into_iter().flat_map(u16::to_le_bytes),
-                );
+            if i + 1 < profile.len() && j < sides {
+                let k = i * (sides + 1) + j;
+                let (b, up) = (k + 1, sides + 1);
+                indices
+                    .extend([k, b + up, b, k, k + up, b + up].map(|v| v as u16).into_iter().flat_map(u16::to_le_bytes));
             }
         }
     }
@@ -82,7 +97,7 @@ pub fn vessel() -> Vec<Cooked> {
     words(&mut buffers, &[1, n, 0, 0, 8, n]);
     buffers.extend(axes);
     words(&mut buffers, &[4, n]);
-    buffers.resize(buffers.len() + n as usize * 4, 0);
+    buffers.extend(coordinates);
     buffers.extend([1, 0]);
     words(&mut buffers, &[0, 0]);
     for _ in 0..2 {
@@ -98,24 +113,48 @@ pub fn vessel() -> Vec<Cooked> {
     let mut data = template.bytes();
     let at = data.windows(original.len()).position(|w| w == original).unwrap();
     let section = at - 12 - 2 * 36;
-    assert_eq!(&data[section + 8..section + 12], &1u32.to_le_bytes());
+    assert_eq!([0, 8].map(|field| data[section + field]), [1, 1], "the fixture's section has another place");
+    data[section] = !glazed as u8;
     data[section + 8..section + 12].copy_from_slice(&(indices.len() as u32 / 6).to_le_bytes());
     data[section + 16..section + 20].copy_from_slice(&(n - 1).to_le_bytes());
     data.splice(at..at + original.len(), buffers);
-    let path = "/Game/Art/SM_Elixir";
-    let mesh = Bundle {
+    data
+}
+
+/// Returns the two files of the package `/Game/Art/SM_Elixir`, which wears `MI_JadeGlass`.
+pub fn glazed() -> (Vec<u8>, Vec<u8>) {
+    // The fixture's mesh names its slots by their places in this list.
+    let mut names = vec!["SM_Elixir"];
+    names.extend(FIVE_NAMES);
+    names[2] = "MI_JadeGlass";
+    names.extend(["Package", "/Game/Art/MI_JadeGlass", "MaterialInstanceConstant", "Class", "StaticMesh"]);
+    let imports = [
+        Import { class: "MaterialInstanceConstant", outer: -2, name: "MI_JadeGlass" },
+        Import { class: "Package", outer: 0, name: "/Game/Art/MI_JadeGlass" },
+        Import { class: "Class", outer: 0, name: "StaticMesh" },
+    ];
+    // This package names its properties. The mesh has none, so the name that ends them stands alone.
+    let mut data = [1u32.to_le_bytes(), [0; 4]].concat();
+    data.extend(&mesh(true)[nameless(&[(0, true)]).len()..]);
+    package_of(&names, &imports, &[Export { class: -3, outer: 0, name: "SM_Elixir", flags: 0, data }], 1, 522, None)
+}
+
+/// Returns the chunks of a container that holds the package `/Game/Art/SM_Bisque`, which wears no material.
+pub fn unglazed() -> Vec<Cooked> {
+    let path = "/Game/Art/SM_Bisque";
+    let unglazed = Bundle {
         engine: Engine::Four,
         path,
         names: FIVE_NAMES.to_vec(),
         flags: 0x2000,
         imports: vec![Held::Nothing],
-        exports: vec![shown("SM_Elixir", STILL_CLASS, data)],
+        exports: vec![shown("SM_Bisque", STILL_CLASS, mesh(false))],
         ..Bundle::default()
     };
     let id = PackageId::of(path).0;
     let (_, names, load) = scripts(&["/Script/Engine", STILL_CLASS]);
     vec![
-        Cooked::of(id, 2, Some("Client/Content/Art/SM_Elixir.uasset"), mesh.bytes()),
+        Cooked::of(id, 2, Some("Client/Content/Art/SM_Bisque.uasset"), unglazed.bytes()),
         Cooked::of(77, 10, None, listing(2, &[(id, &[])])),
         Cooked::of(0, 7, None, load),
         Cooked::of(0, 8, None, names),

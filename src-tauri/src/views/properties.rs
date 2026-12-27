@@ -3,13 +3,12 @@
 
 //! The properties of a package, a page at a time.
 
-use super::Link;
-use crate::document::{Document, Id, Sort, Table, TableRow};
-use crate::library::{File, Library};
+use super::document::{Document, Id, Sort, Table, TableRow};
+use super::Viewer;
+use crate::library::{File, Link};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::sync::Arc;
-use urtext_unreal::Worker;
 
 /// A page of nodes, and how many there are on all pages.
 #[derive(Debug, Serialize)]
@@ -54,19 +53,14 @@ pub struct Cells {
     pub cells: Vec<Option<Shown>>,
 }
 
-impl Library {
+impl Viewer {
     fn document(&self, file: &File) -> Result<Arc<Document>> {
-        self.documents.get(file, || {
-            let source = self.source(file)?;
-            let mut worker = Worker::default();
-            let loaded = source.package(&file.path, &mut worker)?.context("This file is not mounted.")?.load()?;
-            Document::read(&loaded.package)
-        })
+        self.documents.get(file, || self.library.package(file, |loaded| Document::read(&loaded.package)))
     }
 
     fn shown(&self, document: &Document, id: Id) -> Shown {
         let node = document.node(id);
-        let link = (node.sort == Sort::Link).then(|| self.link(&node.value));
+        let link = (node.sort == Sort::Link).then(|| self.library.link(&node.value));
         Shown {
             id,
             name: node.name.to_string(),

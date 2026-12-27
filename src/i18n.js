@@ -3,6 +3,7 @@
 
 // The interface's strings. Each is looked up by its English text, which is also shown where a language lacks it.
 
+import { filled } from "./plural.js";
 import { store, stored } from "./storage";
 
 const messages = import.meta.glob("./locales/*.json", { eager: true, import: "default" });
@@ -41,13 +42,20 @@ export function changeLanguage(id) {
   store("language", id);
 }
 
-/** Returns the text `key` in the language in use. */
-export function t(key) {
+/** Returns the text `key` in the language in use, with `value` in the place of its "#": a text, or a number of things. */
+export function t(key, value) {
   const words = messages["./locales/" + locale + ".json"];
-  return Object.hasOwn(words, key) ? words[key] : key;
+  const text = Object.hasOwn(words, key) ? words[key] : key;
+  return value === undefined ? text : filled(text, value, locale);
 }
 
 export const count = (n) => n.toLocaleString(locale);
+
+/** A time such as "12 s" or "3 min". */
+export function duration(seconds) {
+  const [value, unit] = seconds < 90 ? [seconds, "second"] : [seconds / 60, "minute"];
+  return Math.max(1, Math.round(value)).toLocaleString(locale, { style: "unit", unit, unitDisplay: "short" });
+}
 
 /** A size of `n` bytes, such as "1.4 MB". */
 export function bytes(n) {

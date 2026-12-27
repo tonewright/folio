@@ -1,0 +1,28 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.note {
+  position: absolute;
+  /* Above the bar of the marked files. */
+  bottom: 70px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: 14px;
+  max-width: 80%;
+  padding: 10px 16px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-surface-overlay);
+  box-shadow: 0 12px 36px var(--lm-shade-strong);
+  transform: translateX(-50%);
+}
+.note span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note button {
+  flex: none;
+  font-weight: 600;
+  color: var(--lm-accent);
+}

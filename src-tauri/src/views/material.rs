@@ -3,12 +3,13 @@
 
 //! A material as its parameters.
 
-use super::Link;
-use crate::document::{channels, colour};
-use crate::library::{File, Library};
-use anyhow::{Context, Result};
+use super::document::{channels, colour};
+use super::Viewer;
+use crate::assets::material;
+use crate::library::{File, Link};
+use anyhow::Result;
 use serde::Serialize;
-use urtext_unreal::{find_value, Material, Object, Property, Value, Worker};
+use urtext_unreal::{find_value, Object, Property, Value};
 
 /// What a material sets. A material instance states only what differs from its parent.
 #[derive(Debug, Serialize)]
@@ -48,25 +49,21 @@ pub struct Choice {
     pub on: bool,
 }
 
-impl Library {
+impl Viewer {
     pub fn material(&self, file: &File) -> Result<Parameters> {
-        let source = self.source(file)?;
-        let mut worker = Worker::default();
-        let loaded = source.package(&file.path, &mut worker)?.context("This file is not mounted.")?.load()?;
-        let read = |object| Ok(Material::read(object)?.map(|material| (object, material)));
-        let (object, material) = loaded.package.find(read)?.context("This file is not a material.")?;
-        // Its textures are read apart from its properties, so they show even if those cannot be read.
-        let (colours, numbers) = stated(object);
-        Ok(Parameters {
-            parent: material.parent.as_ref().and_then(|parent| self.linked(parent)),
-            textures: material
-                .textures
-                .into_iter()
-                .map(|held| Bound { texture: held.texture.as_ref().and_then(|t| self.linked(t)), name: held.name })
-                .collect(),
-            colours,
-            numbers,
-            switches: material.switches.into_iter().map(|held| Choice { name: held.name, on: held.on }).collect(),
+        self.library.package(file, |loaded| {
+            let (object, material) = material::read(&loaded.package)?;
+            let linked = |reference: &Option<_>| reference.as_ref().and_then(|held| self.library.linked(held));
+            let bound = material.textures.into_iter();
+            // Its textures are read apart from its properties, so they show even if those cannot be read.
+            let (colours, numbers) = stated(object);
+            Ok(Parameters {
+                parent: linked(&material.parent),
+                textures: bound.map(|held| Bound { texture: linked(&held.texture), name: held.name }).collect(),
+                colours,
+                numbers,
+                switches: material.switches.into_iter().map(|held| Choice { name: held.name, on: held.on }).collect(),
+            })
         })
     }
 }

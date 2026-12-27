@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-import { shortName } from "../paths";
+import { linkedFile, shortName } from "../paths";
 
 /** A package that a file refers to, which opens if it is mounted. `link` is `{ name, path }`. */
 export function PackageLink({ link, act, children = shortName(link.name) }) {
@@ -13,7 +13,7 @@ export function PackageLink({ link, act, children = shortName(link.name) }) {
       title={link.path}
       onClick={(e) => {
         e.stopPropagation();
-        act.open({ path: link.path, archive: null });
+        act.open(linkedFile(link));
       }}
     >
       {children}

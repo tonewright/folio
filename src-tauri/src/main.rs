@@ -8,16 +8,19 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod assets;
 mod catalogue;
 mod commands;
-mod document;
 mod engine;
+mod extract;
 mod hands;
 mod input;
 mod kept;
 mod keys;
 mod kind;
 mod library;
+mod lock;
+mod names;
 mod packet;
 mod process;
 mod profiles;
@@ -25,9 +28,12 @@ mod profiles;
 mod tests;
 mod views;
 
+use tauri::{Manager, RunEvent};
+
 fn main() {
     tauri::Builder::default()
         .manage(commands::Active::default())
+        .manage(extract::Jobs::default())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::sample,
@@ -51,7 +57,16 @@ fn main() {
             commands::rows,
             commands::bytes,
             commands::find,
+            commands::measure,
+            commands::extract,
+            commands::stop,
+            commands::show,
         ])
-        .run(tauri::generate_context!())
-        .expect("Folio could not start");
+        .build(tauri::generate_context!())
+        .expect("Folio could not start")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<extract::Jobs>().finish();
+            }
+        });
 }

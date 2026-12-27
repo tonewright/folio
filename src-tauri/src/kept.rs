@@ -3,8 +3,9 @@
 
 //! A cache of the last value made.
 
+use crate::lock::lock;
 use anyhow::Result;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 /// Keeps the last value made, by its key.
 pub struct Kept<K, V>(Mutex<Option<Slot<K, V>>>);
@@ -25,13 +26,13 @@ impl<K: PartialEq + Clone, V> Kept<K, V> {
     /// Returns the value of `key`, calling `make` if it is not the one kept. A failure is not kept.
     pub fn get(&self, key: &K, make: impl FnOnce() -> Result<V>) -> Result<Arc<V>> {
         let value = {
-            let mut slot = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut slot = lock(&self.0);
             match &*slot {
                 Some(held) if held.key == *key => held.value.clone(),
                 _ => slot.insert(Slot { key: key.clone(), value: Arc::default() }).value.clone(),
             }
         };
-        let mut value = value.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut value = lock(&value);
         if let Some(value) = &*value {
             return Ok(value.clone());
         }

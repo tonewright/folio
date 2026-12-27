@@ -4,16 +4,16 @@
 //! Opens a game's archives and reports how each one went.
 
 use super::folders::archives_in;
-use super::{Library, UNKNOWN};
+use super::kinds::Kinds;
+use super::Library;
 use crate::catalogue::{Catalogue, Listing};
 use crate::hands::each;
 use crate::profiles::Profile;
 use crate::{input, keys, process};
 use anyhow::{ensure, Context, Result};
 use serde::Serialize;
+use std::fs;
 use std::path::Path;
-use std::sync::atomic::AtomicU8;
-use std::{fs, iter};
 use urtext_unreal::{Game, Mappings, Mounted, OnDisk, Refused};
 
 /// The largest mappings file Folio reads.
@@ -97,9 +97,8 @@ pub fn open(profile: Profile) -> Result<(Library, Report)> {
         packages: catalogue.packages(),
         archives: rows,
     };
-    let kinds = iter::repeat_with(|| AtomicU8::new(UNKNOWN)).take(catalogue.rows_held()).collect();
-    let (older, documents, replaced) = Default::default();
-    Ok((Library { game, catalogue, kinds, older, places, profile, documents, replaced }, report))
+    let kinds = Kinds::new(catalogue.rows_held());
+    Ok((Library { game, catalogue, kinds, places, profile, replaced: Default::default() }, report))
 }
 
 /// Returns the game of `mounted` files, read as `profile` says.

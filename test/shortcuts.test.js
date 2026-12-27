@@ -33,6 +33,12 @@ test("arrow keys step through the list beside an open file, but not while someth
   assert.equal(press("f", { ...file, writing: true }, ctrl), "findInFile");
 });
 
+test("ctrl+a marks the list, but not beside an open file or while something is typed", () => {
+  const listing = { ...list, listing: true };
+  assert.equal(press("a", listing, ctrl), "markAll");
+  for (const at of [file, { ...listing, writing: true }, { ...listing, blocked: true }]) assert.equal(press("a", at, ctrl), null);
+});
+
 test("alt with an arrow key goes back and forward", () => {
   assert.deepEqual([press("ArrowLeft", field, alt), press("ArrowRight", list, alt)], ["back", "forward"]);
   assert.equal(press("ArrowLeft", { editing: true }, alt), null);

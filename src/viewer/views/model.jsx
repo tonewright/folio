@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { BarButton, Capsule, Slider, ToolBar, ToolBarGap, ToolName } from "@lumen/core";
 import { controls, orbit, plain, shading, STUDIO, Viewer } from "@tonewright/scena";
 import { load, read } from "@tonewright/scena/wire";
+import { keyOf } from "../../backend/answer";
 import { readModel } from "../../backend/backend";
 import { count, t } from "../../i18n";
 import { IconScan, IconSun } from "../../icons";
-import { Notice } from "../../parts/notice";
 import { Facts, Loaded } from "../loaded";
 import { PreviewSkeleton } from "../skeleton";
+import { Unavailable } from "../unavailable";
 import { cornersOf } from "./wire";
 import "./stage.css";
 
@@ -121,7 +122,7 @@ function Model({ item }) {
     }
   }, []);
   useEffect(() => scene.current?.show(mode, gain), [mode, gain]);
-  if (error) return <Notice title={t("Preview unavailable")} hint={error} />;
+  if (error) return <Unavailable error={error} />;
   return (
     <div className="stage" data-of="model">
       <Facts>
@@ -172,7 +173,7 @@ function Model({ item }) {
 }
 
 export const ModelView = ({ session, file }) => (
-  <Loaded session={session} file={file} load={async (file) => ({ ...(await readModel(file)), file })}>
-    {(item) => <Model key={item.file.path + item.file.archive} item={item} />}
+  <Loaded session={session} file={file} load={readModel}>
+    {(item, file) => <Model key={keyOf(file.path, file.archive)} item={item} />}
   </Loaded>
 );

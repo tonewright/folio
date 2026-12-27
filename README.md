@@ -1,97 +1,150 @@
-# Folio
+<h1 align="center">Folio</h1>
 
-**Browse the textures, meshes and packages of an Unreal Engine game, without the engine.**
+<p align="center">See what is inside an Unreal Engine game: its textures, models, materials and data. Then take out what you need.</p>
 
-Folio opens a game's `.pak` and IoStore archives on Windows, shows their folders as the game sees them or archive by
-archive, and shows what is in each file. It only reads: it never changes a game, and it sends nothing anywhere.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Licence: MIT"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 and 5">
+</p>
 
-![A folder's files beside a material, with its textures as pictures](docs/images/material.png)
+<p align="center">
+  English ·
+  <a href="docs/readme/zh-CN.md">简体中文</a> ·
+  <a href="docs/readme/ko.md">한국어</a> ·
+  <a href="docs/readme/ja.md">日本語</a> ·
+  <a href="docs/readme/de.md">Deutsch</a> ·
+  <a href="docs/readme/fr.md">Français</a> ·
+  <a href="docs/readme/es.md">Español</a> ·
+  <a href="docs/readme/uk.md">Українська</a>
+</p>
 
-## Start
+![A glazed vessel turning in Folio, beside the folder it lies in](docs/images/en/model.webp)
 
-1. Run `Folio.exe`. Windows needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), which Windows 11
-   has. A small sample library opens, so you can try everything before you add a game.
-2. Quit your game. Then choose it at the top right, or choose **Add game** and add the folder that holds its archives.
-3. Choose **Save and open**.
+- Browse every file of a game by folder, with thumbnails, even when there are hundreds of thousands.
+- Find any file as you type.
+- Turn a model with its textures on, and read materials, data tables and properties.
+- Extract a file, a folder or the whole game, as pictures, `.glb` and `.json` or as the original files.
+- See which files a patch replaced, and what they were before.
 
-Over the tree, **Folders** shows the game's files as it loads them, and **Archives** what each archive holds, with the files
-that a patch has replaced. Choose **Close archives** there before you play.
+Folio only reads. It never changes a game, and it never uses the network.
 
-| To | Do this |
+## Get started
+
+> [!NOTE]
+> Folio has no release to download yet. Until it does, [build it](CONTRIBUTING.md#set-up).
+
+1. Start Folio. A small sample library opens, so you can try everything at once.
+2. Quit your game. Folio does not read a game that is running.
+3. Choose your game at the top right. If it is not there, [add it](#add-a-game).
+4. Choose a folder on the left, then a file.
+
+Folio needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), which Windows 11 already has.
+
+## Look around
+
+![The files of a folder with their thumbnails](docs/images/en/browse.webp)
+
+**Folders** shows the files as the game loads them. **Archives** shows what each archive holds, with the files that a patch
+has replaced. Choose **Close archives** there before you play.
+
+| File | What you see |
 | :--- | :--- |
-| Find a file anywhere | Type, or press **/**, then **Enter** to open the first |
-| Show only one kind of file | **Textures**, **Meshes** and the others above the list |
-| Go through a list | **↑** and **↓** beside an open file |
-| Go back and forward | **Alt+←** and **Alt+→** |
-| Find something in the open file | **Ctrl+F**, then **Enter** for the next match |
-| Leave the search or the file | **Escape** |
+| Texture | The picture, up to 4096 pixels wide, whole or one channel at a time |
+| Model | Its shape to turn, with its textures, plain, as a wireframe or by its normals |
+| Material | Its textures, colours, numbers and switches, and its parent |
+| Data table | Its rows, which you can filter |
+| Any other package | Its properties, which you can search, and the packages it uses |
+| Text or image | The whole file: text up to 32 MB, and pictures such as `.png` |
+| Any file | Its bytes |
+
+A name in gold opens the file it stands for.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/en/material.webp" alt="A material with its textures, colours and numbers"></td>
+    <td width="50%"><img src="docs/images/en/table.webp" alt="A data table whose rows link to textures"></td>
+  </tr>
+</table>
+
+| To do this | Use |
+| :--- | :--- |
+| Find a file anywhere | Type, then **Enter** opens the first match |
 | Search files, games and screens at once | **Ctrl+K** |
-| Turn a mesh, move it or go closer | Drag, **Shift** and drag, or scroll |
-| See another archive's version of a file | The archive's name after **Also in** |
-| Minimize, maximize or close the window | Move the pointer to the top edge |
+| Find something in the open file | **Ctrl+F** |
+| Open the next or the previous file | **↓** and **↑** |
+| Go back and forward | **Alt+←** and **Alt+→** |
+| Turn a model, move it or come closer | Drag, **Shift** and drag, or scroll |
+| Select several files | **Ctrl** or **Shift** and click, or **Ctrl+A** |
+| Leave a search, a selection or a file | **Escape** |
 
-## Set up a game
+## Extract files
 
-Until you have a game in your list, Folio looks for Wuthering Waves, Neverness to Everness and Silver Palace in the `Games`
-folder of each drive. For any other game, or one you install later, choose **Add game**:
+![The queue, with files and a folder waiting, and where to save them](docs/images/en/queue.webp)
 
-| Setting | What it is |
+1. Right-click a file, a folder or an archive. You can select several files first.
+2. Choose **Extract**, or **Add to queue** to collect more. The queue is the third button on the left edge.
+3. Choose where to save and the format, then choose **Extract**. You can go on browsing meanwhile.
+
+| Format | What you get |
 | :--- | :--- |
-| **Archive folders** | The folders that hold `.pak` or `.utoc` files, at any depth. A file in a later folder replaces the same file in an earlier one. For Wuthering Waves these are `Client\Content`, which holds its textures beside `Paks`, and `Client\Saved\Resources`, which holds its patches. |
-| **Engine preset** | `Unreal Engine · Default` for the stock engine, `UE 4.26 / 4.27 · 522` where packages do not state their version, or `Wuthering Waves · UE4`. |
-| **AES key file** | The keys of encrypted archives. See below. |
-| **Property mappings** | A `.usmap` of this version of the game. Unreal Engine 5 games mostly need one. |
-| **Game process** | The game's `.exe`. Folio reads nothing while it runs. |
+| **Ready to use** | Textures as `.png` or `.dds`, models as `.glb` with their bones and colour textures, and everything else as `.json` |
+| **Original files** | The game's own files, unchanged |
 
-A game that Folio finds is not always one it can read: a studio can change the engine's formats.
+Files keep the folders they have in the game, and replace files of the same name in the folder you chose. Sounds, animations
+and face shapes are not converted. If a file cannot be converted, you get its original, and Folio tells you why.
+
+## Add a game
+
+Folio finds Wuthering Waves, Neverness to Everness and Silver Palace by itself if they are in a `Games` folder at the top of
+a drive. For any other game, choose **Add game**:
+
+| Setting | What to enter |
+| :--- | :--- |
+| **Archive folders** | The folder with the game's `.pak` or `.utoc` files, often `Content\Paks`. Folders inside it are read too. |
+| **Engine preset** | Leave the first one unless your game is Wuthering Waves, or its packages do not open. |
+| **AES key file** | The game's keys, if its files are encrypted. |
+| **Property mappings** | A `.usmap` file for this version of the game. Most Unreal Engine 5 games need one. |
+| **Game process** | The name of the game's `.exe`, so that Folio can tell when it runs. |
+
+For Wuthering Waves add two folders, `Client\Content` and `Client\Saved\Resources`, in that order. The second holds the
+game's updates.
 
 ### Keys
 
-An archive that needs a key shows as **Locked**. Folio has no keys and downloads none. Choose a file of your own:
+Folio comes with no keys and downloads none. Give it a file of your own:
 
-- **`.json`**, as FModel's AES endpoints serve it, with a `mainKey`, `dynamicKeys` or both. For Wuthering Waves this is the
-  `keys.json` of [wuwa-keys](https://github.com/yarik0chka/wuwa-keys).
+- `.json`, in the form that FModel reads. For Wuthering Waves, `keys.json` from
+  [wuwa-keys](https://github.com/yarik0chka/wuwa-keys) fits.
+- `.txt` or `.keys`, with one key of 64 hexadecimal digits on each line.
 
-  ```json
-  { "mainKey": "0x…", "dynamicKeys": [{ "guid": "…", "key": "0x…" }] }
-  ```
+Folio remembers where the file is, never what is in it.
 
-- **`.txt`** or **`.keys`**, with one key of 64 hexadecimal digits on each line.
+## Something is not right
 
-Folio tries every key on every archive, so it does not read the GUIDs. When a game update adds locked archives, get a new
-file and open the game again. Folio stores where the file is, never what is in it.
-
-## What it shows
-
-| File | Views |
+| You see | What to do |
 | :--- | :--- |
-| Texture | The largest installed level of up to 4096 pixels, whole or by channel |
-| Skeletal or static mesh | The first installed level of detail: with its colour textures, in plain clay, as a wireframe or by its normals |
-| Material | Its textures as pictures, its colours, numbers and switches, and its parent |
-| Data table | Its rows as a grid that you can filter |
-| Any package | Its properties as a tree that you can search, and the packages it uses |
-| Text, such as `.json` and `.ini` | The whole file, up to 32 MB |
-| Image, such as `.png` | The picture |
-| Any file | All its bytes in hex, beside what of them is readable |
+| **Locked** beside an archive | It needs a key. After a game update, get a new key file and open the game again. |
+| Folio asks you to quit the game | It reads nothing while the game runs. If you have just quit, wait a moment. |
+| Models or properties do not open | Add the **Property mappings** for this version of the game, or try another **Engine preset**. |
+| A model has no installed geometry | The game has not downloaded this part yet. |
+| A model looks pale or plain | Folio shows a model's colour textures, not the effects that the game adds. |
+| The game is new or heavily changed | It may use formats of its own that Folio cannot read. [Tell us](https://github.com/tonewright/folio/issues/new/choose). |
 
-What a file refers to opens with a click. Packages of most Unreal Engine 5 games need their **Property mappings** for this.
+## Languages
 
-Folio draws a mesh with one colour texture for each material, not with the game's own shaders, so what a shader tints or
-mixes looks pale. It does not play sounds or animations, read a game's own databases, or save or change files.
+Folio speaks English, Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. Choose yours in **Settings**. No
+native speaker has checked the translations yet, so [corrections](CONTRIBUTING.md#translate) are welcome.
 
-![A data table, with links to its textures](docs/images/table.png)
+## Take part
 
-Folio speaks English, Chinese, Korean, Japanese, German, French, Spanish and Ukrainian. No native speaker has reviewed the
-translations yet, and corrections to [`src/locales`](src/locales) are welcome.
-
-## Build it
-
-[CONTRIBUTING](CONTRIBUTING.md) says how to build and test Folio, and [ARCHITECTURE](docs/ARCHITECTURE.md) how it is made.
+[CONTRIBUTING](CONTRIBUTING.md) says how to build and change Folio, [ARCHITECTURE](docs/ARCHITECTURE.md) how it is made, and
+the [CHANGELOG](CHANGELOG.md) what is new. Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
 
-Folio's own code is under the [MIT licence](LICENSE). A built `Folio.exe` also contains libraries under
-GPL-3.0-or-later, so whoever passes the program on does so under the GPL. [NOTICES](NOTICES.md) has the details.
+Folio's own code is under the [MIT licence](LICENSE). A built `Folio.exe` contains libraries under GPL-3.0-or-later, so
+passing it on follows the GPL. The [NOTICES](NOTICES.md) have the details.
 
-Unreal Engine is a trademark of Epic Games. Folio has no part in Epic Games or in any studio whose games it reads. Use it
-with files you have the right to open.
+Unreal Engine is a trademark of Epic Games. Folio has no part in Epic Games or in the studios whose games it reads. Use it
+only with files you have the right to open.

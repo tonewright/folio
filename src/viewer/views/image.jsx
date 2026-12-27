@@ -3,10 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { readImage } from "../../backend/backend";
-import { count, t } from "../../i18n";
+import { count } from "../../i18n";
 import { fileName } from "../../paths";
 import { Facts, Loaded } from "../loaded";
-import { Notice } from "../../parts/notice";
+import { Unavailable } from "../unavailable";
 import { SMALL } from "./picture";
 import "./stage.css";
 
@@ -20,7 +20,7 @@ function Image({ item, name }) {
     setFailed(false);
     return () => URL.revokeObjectURL(url);
   }, [item]);
-  if (failed) return <Notice title={t("Preview unavailable")} />;
+  if (failed) return <Unavailable />;
   return (
     <div className="stage" data-of="picture" data-small={(size && size[0] < SMALL) || undefined}>
       <Facts>{size?.map(count).join(" × ")}</Facts>
@@ -39,6 +39,6 @@ function Image({ item, name }) {
 /** A picture file, such as a PNG. */
 export const ImageView = ({ session, file }) => (
   <Loaded session={session} file={file} load={readImage}>
-    {(item) => <Image item={item} name={fileName(file.path)} />}
+    {(item, file) => <Image item={item} name={fileName(file.path)} />}
   </Loaded>
 );

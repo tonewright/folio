@@ -2,20 +2,8 @@
  * SPDX-License-Identifier: MIT */
 
 .palette {
-  position: fixed;
-  inset: 0;
   margin: clamp(46px, 10vh, 90px) auto auto;
-  padding: 0;
   width: min(600px, 90vw);
-  border: 1px solid var(--lm-line);
-  background: var(--folio-surface);
-  color: var(--lm-fg);
-  border-radius: 11px;
-  box-shadow: 0 40px 80px -30px var(--lm-shade-strong);
-  overflow: hidden;
-}
-.palette::backdrop {
-  background: rgba(0, 0, 0, 0.42);
 }
 .palette section {
   display: flex;
