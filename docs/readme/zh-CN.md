@@ -94,7 +94,7 @@ Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)
 
 ## 添加游戏
 
-如果《鸣潮》（Wuthering Waves）、Neverness to Everness 和 Silver Palace 位于某个磁盘根目录的 `Games` 文件夹中，Folio 会自动找到它们。对于其他游戏，请选择 **添加游戏**：
+Folio 会在 Steam、Epic Games 和库洛启动器所记录的位置，以及每个磁盘根目录的 `Games` 文件夹中，自动查找《鸣潮》（Wuthering Waves）、Neverness to Everness 和 Silver Palace。对于其他游戏，请选择 **添加游戏**：
 
 | 设置 | 填写内容 |
 | :--- | :--- |

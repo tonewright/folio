@@ -15,5 +15,7 @@ Not released yet.
 - Open a game's archives from every folder below the ones you choose.
 - See each archive's version of a file that a patch replaced.
 - Game profiles, with presets for stock Unreal Engine, Unreal Engine 4.26 and 4.27, and Wuthering Waves.
+- Wuthering Waves, Neverness to Everness and Silver Palace are looked for where Steam, Epic Games and Kuro's launcher say
+  they are, and in a `Games` folder.
 - AES keys from a `.json` file as FModel's AES endpoints serve it, or from a text file.
 - A generated sample library, and eight languages.

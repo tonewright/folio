@@ -97,8 +97,8 @@ pourquoi.
 
 ## Ajouter un jeu
 
-Folio trouve seul Wuthering Waves, Neverness to Everness et Silver Palace s’ils sont dans un dossier `Games` à la racine d’un
-disque. Pour tout autre jeu, choisissez **Ajouter un jeu** :
+Folio cherche Wuthering Waves, Neverness to Everness et Silver Palace là où Steam, Epic Games et le lanceur de Kuro disent
+qu’ils sont, et dans un dossier `Games` à la racine de chaque disque. Pour tout autre jeu, choisissez **Ajouter un jeu** :
 
 | Réglage | Ce qu’il faut indiquer |
 | :--- | :--- |
