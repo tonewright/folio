@@ -14,7 +14,7 @@ use crate::lock::lock;
 use crate::names::{is_package, stored};
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -87,7 +87,7 @@ impl<'a> Task<'a> {
 
     /// Whether `error` ends the whole extraction, as on a full disk every other file would fail too.
     fn ends(&self, error: &anyhow::Error) -> bool {
-        let kind = error.chain().find_map(|cause| cause.downcast_ref::<std::io::Error>()).map(std::io::Error::kind);
+        let kind = error.chain().find_map(|cause| cause.downcast_ref::<io::Error>()).map(io::Error::kind);
         if matches!(kind, Some(ErrorKind::StorageFull | ErrorKind::QuotaExceeded)) {
             self.job.fail(anyhow::anyhow!("The disk is full."));
         }
@@ -112,7 +112,7 @@ impl<'a> Task<'a> {
                     Some(file) => file,
                     none => none.insert(output::create(self.to, &path)?),
                 };
-                file.write(&hand.piece)?;
+                file.write_all(&hand.piece)?;
                 self.job.bytes.fetch_add(hand.piece.len() as u64, Relaxed);
             }
             file.map_or(Ok(()), Writing::finish)?;
@@ -126,7 +126,9 @@ impl<'a> Task<'a> {
             Kind::Texture => self.picture(self.game, path, self.options.textures),
             Kind::Mesh => {
                 let model = Model::read(&mut opened.load()?, true)?;
-                self.write(&self.named(path, "glb"), &glb::written(self, path, &model)?)
+                let glb = glb::made(self, path, &model)?;
+                let size = glb.size().context("This mesh is too large.")?;
+                self.create(&self.named(path, "glb"), size, |file| glb.write_to(file))
             }
             _ => self.write(&self.named(path, "json"), &json::written(&opened.load()?.package)?),
         }
@@ -160,10 +162,14 @@ impl<'a> Task<'a> {
     }
 
     fn write(&self, path: &str, bytes: &[u8]) -> Result<()> {
+        self.create(path, bytes.len(), |file| file.write_all(bytes))
+    }
+
+    fn create(&self, path: &str, size: usize, fill: impl FnOnce(&mut Writing) -> io::Result<()>) -> Result<()> {
         let mut file = output::create(self.to, path)?;
-        file.write(bytes)?;
+        fill(&mut file)?;
         file.finish()?;
-        self.job.bytes.fetch_add(bytes.len() as u64, Relaxed);
+        self.job.bytes.fetch_add(size as u64, Relaxed);
         Ok(())
     }
 

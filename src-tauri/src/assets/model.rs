@@ -89,7 +89,9 @@ fn influences(lod: &Lod, buffers: &Buffers) -> Vec<Vec<(u16, u16)>> {
     let mut held = vec![Vec::new(); buffers.vertex_count() as usize];
     for section in &lod.sections {
         let vertices = section.base_vertex..section.base_vertex.saturating_add(section.vertices);
-        for (vertex, held) in vertices.clone().zip(held.get_mut(vertices.start as usize..).unwrap_or_default()) {
+        let of = vertices.clone().zip(held.get_mut(vertices.start as usize..).unwrap_or_default());
+        // In a damaged file many sections can share a vertex.
+        for (vertex, held) in of.filter(|(_, held)| held.is_empty()) {
             held.extend(buffers.influences(section, vertex).map(|held| (held.bone, held.weight)));
             held.sort_by_key(|&(_, weight)| std::cmp::Reverse(weight));
         }

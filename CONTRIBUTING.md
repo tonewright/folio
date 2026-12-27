@@ -10,13 +10,14 @@ Read [how Folio is made](docs/ARCHITECTURE.md) and [the rules](CLAUDE.md) before
 
 You need Windows, the MSVC build tools, [Node](https://nodejs.org) 22.18 or later and [rustup](https://rustup.rs).
 
-Clone Folio and the five libraries it builds against into one folder:
+Clone Folio and the six libraries it builds against into one folder:
 
 ```powershell
 git clone https://github.com/tonewright/folio
 git clone https://github.com/tonewright/urtext
 git clone https://github.com/tonewright/tessitura
 git clone https://github.com/tonewright/prelude
+git clone https://github.com/tonewright/inlay
 git clone https://github.com/tonewright/scena
 git clone https://github.com/tonewright/lumen
 ```
@@ -28,6 +29,7 @@ If a newer library does not build, check out the revision Folio was last tested 
 | urtext | `2763fd2e4f948e14e16601da94d1212f2e1465cf` |
 | tessitura | `3428026448dc25b428b6372298495fd7cc5eccd9` |
 | prelude | `cd4310cdded3f3987c87954d2dfb6bdcd52b1f36` |
+| inlay | `05f46b83b795e43fb2304b04c23da5db86e9c835` |
 | scena | `a04a0df33998b050789b9e415cd2691b781c1574` |
 | lumen | `8e95186390afa27570e23a7152121dd02f307baf` |
 

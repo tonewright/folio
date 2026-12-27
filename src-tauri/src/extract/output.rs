@@ -5,7 +5,7 @@
 
 use anyhow::{ensure, Context, Result};
 use std::fs::{self, File};
-use std::io::{ErrorKind, Write};
+use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -38,10 +38,6 @@ pub fn create(folder: &Path, path: &str) -> Result<Writing> {
 }
 
 impl Writing {
-    pub fn write(&mut self, bytes: &[u8]) -> Result<()> {
-        self.file.as_mut().map_or(Ok(()), |file| file.write_all(bytes)).map_err(Into::into)
-    }
-
     pub fn finish(mut self) -> Result<()> {
         // Windows moves no file that is open.
         self.file = None;
@@ -49,6 +45,16 @@ impl Writing {
             fs::rename(&self.path, replaced).inspect_err(|_| _ = fs::remove_file(&self.path))?;
         }
         Ok(())
+    }
+}
+
+impl Write for Writing {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.file.as_mut().map_or(Ok(bytes.len()), |file| file.write(bytes))
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.as_mut().map_or(Ok(()), File::flush)
     }
 }
 
@@ -109,7 +115,7 @@ mod tests {
             ("third", false, vec!["second"]),
         ] {
             let mut file = create(&folder, "deep/file.txt").unwrap();
-            file.write(text.as_bytes()).unwrap();
+            file.write_all(text.as_bytes()).unwrap();
             if finished {
                 file.finish().unwrap();
             } else {

@@ -6,9 +6,11 @@
 use super::*;
 use crate::extract::{extract, measure, Format, Job, Options, Pick, Picture, Summary};
 use crate::library::Library;
+use inlay::Parsed;
 use serde_json::Value;
 use std::path::Path;
 use tessitura::{Dds, Header};
+use urtext_unreal_fixtures::{skeletal_mesh, FixtureLod, FixtureSection, CLASSES};
 
 const ORIGINAL: Options = Options { format: Format::Original, textures: Picture::Png };
 const PNG: Options = Options { format: Format::Ready, textures: Picture::Png };
@@ -111,17 +113,50 @@ fn packages_become_pictures_models_and_json_and_other_files_stay_as_they_are() {
     assert!(table[0]["rows"].as_object().is_some_and(|rows| !rows.is_empty()));
 
     let glb = read("Art/SM_Elixir.glb");
-    assert_eq!((&glb[..4], glb.len()), (&b"glTF"[..], u32::from_le_bytes(glb[8..12].try_into().unwrap()) as usize));
-    let length = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
-    let model: Value = serde_json::from_slice(&glb[20..20 + length]).unwrap();
+    let file = Parsed::validated(&glb).unwrap();
+    file.validate_references().unwrap();
+    let model = file.document();
     assert_eq!(model["materials"][0]["name"], "MI_JadeGlass");
     assert_eq!((model["images"][0]["uri"].as_str(), read("Art/T_Jade.png").is_empty()), (Some("T_Jade.png"), false));
-    for view in model["bufferViews"].as_array().unwrap() {
-        let end = view["byteOffset"].as_u64().unwrap() + view["byteLength"].as_u64().unwrap();
-        assert!(end <= model["buffers"][0]["byteLength"].as_u64().unwrap());
-    }
     // One ring of its rim is too sharp for smooth normals.
-    assert!(front(&model, &glb[28 + length..]) > 0.95, "the triangles face away from their normals");
+    assert!(front(&file) > 0.95, "the triangles face away from their normals");
+}
+
+/// Extracts a mesh of four vertices and three bones, after `change` has changed its bytes.
+fn extracted_body(test: &str, change: impl Fn(&mut Vec<u8>)) -> (Summary, PathBuf) {
+    let section = FixtureSection { slot: 0, first: 0, triangles: 2, base_vertex: 0, vertices: 4, bones: vec![2, 0] };
+    let mut data = skeletal_mesh(&[FixtureLod { sections: vec![section], inline: true }], false, 6, 4);
+    change(&mut data);
+    let (uasset, uexp) = package(&[Export { class: -3, outer: 0, name: CLASSES[2], flags: 0, data }], 1, 522, None);
+    let files = vec![("Game/Body.uasset", uasset), ("Game/Body.uexp", uexp)];
+    let to = folder(&format!("{test}-to"));
+    let made = run(&open_files(test, Engine::Kuro, files).library, &[below("", None)], &to, PNG);
+    (made, to.join("Game/Body.glb"))
+}
+
+#[test]
+fn a_mesh_with_bones_keeps_them_and_the_weights_of_its_vertices() {
+    let glb = fs::read(extracted_body("extract-bones", |_| {}).1).unwrap();
+    let file = Parsed::validated(&glb).unwrap();
+    file.validate_references().unwrap();
+    let nodes = &file.document()["nodes"];
+    assert_eq!([0, 1, 2, 3].map(|at| nodes[at]["name"].as_str().unwrap()), ["Root", "Head", "Tip", "Body"]);
+    assert_eq!((&nodes[1]["children"][0], &nodes[3]["skin"]), (&2.into(), &0.into()));
+    let set = file.influence_set(0, 0, 0, 3).unwrap();
+    assert_eq!(set.joints.iter().map(|joints| joints[0]).collect::<Vec<_>>(), [2, 0, 2, 0]);
+    assert!(set.weights.iter().all(|weights| *weights == [1., 0., 0., 0.]));
+}
+
+#[test]
+fn a_mesh_whose_bones_have_no_place_is_not_converted() {
+    // The first place of `Head`, 10 units from its parent.
+    let lost = |data: &mut Vec<u8>| {
+        let at = data.windows(4).position(|four| four == 10f32.to_le_bytes()).unwrap();
+        data[at..at + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+    };
+    let (made, glb) = extracted_body("extract-lost", lost);
+    assert!(made.listed[0].why.starts_with("Invalid skeleton"), "{}", made.listed[0].why);
+    assert!(!glb.exists());
 }
 
 #[test]
@@ -157,21 +192,11 @@ fn nothing_is_extracted_among_the_files_of_the_game() {
 }
 
 /// Returns the share of the triangles of a model that face where their normals point.
-fn front(model: &Value, bytes: &[u8]) -> f64 {
-    let place = |accessor: &Value| {
-        let accessor = &model["accessors"][accessor.as_u64().unwrap() as usize];
-        let view = &model["bufferViews"][accessor["bufferView"].as_u64().unwrap() as usize];
-        &bytes[view["byteOffset"].as_u64().unwrap() as usize..][..view["byteLength"].as_u64().unwrap() as usize]
-    };
-    let primitive = &model["meshes"][0]["primitives"][0];
-    let vectors = |name: &str| -> Vec<[f32; 3]> {
-        let numbers = |four: &[u8]| f32::from_le_bytes(four.try_into().unwrap());
-        let three = |twelve: &[u8]| std::array::from_fn(|at| numbers(&twelve[4 * at..4 * at + 4]));
-        place(&primitive["attributes"][name]).chunks_exact(12).map(three).collect()
-    };
-    let (positions, normals) = (vectors("POSITION"), vectors("NORMAL"));
-    let index = |four: &[u8]| u32::from_le_bytes(four.try_into().unwrap()) as usize;
-    let indices: Vec<usize> = place(&primitive["indices"]).chunks_exact(4).map(index).collect();
+fn front(file: &Parsed) -> f64 {
+    let (positions, indices) = (file.positions(0).unwrap(), file.triangle_indices(0, 0).unwrap());
+    let mut normals = vec![[0.; 3]; positions.len()];
+    file.attribute(0, 0, "NORMAL").unwrap().floats(0..positions.len(), &mut normals).unwrap();
+    let indices: Vec<_> = indices.iter().map(|&index| index as usize).collect();
     let (mut whole, mut facing) = (0, 0);
     for corners in indices.chunks_exact(3) {
         let [a, b, c] = [positions[corners[0]], positions[corners[1]], positions[corners[2]]];
