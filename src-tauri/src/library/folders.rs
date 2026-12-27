@@ -7,7 +7,7 @@ use crate::engine::Engine;
 use anyhow::{Context, Result};
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
-use urtext_unreal::{archives, Archive, OnDisk, Refused};
+use urtext_unreal::{archives, is_archive, Archive, OnDisk, Refused};
 
 /// What a folder and those below it hold.
 #[derive(Default)]
@@ -30,10 +30,10 @@ pub fn archives_in(folder: &str, engine: Engine) -> Result<Found> {
         for entry in list(&folder).context("Cannot open folder")? {
             let entry = entry?;
             let (path, kind) = (entry.path(), entry.file_type()?);
+            let name = entry.file_name().to_string_lossy().into_owned();
             if kind.is_dir() && !engine.passes_over(&path) {
                 below.push(path);
-            } else if kind.is_file() && is_archive(&path) {
-                let name = entry.file_name().to_string_lossy().into_owned();
+            } else if kind.is_file() && is_archive(&name) {
                 match OnDisk::open(&path) {
                     Ok(file) => files.push((name, file)),
                     Err(error) => found.failed.push((place.clone(), name, error.into())),
@@ -44,20 +44,8 @@ pub fn archives_in(folder: &str, engine: Engine) -> Result<Found> {
         waiting.extend(below);
         found.archives.extend(archives(files).into_iter().map(|archive| (place.clone(), archive)));
     }
-    found.archives.sort_by_key(|(_, archive)| patch(archive.name()));
+    found.archives.sort_by_key(|(_, archive)| archive.patch());
     Ok(found)
-}
-
-fn is_archive(path: &Path) -> bool {
-    let ext = path.extension().unwrap_or_default();
-    ["pak", "utoc", "ucas"].iter().any(|archive| ext.eq_ignore_ascii_case(archive))
-}
-
-/// The number of a patch (`…_2_P.pak`), 0 if it states none, or `None` for an archive that is no patch.
-fn patch(name: &str) -> Option<u32> {
-    let name = name.to_ascii_lowercase();
-    let rest = name.rsplit_once('.')?.0.strip_suffix("_p")?;
-    Some(rest.rsplit_once('_').and_then(|(_, number)| number.parse().ok()).unwrap_or(0))
 }
 
 /// Sorts text with its numbers by their value, so that version 4.0.10 comes after 4.0.9.
