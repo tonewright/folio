@@ -5,12 +5,7 @@
 
 use super::material;
 use crate::library::{File, Library};
-use anyhow::Result;
 use serde::Serialize;
-use urtext_unreal::{find_value, Material, Object, Value};
-
-/// The most materials that are followed from an instance to its parents.
-const PARENTS: usize = 16;
 
 /// The names that materials have for their colour texture, in lower case without spaces and marks, best first.
 const COLOUR: [&str; 15] = [
@@ -50,40 +45,26 @@ pub struct Look {
     pub coverage: Coverage,
 }
 
-/// A texture that a material or one of its parents binds.
-struct Held {
-    name: String,
-    path: Option<String>,
-    master: bool,
-}
-
 /// Returns the look of the material that the engine calls `name`. What an instance leaves out is its parent's.
 pub fn look(library: &Library, name: &str) -> Look {
-    let (mut textures, mut coverage) = (Vec::<Held>::new(), None);
-    let mut next = library.link(name).path;
-    for _ in 0..PARENTS {
-        let Some((material, stated)) = next.and_then(|path| stated(library, &path).ok()) else { break };
-        coverage = coverage.or(stated);
-        for held in material.textures {
-            if !textures.iter().any(|other| other.name == held.name) {
-                let path = held.texture.and_then(|texture| library.linked(&texture)?.path);
-                textures.push(Held { name: held.name, path, master: material.master });
-            }
-        }
-        next = material.parent.and_then(|parent| library.linked(&parent)?.path);
-    }
-    // A master material binds stand-ins to every parameter, so what an instance binds goes before them.
-    let known = textures.into_iter().filter_map(|held| Some(((held.master, rank(&held.name)?), held.path?)));
+    let read = |path: Option<String>| {
+        let material = library.package(&File::seen(&path?), |loaded| Ok(material::read(&loaded.package)?.1));
+        material.ok()
+    };
+    let Some(mut material) = read(library.link(name).path) else { return Look::default() };
+    material.inherit(|parent| read(library.linked(parent)?.path));
+    let coverage = match material.blend.as_deref() {
+        None | Some("BLEND_Opaque") => Coverage::Solid,
+        Some("BLEND_Masked") => Coverage::Cutout,
+        Some(_) => Coverage::Blend,
+    };
+    // A material binds stand-ins to every parameter, so what an instance sets goes before them.
+    let known = material.textures.iter().filter_map(|held| {
+        let path = library.linked(held.texture.as_ref()?)?.path?;
+        Some(((held.default, rank(&held.name)?), path))
+    });
     let texture = known.min_by_key(|(order, _)| *order).map(|(_, path)| path);
-    Look { texture, coverage: coverage.unwrap_or_default() }
-}
-
-/// Reads a material, and how it covers if it states that itself.
-fn stated(library: &Library, path: &str) -> Result<(Material, Option<Coverage>)> {
-    library.package(&File::seen(path), |loaded| {
-        let (object, material) = material::read(&loaded.package)?;
-        Ok((material, coverage(object)))
-    })
+    Look { texture, coverage }
 }
 
 /// How likely a parameter of this name is the colour texture, 0 being best, or `None` if it is another texture.
@@ -93,20 +74,6 @@ fn rank(name: &str) -> Option<usize> {
         .iter()
         .position(|known| *known == name)
         .or_else(|| COLOURED.iter().position(|part| name.contains(part)).map(|at| COLOUR.len() + at))
-}
-
-fn coverage(object: Object) -> Option<Coverage> {
-    let held = object.properties().ok()?;
-    let mode = match find_value(&held, &["BasePropertyOverrides", "bOverride_BlendMode"]) {
-        Some(Value::Bool(true)) => find_value(&held, &["BasePropertyOverrides", "BlendMode"]),
-        _ => find_value(&held, &["BlendMode"]),
-    };
-    let Value::Name(mode) = mode? else { return None };
-    Some(match mode.rsplit("::").next().unwrap_or_default() {
-        "BLEND_Opaque" => Coverage::Solid,
-        "BLEND_Masked" => Coverage::Cutout,
-        _ => Coverage::Blend,
-    })
 }
 
 #[cfg(test)]

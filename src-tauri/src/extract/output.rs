@@ -9,6 +9,7 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use urtext_unreal::files::safe_path;
 
 /// A file that is written. It is removed unless [`Writing::finish`] is called, so a file is there whole or not at all.
 pub struct Writing {
@@ -22,7 +23,7 @@ pub struct Writing {
 /// Creates the file at `path` below `folder`. One that is there already stays until the new one is finished.
 pub fn create(folder: &Path, path: &str) -> Result<Writing> {
     static BESIDE: AtomicUsize = AtomicUsize::new(0);
-    let path = folder.join(safe(path).context("Windows cannot store a file of this name.")?);
+    let path = folder.join(safe_path(path).context("Windows cannot store a file of this name.")?);
     let mut made = File::create_new(&path);
     if made.as_ref().is_err_and(|error| error.kind() == ErrorKind::NotFound) {
         fs::create_dir_all(path.parent().unwrap_or(folder))?;
@@ -59,24 +60,6 @@ impl Drop for Writing {
     }
 }
 
-/// Returns a path of an archive as one below a folder. An archive states its paths itself, so this is `None` for one that
-/// would leave the folder, or that Windows reads as a device or under another name.
-fn safe(path: &str) -> Option<PathBuf> {
-    const DEVICES: [&str; 6] = ["con", "prn", "aux", "nul", "conin$", "conout$"];
-    let device = |part: &str| {
-        let name = part.split('.').next().unwrap_or(part).trim_end().to_lowercase();
-        let port = name.strip_prefix("com").or_else(|| name.strip_prefix("lpt"));
-        let numbered =
-            port.is_some_and(|n| n.chars().count() == 1 && n.contains(|n: char| "0123456789¹²³".contains(n)));
-        DEVICES.contains(&&*name) || numbered
-    };
-    let plain = |part: &str| {
-        let strange = |c: char| c < ' ' || "\\:*?\"<>|".contains(c);
-        !part.is_empty() && !part.ends_with(['.', ' ']) && !part.contains(strange) && !device(part)
-    };
-    path.split('/').all(plain).then(|| path.split('/').collect())
-}
-
 /// Returns the free bytes of the disk that holds `folder`, or `None` if it does not say.
 #[cfg(windows)]
 pub fn free(folder: &Path) -> Option<u64> {
@@ -109,35 +92,6 @@ pub fn show(folder: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_path_stays_below_the_folder_it_is_written_in() {
-        assert_eq!(safe("Game/Content/a.uasset"), Some(["Game", "Content", "a.uasset"].iter().collect()));
-        for path in ["Game/.a", "com/console", "a/null.b", "a/com10"] {
-            assert!(safe(path).is_some(), "{path}");
-        }
-        for path in [
-            "../a",
-            "Game/../../a",
-            "/etc/a",
-            "C:/a",
-            "Game/a:b",
-            "Game\\..\\a",
-            "Game//a",
-            "./a",
-            "",
-            "a/NUL",
-            "aux/a",
-            "a/Com1.uasset",
-            "a/con .txt",
-            "a/b.",
-            "a/b ",
-            "a/b\n",
-            "a/b?",
-        ] {
-            assert_eq!(safe(path), None, "{path}");
-        }
-    }
 
     #[test]
     fn a_file_replaces_another_once_it_is_whole_and_otherwise_leaves_nothing() {

@@ -18,11 +18,12 @@ pub use properties::{Columns, Nodes, Rows};
 use crate::kept::Kept;
 use crate::kind::Kind;
 use crate::library::{opened, File, Library, Link, Source};
-use crate::names::{extension, is_package, package_stem, stored};
+use crate::names::{extension, is_package, stored};
 use anyhow::Result;
 use document::Document;
 use serde::Serialize;
 use urtext_unreal::files::{Ranges, Reader};
+use urtext_unreal::names::package_stem;
 use urtext_unreal::{Export, Game, OnDisk, Reference, Worker};
 
 /// A way to look at a file. The interface has a tab for each, in `src/viewer/views.js`.

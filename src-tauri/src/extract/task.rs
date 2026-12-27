@@ -11,7 +11,7 @@ use crate::assets::model::Model;
 use crate::kind::Kind;
 use crate::library::{opened, Library, NOT_MOUNTED};
 use crate::lock::lock;
-use crate::names::{is_package, package_stem, stored};
+use crate::names::{is_package, stored};
 use anyhow::{bail, Context, Result};
 use std::collections::HashMap;
 use std::io::ErrorKind;
@@ -19,6 +19,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 use urtext_unreal::files::{Ranges, Reader};
+use urtext_unreal::names::package_stem;
 use urtext_unreal::{Game, OnDisk, Worker};
 
 /// How much of a file is held at a time.

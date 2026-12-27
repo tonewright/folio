@@ -24,7 +24,7 @@ If a newer library does not build, check out the revision Folio was last tested 
 
 | Library | Revision |
 | :--- | :--- |
-| urtext | `bc6e0009151b054af97d4a4f11109cad83d3cba3` |
+| urtext | `2763fd2e4f948e14e16601da94d1212f2e1465cf` |
 | tessitura | `3428026448dc25b428b6372298495fd7cc5eccd9` |
 | scena | `a04a0df33998b050789b9e415cd2691b781c1574` |
 | lumen | `8e95186390afa27570e23a7152121dd02f307baf` |

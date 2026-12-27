@@ -4,10 +4,10 @@
 //! Notes the paths of an archive while its index is read.
 
 use crate::lock::lock;
-use crate::names;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use urtext_unreal::files::{Keep, KeptNames};
+use urtext_unreal::names::{package_stem, part_stem};
 
 /// The files of one archive, by folder. It keeps every file, so opening an archive with it fills it.
 #[derive(Default)]
@@ -30,10 +30,8 @@ impl Listing {
         let folders = self.0.into_inner().unwrap_or_else(PoisonError::into_inner);
         folders.held.into_iter().map(|(folder, mut names)| {
             let packages: HashSet<_> =
-                names.iter().filter_map(|name| names::package_stem(name)).map(str::to_ascii_lowercase).collect();
-            names.retain(|name| {
-                names::part_stem(name).is_none_or(|stem| !packages.contains(&stem.to_ascii_lowercase()))
-            });
+                names.iter().filter_map(|name| package_stem(name)).map(str::to_ascii_lowercase).collect();
+            names.retain(|name| part_stem(name).is_none_or(|stem| !packages.contains(&stem.to_ascii_lowercase())));
             (folder, names)
         })
     }

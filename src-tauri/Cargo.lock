@@ -1833,6 +1833,12 @@ name = "lz4-block"
 version = "0.1.0"
 
 [[package]]
+name = "lzma-rust2"
+version = "0.25.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef1d73c59a56771343712b22ea5615092c612c16ba291c0979e3105dfeec4890"
+
+[[package]]
 name = "markup5ever"
 version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3761,11 +3767,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "urtext-block-fixtures"
+version = "0.1.0"
+dependencies = [
+ "lzma-rust2",
+ "zlib-rs",
+ "zstd-safe",
+]
+
+[[package]]
 name = "urtext-blocks"
 version = "0.1.0"
 dependencies = [
  "kraken",
  "lz4-block",
+ "lzma-rust2",
  "urtext-cursor",
  "zlib-rs",
  "zstd-safe",
@@ -3774,6 +3790,16 @@ dependencies = [
 [[package]]
 name = "urtext-cursor"
 version = "0.1.0"
+dependencies = [
+ "read-at",
+]
+
+[[package]]
+name = "urtext-fields"
+version = "0.1.0"
+dependencies = [
+ "urtext-cursor",
+]
 
 [[package]]
 name = "urtext-ids"
@@ -3788,7 +3814,9 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "read-at",
+ "urtext-blocks",
  "urtext-cursor",
+ "urtext-fields",
 ]
 
 [[package]]
@@ -3798,6 +3826,7 @@ dependencies = [
  "read-at",
  "urtext-blocks",
  "urtext-cursor",
+ "urtext-fields",
  "urtext-ids",
  "urtext-index",
 ]
@@ -3808,6 +3837,7 @@ version = "0.1.0"
 dependencies = [
  "urtext-blocks",
  "urtext-cursor",
+ "urtext-fields",
  "urtext-names",
 ]
 
@@ -3833,6 +3863,7 @@ version = "0.1.0"
 dependencies = [
  "bc7prep",
  "urtext-cursor",
+ "urtext-fields",
  "urtext-ids",
  "urtext-mappings",
  "urtext-names",
@@ -3845,6 +3876,7 @@ dependencies = [
  "read-at",
  "urtext-blocks",
  "urtext-cursor",
+ "urtext-fields",
  "urtext-index",
 ]
 
@@ -3854,6 +3886,7 @@ version = "0.1.0"
 dependencies = [
  "urtext-blocks",
  "urtext-cursor",
+ "urtext-fields",
  "urtext-ids",
 ]
 
@@ -3873,9 +3906,8 @@ name = "urtext-unreal-fixtures"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "urtext-block-fixtures",
  "urtext-ids",
- "zlib-rs",
- "zstd-safe",
 ]
 
 [[package]]

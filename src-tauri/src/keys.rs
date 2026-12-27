@@ -5,7 +5,6 @@
 
 use crate::input;
 use anyhow::{anyhow, ensure, Context, Result};
-use serde::Deserialize;
 use urtext_unreal::{Key, Keys};
 
 /// The largest key file Folio reads.
@@ -14,21 +13,7 @@ const BYTES: u64 = 1024 * 1024;
 const LINES: &str = "Invalid key file. Use one 64-digit hexadecimal key per line.";
 const JSON: &str = "Invalid key file. The .json needs 64-digit hexadecimal keys in mainKey or dynamicKeys.";
 
-/// The JSON that FModel's AES endpoints serve. An archive tries every key in turn, so the GUIDs beside them are not read.
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct Endpoint {
-    main_key: Option<String>,
-    dynamic_keys: Option<Vec<Dynamic>>,
-}
-
-#[derive(Deserialize)]
-struct Dynamic {
-    key: String,
-}
-
-/// Reads the key file at `path`: JSON as [`Endpoint`] describes, or keys separated by whitespace. An empty path gives no
-/// keys.
+/// Reads the key file at `path`: keys separated by whitespace, or the JSON that FModel reads. An empty path gives no keys.
 pub fn read(path: &str) -> Result<Keys> {
     if path.is_empty() {
         return Ok(Keys::default());
@@ -41,19 +26,13 @@ pub fn read(path: &str) -> Result<Keys> {
 fn parse(text: &str) -> Result<Keys> {
     let text = text.trim_start_matches('\u{feff}').trim();
     ensure!(!text.is_empty(), "The key file is empty.");
-    if !text.starts_with(['{', '[']) {
-        return collect(text.split_whitespace(), LINES);
-    }
-    // serde_json's own error can quote the file, so it is dropped.
-    let file: Endpoint = serde_json::from_str(text).map_err(|_| anyhow!(JSON))?;
-    let dynamic = file.dynamic_keys.iter().flatten().map(|dynamic| dynamic.key.as_str());
-    let all = file.main_key.as_deref().into_iter().chain(dynamic);
-    collect(all.filter(|key| !key.is_empty()), JSON)
-}
-
-fn collect<'a>(spelled: impl Iterator<Item = &'a str>, invalid: &'static str) -> Result<Keys> {
-    let keys: Keys = spelled.map(|key| key.parse::<Key>().map_err(|_| anyhow!(invalid))).collect::<Result<_>>()?;
-    ensure!(!keys.is_empty(), invalid);
+    let keys = if text.starts_with(['{', '[']) {
+        Keys::in_text(text).map_err(|_| anyhow!(JSON))?
+    } else {
+        // Every word has to be a key, so that a mistyped one is noticed.
+        text.split_whitespace().map(str::parse::<Key>).collect::<Result<_, _>>().map_err(|_| anyhow!(LINES))?
+    };
+    ensure!(!keys.is_empty(), JSON);
     Ok(keys)
 }
 
@@ -96,6 +75,7 @@ mod tests {
             (r#"{"mainKey":"secret"}"#, JSON),
             (r#"{"dynamicKeys":"secret"}"#, JSON),
             (r#"{"mainKey":"secret"#, JSON),
+            (&format!(r#"{{"mainKey":"{}","dynamicKeys":[{{"key":"{}"}}]}}"#, hex('a'), &hex('b')[..65]), JSON),
         ] {
             assert_eq!(format!("{:#}", parse(text).unwrap_err()), message, "{text}");
         }

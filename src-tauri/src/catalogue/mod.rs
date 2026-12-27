@@ -9,11 +9,12 @@ mod query;
 pub use listing::Listing;
 pub use query::{Page, Query};
 
-use crate::names::{self, is_package};
+use crate::names::{is_package, stored};
 use query::Recent;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::ops::Range;
+use urtext_unreal::names::{part_stem, PACKAGES};
 
 /// A file's number in the [`Catalogue`].
 pub type Row = u32;
@@ -122,9 +123,8 @@ impl Catalogue {
         let mut catalogue = Self { folders, files, game: Vec::new(), archives, recent: Recent::default() };
         // A patch can hold a part of a package alone. In the game it belongs to the package, which another archive holds.
         let part = |path: &str| {
-            names::part_stem(path).is_some_and(|stem| {
-                names::PACKAGES.iter().any(|package| catalogue.row(&format!("{stem}{package}")).is_some())
-            })
+            part_stem(path)
+                .is_some_and(|stem| PACKAGES.iter().any(|package| catalogue.row(&format!("{stem}{package}")).is_some()))
         };
         let seen = |&row: &Row| Some(catalogue.path(row)).is_some_and(|path| !part(&path) && sees(&path));
         catalogue.game = (0..catalogue.files.len() as Row).filter(seen).collect();
@@ -182,7 +182,7 @@ impl Catalogue {
     pub fn replaced(&self, archive: usize, row: Row) -> bool {
         let path = self.path(row);
         let later = self.archives.get(archive + 1..).unwrap_or_default();
-        let mut rows = names::stored(&path).filter_map(|(_, path)| self.row(&path));
+        let mut rows = stored(&path).filter_map(|(_, path)| self.row(&path));
         rows.any(|row| later.iter().any(|held| held.binary_search(&row).is_ok()))
     }
 
