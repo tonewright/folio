@@ -312,6 +312,5 @@
   "Texture bytes": "テクスチャのバイト列",
   "This texture has no such level.": "このテクスチャにそのレベルはありません。",
   "Model buffers": "モデルのバッファー",
-  "More folders": "ほかのフォルダー",
-  "This model has damaged vertices.": "このモデルの頂点は破損しています。"
+  "More folders": "ほかのフォルダー"
 }

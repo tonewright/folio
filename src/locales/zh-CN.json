@@ -312,6 +312,5 @@
   "Texture bytes": "纹理字节",
   "This texture has no such level.": "此纹理没有这个级别。",
   "Model buffers": "模型缓冲区",
-  "More folders": "更多文件夹",
-  "This model has damaged vertices.": "此模型的顶点已损坏。"
+  "More folders": "更多文件夹"
 }

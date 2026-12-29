@@ -26,7 +26,7 @@ If a newer library does not build, check out the revision Folio was last tested 
 
 | Library | Revision |
 | :--- | :--- |
-| urtext | `9169aed16718105cc2512a48d0644d00661d13f9` |
+| urtext | `38547908dab00cb450b398afb96bac4fa112d535` |
 | tessitura | `0a3ebd69ad1c45bb28d5ada631771663ce592373` |
 | prelude | `418ceeac7d545e23ff9c85df0093d6e5827342af` |
 | inlay | `18ebf9b81237df3d9b956f06615363d3c4f0f4fb` |

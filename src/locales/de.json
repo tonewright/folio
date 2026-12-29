@@ -312,6 +312,5 @@
   "Texture bytes": "Bytes von Texturen",
   "This texture has no such level.": "Diese Textur hat keine solche Stufe.",
   "Model buffers": "Puffer von Modellen",
-  "More folders": "Weitere Ordner",
-  "This model has damaged vertices.": "Dieses Modell hat beschädigte Eckpunkte."
+  "More folders": "Weitere Ordner"
 }

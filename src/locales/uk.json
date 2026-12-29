@@ -312,6 +312,5 @@
   "Texture bytes": "Байти текстур",
   "This texture has no such level.": "У цієї текстури немає такого рівня.",
   "Model buffers": "Буфери моделей",
-  "More folders": "Інші папки",
-  "This model has damaged vertices.": "У цієї моделі пошкоджені вершини."
+  "More folders": "Інші папки"
 }

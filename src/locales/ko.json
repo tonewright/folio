@@ -312,6 +312,5 @@
   "Texture bytes": "텍스처 바이트",
   "This texture has no such level.": "이 텍스처에는 그런 레벨이 없습니다.",
   "Model buffers": "모델 버퍼",
-  "More folders": "다른 폴더",
-  "This model has damaged vertices.": "이 모델의 정점이 손상되었습니다."
+  "More folders": "다른 폴더"
 }
