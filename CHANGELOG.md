@@ -4,7 +4,7 @@ What a user of Folio notices in each version, newest first.
 
 ## 0.1.0
 
-Not released yet.
+2026-12-29
 
 - Open Unity games as well as those of Unreal Engine: asset bundles and serialized files, scrambled ones with the game's
   tables.

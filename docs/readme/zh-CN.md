@@ -32,12 +32,13 @@ Folio 只读取文件。它从不修改游戏，也从不使用网络。
 
 ## 开始使用
 
-> [!NOTE]
-> Folio 还没有可供下载的版本。在此之前，请[自行构建](../../CONTRIBUTING.md#set-up)（英文）。
+1. 从[最新版本](https://github.com/tonewright/folio/releases/latest)下载 `Folio-*-windows.zip` 并解压。
+2. 退出游戏。Folio 不会读取正在运行的游戏。
+3. 启动 `Folio.exe` 并选择你的游戏。如果没有列出，请[添加它](#添加游戏)。
+4. 在左侧选择文件夹，然后选择文件。
 
-1. 退出游戏。Folio 不会读取正在运行的游戏。
-2. 启动 Folio 并选择你的游戏。如果没有列出，请[添加它](#添加游戏)。
-3. 在左侧选择文件夹，然后选择文件。
+> [!NOTE]
+> Folio 没有签名，因此首次启动前 Windows 可能会发出警告。发布页面说明了该怎么做（英文）。
 
 Folio 启动时会打开上次的游戏。在右上角可以选择其他游戏。
 
@@ -100,7 +101,7 @@ Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)
 
 ![纹理旁边的插件面板，显示其哈希值](../images/zh-CN/plugin.webp)
 
-插件会在已打开的文件旁边添加一个面板。第一个插件 [哈希值](../../plugins/hashes) 显示模组用来识别纹理或模型的哈希值。
+插件会在已打开的文件旁边添加一个面板。第一个插件 [哈希值](../../plugins/hashes) 显示模组用来识别纹理或模型的哈希值。可以从[最新版本](https://github.com/tonewright/folio/releases/latest)下载。
 
 1. 将 `.folioplugin` 文件拖放到 Folio 窗口，或在**设置**中选择**添加插件**。
 2. 查看插件可以读取什么，然后选择**添加插件**。

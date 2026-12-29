@@ -32,12 +32,13 @@ Folio ne fait que lire. Il ne modifie jamais un jeu et n’utilise jamais le ré
 
 ## Premiers pas
 
-> [!NOTE]
-> Folio n’est pas encore disponible au téléchargement. En attendant, [compilez-le](../../CONTRIBUTING.md#set-up) (en anglais).
+1. Téléchargez `Folio-*-windows.zip` depuis la [dernière version](https://github.com/tonewright/folio/releases/latest) et décompressez-le.
+2. Quittez votre jeu. Folio ne lit pas un jeu en cours d’exécution.
+3. Lancez `Folio.exe` et choisissez votre jeu. S’il n’y est pas, [ajoutez-le](#ajouter-un-jeu).
+4. Choisissez un dossier à gauche, puis un fichier.
 
-1. Quittez votre jeu. Folio ne lit pas un jeu en cours d’exécution.
-2. Lancez Folio et choisissez votre jeu. S’il n’y est pas, [ajoutez-le](#ajouter-un-jeu).
-3. Choisissez un dossier à gauche, puis un fichier.
+> [!NOTE]
+> Windows peut vous avertir avant le premier lancement, car Folio n’est pas signé. La page de la version explique quoi faire (en anglais).
 
 Au démarrage, Folio ouvre votre dernier jeu. Choisissez-en un autre en haut à droite.
 
@@ -104,7 +105,7 @@ pourquoi.
 ![Le panneau d’un plugin à côté d’une texture, avec ses hachages](../images/fr/plugin.webp)
 
 Un plugin ajoute un panneau à côté du fichier ouvert. [Hachages](../../plugins/hashes), le premier, montre les
-hachages par lesquels les mods désignent une texture ou un modèle.
+hachages par lesquels les mods désignent une texture ou un modèle. Vous pouvez le télécharger avec la [dernière version](https://github.com/tonewright/folio/releases/latest).
 
 1. Déposez un fichier `.folioplugin` sur la fenêtre de Folio, ou choisissez **Ajouter un plugin** dans **Paramètres**.
 2. Regardez ce que le plugin peut lire, puis choisissez **Ajouter un plugin**.

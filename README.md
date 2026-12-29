@@ -32,12 +32,13 @@ Folio only reads. It never changes a game, and it never uses the network.
 
 ## Get started
 
-> [!NOTE]
-> Folio has no release to download yet. Until it does, [build it](CONTRIBUTING.md#set-up).
+1. Download `Folio-*-windows.zip` from the [latest release](https://github.com/tonewright/folio/releases/latest) and unpack it.
+2. Quit your game. Folio does not read a game that is running.
+3. Start `Folio.exe` and choose your game. If it is not there, [add it](#add-a-game).
+4. Choose a folder on the left, then a file.
 
-1. Quit your game. Folio does not read a game that is running.
-2. Start Folio and choose your game. If it is not there, [add it](#add-a-game).
-3. Choose a folder on the left, then a file.
+> [!NOTE]
+> Windows can warn you before the first start, as Folio is not signed. The page of the release says what to do then.
 
 Folio opens your last game when it starts. Choose another at the top right.
 
@@ -103,7 +104,7 @@ and face shapes are not converted. If a file cannot be converted, you get its or
 ![The panel of a plugin beside a texture, with its hashes](docs/images/en/plugin.webp)
 
 A plugin adds a panel beside the open file. [Hashes](plugins/hashes), the first one, shows the hashes by which
-mods name a texture or a model.
+mods name a texture or a model. You can download it with the [latest release](https://github.com/tonewright/folio/releases/latest).
 
 1. Drop a `.folioplugin` file on Folio's window, or choose **Add plugin** in **Settings**.
 2. See what the plugin can read, then choose **Add plugin**.

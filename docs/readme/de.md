@@ -32,12 +32,13 @@ Folio liest nur. Es verändert nie ein Spiel und nutzt nie das Netzwerk.
 
 ## Erste Schritte
 
-> [!NOTE]
-> Folio gibt es noch nicht zum Herunterladen. Bis dahin kannst du es [selbst bauen](../../CONTRIBUTING.md#set-up) (Englisch).
+1. Lade `Folio-*-windows.zip` von der [neuesten Version](https://github.com/tonewright/folio/releases/latest) herunter und entpacke es.
+2. Beende dein Spiel. Folio liest kein Spiel, das gerade läuft.
+3. Starte `Folio.exe` und wähle dein Spiel. Fehlt es, [füge es hinzu](#ein-spiel-hinzufügen).
+4. Wähle links einen Ordner, dann eine Datei.
 
-1. Beende dein Spiel. Folio liest kein Spiel, das gerade läuft.
-2. Starte Folio und wähle dein Spiel. Fehlt es, [füge es hinzu](#ein-spiel-hinzufügen).
-3. Wähle links einen Ordner, dann eine Datei.
+> [!NOTE]
+> Vor dem ersten Start kann Windows dich warnen, da Folio nicht signiert ist. Was dann zu tun ist, steht auf der Seite der Version (Englisch).
 
 Folio öffnet beim Start dein letztes Spiel. Ein anderes wählst du oben rechts.
 
@@ -104,7 +105,7 @@ Grund.
 ![Der Bereich eines Plugins neben einer Textur, mit ihren Hashes](../images/de/plugin.webp)
 
 Ein Plugin fügt neben der geöffneten Datei einen Bereich hinzu. [Hashes](../../plugins/hashes), das erste, zeigt die Hashes,
-mit denen Mods eine Textur oder ein Modell benennen.
+mit denen Mods eine Textur oder ein Modell benennen. Du kannst es bei der [neuesten Version](https://github.com/tonewright/folio/releases/latest) herunterladen.
 
 1. Zieh eine `.folioplugin`-Datei auf das Fenster von Folio, oder wähle **Plugin hinzufügen** in **Einstellungen**.
 2. Sieh nach, was das Plugin lesen kann, und wähle dann **Plugin hinzufügen**.
