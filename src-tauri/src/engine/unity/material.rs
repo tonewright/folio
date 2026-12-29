@@ -9,7 +9,7 @@ use crate::assets::look::{rank, Coverage, Look};
 use crate::assets::material::{Amount, Bound, Choice, Parameters, Tint};
 use crate::fault::Fault;
 use anyhow::{Context, Result};
-use urtext_unity::Material;
+use urtext_unity::{Material, Opened, Reference};
 
 /// The first place in the queue of materials that cover what is behind them only where their texture does.
 const CUT: u32 = 2450;
@@ -40,6 +40,19 @@ impl Hand<'_> {
             numbers: numbers.map(|(name, value)| Amount { name: name.into(), value }).collect(),
             switches: material.keywords.iter().map(|&name| Choice { name: name.into(), on: true }).collect(),
         })
+    }
+
+    /// Whether the material that a reference in `from` leads to is there for a shadow alone: its name says so, and it has no
+    /// texture at all. Shapes with one lie on what throws the shadow.
+    pub fn is_shadow(&mut self, from: &Opened, to: Reference) -> bool {
+        let Some(at) = self.leads(from, to) else { return false };
+        let named = self.game.held.asset(at).is_some_and(|asset| asset.name.to_ascii_lowercase().contains("shadow"));
+        let Some(object) = named.then(|| self.at(at).ok()).flatten() else { return false };
+        let bare = object.loaded.fields().ok().and_then(|fields| {
+            let material = Material::read(&fields).ok()??;
+            Some(material.textures.iter().all(|held| held.texture.is_none()))
+        });
+        bare.unwrap_or(false)
     }
 
     /// Returns the look of the material at `path`.

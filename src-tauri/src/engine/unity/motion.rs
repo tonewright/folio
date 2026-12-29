@@ -5,7 +5,7 @@
 
 use super::classes::{CLIP, GAME_OBJECT, MESH};
 use super::hand::Hand;
-use super::scene::ours;
+use super::scene::{ours, skeleton};
 use crate::assets::model::Bone;
 use crate::assets::motion::{Motion, Rig};
 use crate::assets::place::Pose;
@@ -15,7 +15,7 @@ use crc32fast::Hasher;
 use std::collections::HashSet;
 use std::ops::Range;
 use urtext_unity::animation::{At, Moves, Player};
-use urtext_unity::{assets, AnimationClip, Skeleton};
+use urtext_unity::AnimationClip;
 
 /// The samples a second that a clip which does not say is shown at.
 const RATE: f32 = 30.;
@@ -72,16 +72,7 @@ impl Hand<'_> {
         let object = self.object(path)?;
         let fields = object.loaded.fields()?;
         let clip = AnimationClip::read(&fields)?.context(Fault::NotAnAnimation)?;
-        let mut skeleton = Skeleton::default();
-        for bone in bones {
-            let pose = assets::Pose {
-                rotation: bone.pose.rotation,
-                translation: bone.pose.translation,
-                scale: bone.pose.scale,
-            };
-            let parent = bone.parent.map(|parent| parent as u32);
-            skeleton.add(bone.name.clone(), parent, pose).context(Fault::UnfitAnimation)?;
-        }
+        let skeleton = skeleton(bones).context(Fault::UnfitAnimation)?;
         let joints = skeleton.joints_of(&clip.tracks.iter().map(|track| track.path).collect::<Vec<_>>());
         let moves = clip.tracks.iter().zip(&joints).any(|(track, joint)| joint.is_some() && is_moving(&track.moves));
         ensure!(moves, Fault::UnfitAnimation);

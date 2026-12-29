@@ -16,18 +16,17 @@ use urtext_unity::{Mesh, Value};
 const BYTES: usize = 512 << 20;
 
 impl Hand<'_> {
-    /// Returns the buffers of a mesh, or of each that an object of a scene draws.
+    /// Returns the buffers of a mesh, or of each that an object of a scene draws, for a shadow alone too.
     pub fn streams(&mut self, path: &str) -> Result<Vec<Buffers>> {
         let object = self.object(path)?;
         if object.class != GAME_OBJECT {
             ensure!(object.class == MESH, Fault::NotAModel);
             return Ok(self.of(&object)?.into_iter().collect());
         }
-        let nodes = self.nodes(&object)?;
+        let scene = self.scene(&object)?;
         let (mut met, mut found, mut bytes) = (HashSet::new(), Vec::new(), 0);
-        for mesh in self.draws(&object.file, &nodes)?.into_iter().filter_map(|drawn| drawn.mesh) {
-            // A mesh of the engine itself lies in no file of the game.
-            let Ok(mesh) = self.followed(&object.file, mesh) else { continue };
+        for drawn in &scene.drawn {
+            let Some((mesh, _)) = self.shape(&scene, drawn) else { continue };
             if met.insert((mesh.file.id(), mesh.id)) {
                 let Some(held) = self.of(&mesh)? else { continue };
                 bytes += held.all.iter().map(|(_, held)| held.len()).sum::<usize>();

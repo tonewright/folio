@@ -7,6 +7,7 @@
 //! else the file on disk that holds it, then its name and its class.
 
 mod buffers;
+mod called;
 mod classes;
 mod document;
 mod files;
@@ -20,6 +21,7 @@ mod motion;
 mod reader;
 mod scene;
 mod texture;
+mod wearer;
 
 use super::told::{told, Told};
 use super::{Archive, Closed, Engine, Game, Given, Opened, Reader};
@@ -28,12 +30,13 @@ use crate::fault::Fault;
 use crate::hands::each_with;
 use crate::input;
 use anyhow::{ensure, Context, Result};
+use called::Called;
 use files::Found;
-use index::Index;
+use index::{At, Index};
 use kept::Kept;
+use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use std::thread;
-use urtext_unity::files::Object;
 use urtext_unity::{Asset, Handles, Indexer, OnDisk, Page, Refused, ScrambleTables, Worker};
 
 /// The largest files of tables and of layouts Folio reads.
@@ -55,11 +58,36 @@ struct Opening {
     only: Option<usize>,
 }
 
+/// The renderer that draws each mesh.
+type Drawers = HashMap<At, At>;
+
 struct Held {
     files: Files,
     index: Index,
     /// What draws the meshes of each file on disk, once a person asks for one.
-    drawers: Vec<OnceLock<model::Drawers>>,
+    drawers: Vec<OnceLock<Drawers>>,
+    /// The meshes and the models by name, once one is looked for.
+    called: OnceLock<Called>,
+}
+
+impl Held {
+    fn asset(&self, at: At) -> Option<Asset<'_>> {
+        self.files.catalogue().asset(at as usize)
+    }
+
+    /// Returns the path of an asset, if a person sees it.
+    fn path(&self, at: At) -> Option<String> {
+        self.index.path(self.files.catalogue(), at)
+    }
+
+    /// Returns the path of an asset, and what tells it from another of that path if the game sees that one there.
+    fn exact(&self, at: At) -> Option<String> {
+        self.path(at).map(|path| if self.index.find(&path, None) == Some(at) { path } else { index::exact(&path, at) })
+    }
+
+    fn called(&self) -> &Called {
+        self.called.get_or_init(|| Called::new(self.files.catalogue()))
+    }
 }
 
 impl Engine for Unity {
@@ -98,7 +126,7 @@ impl Engine for Unity {
             archives.push(archive(read[page].0.clone(), Ok(listing)));
         }
         let drawers = read.iter().map(|_| OnceLock::new()).collect();
-        let game = Opening { held: Arc::new(Held { files, index, drawers }), only: None };
+        let game = Opening { held: Arc::new(Held { files, index, drawers, called: OnceLock::new() }), only: None };
         Ok(Opened { game: Box::new(game), archives })
     }
 }
@@ -149,9 +177,14 @@ fn layouts(path: &str) -> Result<String> {
 }
 
 impl Opening {
+    /// Whether an asset is the one at its path in the archive that is open alone, or else in the game.
+    fn sees(&self, at: At) -> bool {
+        let find = |path: &String, archive| self.held.index.find(path, archive);
+        self.held.path(at).is_some_and(|path| find(&path, self.only).or_else(|| find(&path, None)) == Some(at))
+    }
+
     fn asset(&self, path: &str) -> Option<Asset<'_>> {
-        let at = self.held.index.find(path, self.only)?;
-        self.held.files.catalogue().asset(at as usize)
+        self.held.asset(self.held.index.find(path, self.only)?)
     }
 }
 
@@ -176,9 +209,4 @@ impl Game for Opening {
     fn reader(&self) -> Box<dyn Reader + '_> {
         Box::new(Told { reader: hand::Hand::new(self), layouts: LAYOUTS })
     }
-}
-
-/// Returns the number of the class of `object` in `file`.
-fn class(file: &urtext_unity::Opened, object: &Object) -> i32 {
-    file.file().kinds()[object.kind as usize].class
 }

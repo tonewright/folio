@@ -4,7 +4,7 @@
 //! The mesh of a package, at the most detailed level that is installed.
 
 use super::motion::ours;
-use crate::assets::model::{Axes, Bone, Front, Influences, Model, Slot, Up, COORDINATES, TOO_FEW};
+use crate::assets::model::{coordinate, Axes, Bone, Front, Influences, Model, Slot, Up, COORDINATES, TOO_FEW};
 use crate::fault::Fault;
 use anyhow::{bail, Context, Result};
 use urtext_unreal::assets::{Buffers, Lod};
@@ -54,10 +54,9 @@ fn level<S: ReadAt>(lod: &Lod, streams: &mut Streams<S>, axes: Axes, skinned: bo
         let [x, y, z, _] = buffers.normal(vertex).unwrap_or_default();
         model.vertex(buffers.position(vertex).context(TOO_FEW).context(Fault::DamagedModel)?, [x, y, z])?;
     }
-    let coordinate =
-        |vertex, set| buffers.uv(vertex, set).filter(|uv| uv.iter().all(|v| v.is_finite())).unwrap_or_default();
     let sets = buffers.uv_channels().min(COORDINATES as u32);
-    model.coordinates = (0..sets).map(|set| (0..count).map(|vertex| coordinate(vertex, set)).collect()).collect();
+    model.coordinates =
+        (0..sets).map(|set| (0..count).map(|vertex| coordinate(buffers.uv(vertex, set))).collect()).collect();
     for section in &lod.sections {
         model.part(section.slot, 0, buffers.section_indices(section))?;
     }
