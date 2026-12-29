@@ -2,11 +2,13 @@
 
 What a user of Folio notices in each version, newest first.
 
-## Unreleased
+## 0.2.1
+
+2026-12-29
 
 - Characters and other models of Zenless Zone Zero open instead of being said not to be installed.
 - A mesh of a Unity game that is opened by itself has the textures of the model it belongs to in more cases.
-- A Unity model keeps its own materials where the game has others of the same name, some of them without textures.
+- A Unity model keeps its own meshes and materials where the game has others of the same name.
 - Shapes that a Unity game has only for shadows no longer cover a model in grey.
 
 ## 0.2.0
