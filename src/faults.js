@@ -73,7 +73,7 @@ export const SENTENCES = {
   "target-in-game": "Choose a folder outside the game’s folders.",
   "no-space": "There is not enough free space on this disk.",
   "disk-full": "The disk is full.",
-  "bad-name": "Windows does not allow this file’s name.",
+  "bad-name": "This file’s name does not work on Windows.",
   "file-unwritten": "This file could not be written.",
   "folder-gone": "This folder is no longer there.",
 

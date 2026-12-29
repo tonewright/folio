@@ -69,24 +69,6 @@ impl Drop for Writing {
     }
 }
 
-/// Returns the free bytes of the disk that holds `folder`, or `None` if it does not say.
-#[cfg(windows)]
-pub fn free(folder: &Path) -> Option<u64> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-
-    let name: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();
-    let mut free = 0;
-    // SAFETY: the name ends in a zero, and the other pointers may be null.
-    let told = unsafe { GetDiskFreeSpaceExW(name.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) };
-    (told != 0).then_some(free)
-}
-
-#[cfg(not(windows))]
-pub fn free(_: &Path) -> Option<u64> {
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

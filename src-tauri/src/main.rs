@@ -13,7 +13,6 @@ mod assets;
 mod catalogue;
 mod commands;
 mod engine;
-mod explorer;
 mod extract;
 mod fault;
 mod hands;
@@ -29,6 +28,7 @@ mod plugins;
 mod private;
 mod process;
 mod profiles;
+mod system;
 #[cfg(test)]
 mod tests;
 mod views;

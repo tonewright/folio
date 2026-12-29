@@ -2,6 +2,10 @@
 
 What a user of Folio notices in each version, newest first.
 
+## Unreleased
+
+- Folio runs on Linux. It finds games in a `Games` folder of your home folder or of a mounted disk, and those of Steam.
+
 ## 0.1.0
 
 2026-12-29

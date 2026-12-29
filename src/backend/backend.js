@@ -149,9 +149,9 @@ export function extractPicks(picks, to, options, tell) {
 
 export const stopExtracting = () => invoke("stop");
 
-/** Shows the folder `to` in Explorer. */
+/** Shows the folder `to` in the file manager. */
 export const showFolder = (to) => invoke("show", { to });
-/** Shows Folio's log in Explorer. */
+/** Shows Folio's log in the file manager. */
 export const showLog = () => invoke("show_log");
 /** Writes a mistake of the interface to the log. Those of Rust are there already. */
 export const note = (error) => write({ code: "internal", cause: error?.stack ?? String(error) }, null);
@@ -163,7 +163,7 @@ const write = (failure, plugin) => invoke("note", { failure, plugin }).catch(() 
 export const sandboxUrl = convertFileSrc("", "plugin");
 
 /**
- * Returns the `plugins` on this PC, the `folder` they lie in, and whether Windows `opens` packed ones with Folio. A plugin is
+ * Returns the `plugins` on this PC, the `folder` they lie in, and whether Windows `opens` packed ones with Folio, or null on another system. A plugin is
  * `{ id, manifest, problem, sum, on, changed, own }`, as src-tauri/src/plugins/store.rs has it.
  */
 export const findPlugins = () => invoke("plugins");

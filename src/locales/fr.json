@@ -306,7 +306,7 @@
   "This texture is not installed.": "Cette texture n’est pas installée.",
   "This model is not installed.": "Ce modèle n’est pas installé.",
   "This model is damaged.": "Ce modèle est endommagé.",
-  "Windows does not allow this file’s name.": "Windows n’autorise pas le nom de ce fichier.",
+  "This file’s name does not work on Windows.": "Le nom de ce fichier ne fonctionne pas sous Windows.",
   "This file could not be written.": "Impossible d’écrire ce fichier.",
   "This plugin has a file with an unsupported name.": "Le nom d’un fichier de ce plugin n’est pas pris en charge.",
   "This plugin has a mistake in its plugin.json.": "Le plugin.json de ce plugin contient une erreur.",

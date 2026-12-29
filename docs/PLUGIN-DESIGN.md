@@ -23,8 +23,10 @@ flowchart LR
 ```
 
 **The browser is the wall.** The frame has the `sandbox` attribute without `allow-same-origin`, so it has no access to the
-window, its storage or Tauri's commands. Its page comes from the address `plugin.localhost`, with a policy that lets it load
-nothing. A worker in it holds the plugin, and has neither a page nor a window. What is left is one message port.
+window, its storage or Tauri's commands. Its page comes from an address of its own, `plugin.localhost`, with a policy that lets it load
+nothing. A worker in it holds the plugin, and has neither a page nor a window. What is left is one message port. WebKitGTK,
+the browser on Linux, has one cache for all sandboxes, so `worker.js` takes away the cache, and the way to a second worker that
+would have it, before it loads the plugin.
 
 **Every rule is on Folio's side of the port**, since a plugin can change anything on its own. `answer.js` refuses a read that
 the manifest does not name, and a path that `uses()` did not return in that run. It reads one thing at a time, so what a plugin

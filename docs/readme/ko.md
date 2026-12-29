@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="라이선스: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 및 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-d9c08a?labelColor=161920" alt="Linux">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 및 5">
   <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 이상">
 </p>
@@ -32,9 +33,9 @@ Folio는 읽기만 합니다. 게임을 절대 변경하지 않으며 네트워�
 
 ## 시작하기
 
-1. [최신 릴리스](https://github.com/tonewright/folio/releases/latest)에서 `Folio-*-windows.zip`을 내려받아 압축을 풉니다.
+1. [최신 릴리스](https://github.com/tonewright/folio/releases/latest)에서 Folio를 내려받아 압축을 풉니다. Windows용은 `Folio-*-windows.zip`, Linux용은 `Folio-*-linux.tar.gz`입니다.
 2. 게임을 종료합니다. Folio는 실행 중인 게임을 읽지 않습니다.
-3. `Folio.exe`를 실행하고 게임을 선택합니다. 목록에 없으면 [추가](#게임-추가하기)합니다.
+3. `Folio.exe`(Linux에서는 `folio`)를 실행하고 게임을 선택합니다. 목록에 없으면 [추가](#게임-추가하기)합니다.
 4. 왼쪽에서 폴더를 선택한 다음 파일을 선택합니다.
 
 > [!NOTE]
@@ -42,7 +43,7 @@ Folio는 읽기만 합니다. 게임을 절대 변경하지 않으며 네트워�
 
 Folio는 시작할 때 마지막으로 연 게임을 엽니다. 다른 게임은 오른쪽 위에서 선택합니다.
 
-Folio에는 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)가 필요하며, Windows 11에는 이미 들어 있습니다.
+Windows에서는 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)가 필요하며, Windows 11에는 이미 들어 있습니다. Linux에서는 [WebKitGTK 4.1](https://webkitgtk.org)이 필요합니다. 패키지는 Debian 12 이상과 Ubuntu 22.04 이상에서 `libwebkit2gtk-4.1-0`, Fedora에서 `webkit2gtk4.1`, Arch에서 `webkit2gtk-4.1`입니다.
 
 ## 둘러보기
 
@@ -158,6 +159,6 @@ Folio는 영어, 중국어, 한국어, 일본어, 독일어, 프랑스어, 스�
 
 ## 라이선스
 
-Folio 자체 코드는 [MIT 라이선스](../../LICENSE)를 따릅니다. 빌드한 `Folio.exe`에는 GPL-3.0-or-later 라이브러리가 들어 있으므로 배포할 때는 GPL을 따릅니다. 자세한 내용은 [NOTICES](../../NOTICES.md)에 있습니다.
+Folio 자체 코드는 [MIT 라이선스](../../LICENSE)를 따릅니다. 빌드한 Folio에는 GPL-3.0-or-later 라이브러리가 들어 있으므로 배포할 때는 GPL을 따릅니다. 자세한 내용은 [NOTICES](../../NOTICES.md)에 있습니다.
 
 Unreal Engine은 Epic Games의 상표이고 Unity는 Unity Technologies의 상표입니다. Folio는 두 회사나 Folio가 읽는 게임의 스튜디오와 아무 관련이 없습니다. 열 권리가 있는 파일에만 사용하세요.

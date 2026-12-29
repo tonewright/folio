@@ -36,9 +36,10 @@ const textsIn = (folder, ...patterns) =>
 /** Returns the folder of the repository that holds `folder`. */
 const rootOf = (folder) => (existsSync(join(folder, ".git")) ? folder : rootOf(dirname(folder)));
 
-/** Returns those of the crates in the program for Windows. */
+/** Returns those of the crates in the program for this system. */
 export function licencesOfCrates() {
-  const tree = cargo("tree", "-e", "normal", "--prefix", "none", "--target", "x86_64-pc-windows-msvc");
+  const [, host] = run("rustc", "-vV").match(/^host: (.+)$/m);
+  const tree = cargo("tree", "-e", "normal", "--prefix", "none", "--target", host);
   const built = new Set(tree.split("\n").map((line) => line.split(" ").slice(0, 2).join(" ")));
   const files = new Map();
   /** Adds the `texts` in `folder` as those of `name`. */

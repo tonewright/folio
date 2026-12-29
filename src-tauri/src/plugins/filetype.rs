@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! Has Windows open `.folioplugin` files with this Folio, for this person alone. Folio has no installer that would.
+//! Has Windows open `.folioplugin` files with this Folio, for this person alone. Folio has no installer that would. On Linux
+//! a plugin is added in the settings.
 
 use anyhow::Result;
 
-/// Whether a double-click on a plugin opens the program that runs now.
-pub fn is_ours() -> bool {
-    registry::is_ours(CLASSES).unwrap_or_default()
+/// Whether a double-click on a plugin opens the program that runs now, or `None` where Folio cannot change that.
+pub fn is_ours() -> Option<bool> {
+    cfg!(windows).then(|| registry::is_ours(CLASSES).unwrap_or_default())
 }
 
 /// Has a double-click on a plugin open this program, or nothing again.

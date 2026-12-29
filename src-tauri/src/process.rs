@@ -18,7 +18,10 @@ pub fn ensure_closed(process: &str) -> Result<()> {
 }
 
 fn ensure_absent(name: &str, running: &Snapshot) -> Result<()> {
-    match running.activity_for_names(&[name, &format!("{name}.exe")]) {
+    let program = format!("{name}.exe");
+    // All that Linux tells of some processes is the start of their name.
+    let cut = &program[..program.floor_char_boundary(if cfg!(windows) { program.len() } else { 15 })];
+    match running.activity_for_names(&[name, &program, cut]) {
         Activity::Idle => Ok(()),
         Activity::Running => bail!(Fault::GameRunning),
         _ => {

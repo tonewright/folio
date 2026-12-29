@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Ліцензія: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 і 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-d9c08a?labelColor=161920" alt="Linux">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 і 5">
   <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 або новіша">
 </p>
@@ -32,9 +33,9 @@ Folio лише читає. Він ніколи не змінює гру й ні�
 
 ## Початок роботи
 
-1. Завантажте `Folio-*-windows.zip` з [останнього випуску](https://github.com/tonewright/folio/releases/latest) і розпакуйте.
+1. Завантажте Folio з [останнього випуску](https://github.com/tonewright/folio/releases/latest) і розпакуйте: `Folio-*-windows.zip` для Windows, `Folio-*-linux.tar.gz` для Linux.
 2. Закрийте гру. Folio не читає гру, яка працює.
-3. Запустіть `Folio.exe` й виберіть свою гру. Якщо її немає, [додайте її](#додати-гру).
+3. Запустіть `Folio.exe`, а в Linux `folio`, і виберіть свою гру. Якщо її немає, [додайте її](#додати-гру).
 4. Виберіть папку ліворуч, а потім файл.
 
 > [!NOTE]
@@ -42,7 +43,9 @@ Folio лише читає. Він ніколи не змінює гру й ні�
 
 Під час запуску Folio відкриває вашу останню гру. Іншу виберіть угорі праворуч.
 
-Для Folio потрібен [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), який уже є у Windows 11.
+У Windows для Folio потрібен [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), який уже є у Windows 11. У Linux потрібен
+[WebKitGTK 4.1](https://webkitgtk.org): пакунок `libwebkit2gtk-4.1-0` у Debian 12, Ubuntu 22.04 і новіших, `webkit2gtk4.1` у Fedora
+або `webkit2gtk-4.1` в Arch.
 
 ## Огляд
 
@@ -168,7 +171,7 @@ Folio говорить англійською, китайською, корей�
 
 ## Ліцензія
 
-Власний код Folio має [ліцензію MIT](../../LICENSE). Зібраний `Folio.exe` містить бібліотеки під GPL-3.0-or-later, тому його
+Власний код Folio має [ліцензію MIT](../../LICENSE). Зібраний Folio містить бібліотеки під GPL-3.0-or-later, тому його
 поширення підпадає під GPL. Подробиці є в [NOTICES](../../NOTICES.md).
 
 Unreal Engine — торговельна марка Epic Games, а Unity — Unity Technologies. Folio не пов’язаний ні з ними, ні зі студіями,

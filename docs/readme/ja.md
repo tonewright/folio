@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="ライセンス: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 と 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-d9c08a?labelColor=161920" alt="Linux">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 と 5">
   <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 以降">
 </p>
@@ -32,9 +33,9 @@ Folio は読み取るだけです。ゲームを変更することも、ネッ�
 
 ## はじめに
 
-1. [最新リリース](https://github.com/tonewright/folio/releases/latest)から `Folio-*-windows.zip` をダウンロードして展開します。
+1. [最新リリース](https://github.com/tonewright/folio/releases/latest)から Folio をダウンロードして展開します。Windows では `Folio-*-windows.zip`、Linux では `Folio-*-linux.tar.gz` です。
 2. ゲームを終了します。Folio は実行中のゲームを読み取りません。
-3. `Folio.exe` を起動し、ゲームを選びます。見つからないときは[追加](#ゲームを追加する)します。
+3. `Folio.exe`（Linux では `folio`）を起動し、ゲームを選びます。見つからないときは[追加](#ゲームを追加する)します。
 4. 左でフォルダーを選び、次にファイルを選びます。
 
 > [!NOTE]
@@ -42,7 +43,7 @@ Folio は読み取るだけです。ゲームを変更することも、ネッ�
 
 次に起動すると、Folio は最後に開いたゲームを開きます。別のゲームは右上で選びます。
 
-Folio には [WebView2](https://developer.microsoft.com/microsoft-edge/webview2) が必要です。Windows 11 には最初から入っています。
+Windows では [WebView2](https://developer.microsoft.com/microsoft-edge/webview2) が必要です。Windows 11 には最初から入っています。Linux では [WebKitGTK 4.1](https://webkitgtk.org) が必要です。パッケージは Debian 12 以降と Ubuntu 22.04 以降では `libwebkit2gtk-4.1-0`、Fedora では `webkit2gtk4.1`、Arch では `webkit2gtk-4.1` です。
 
 ## 見て回る
 
@@ -158,6 +159,6 @@ Folio は英語、中国語、韓国語、日本語、ドイツ語、フラン�
 
 ## ライセンス
 
-Folio 自身のコードは [MIT ライセンス](../../LICENSE)です。ビルドした `Folio.exe` には GPL-3.0-or-later のライブラリが含まれるため、配布には GPL が適用されます。詳しくは [NOTICES](../../NOTICES.md) をご覧ください。
+Folio 自身のコードは [MIT ライセンス](../../LICENSE)です。ビルドした Folio には GPL-3.0-or-later のライブラリが含まれるため、配布には GPL が適用されます。詳しくは [NOTICES](../../NOTICES.md) をご覧ください。
 
 Unreal Engine は Epic Games の、Unity は Unity Technologies の商標です。Folio はどちらの会社とも、読み取るゲームのスタジオとも関係がありません。開く権利のあるファイルにだけ使ってください。

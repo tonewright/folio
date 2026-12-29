@@ -17,7 +17,7 @@ Folio links these libraries, all GPL-3.0-or-later, Copyright 2026 stringwright:
 | [Lumen](https://github.com/tonewright/lumen) | the controls and their look |
 
 The MIT licence lets Folio's code be combined with them, and the program that results is covered by the GPL as a whole.
-Whoever passes on a built `Folio.exe` must follow GPL-3.0-or-later: include its text and offer the source of Folio and of
+Whoever passes on a built Folio must follow GPL-3.0-or-later: include its text and offer the source of Folio and of
 these libraries at the revisions used. Code taken from this repository alone stays under the MIT licence.
 
 Urtext derives from work of others, among it a decoder that is under the GPL itself. A program that ships Urtext must name
@@ -32,7 +32,7 @@ Scena have notices of their own.
 | React | MIT |
 | Lucide | ISC |
 | React Aria, through Lumen | Apache-2.0 |
-| serde, serde_json, anyhow, crc32fast, sha2, windows-sys | MIT or Apache-2.0 |
+| serde, serde_json, anyhow, crc32fast, sha2, libc, windows-sys | MIT or Apache-2.0 |
 | zip | MIT |
 
 They bring libraries of their own, a few of them under MPL-2.0, BSD, Zlib or Unicode-3.0. To list what a build contains,

@@ -70,7 +70,9 @@ test("Rust leaves every sentence to the interface", () => {
   const names = ["Wuthering Waves", "Neverness to Everness", "Silver Palace", "Zenless Zone Zero", "Unreal Engine 4.26 / 4.27"];
   const internal = ["Folio could not start", "UTF-16 LE", "UTF-16 BE"];
   const presets = ["Most Unreal Engine games", "Unity 2019 or later"];
-  for (const [, text] of rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)) assert.ok([...names, ...internal, ...presets].includes(text), text);
+  // A slash without a space beside it is in the path of a game.
+  const texts = [...rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)].map(([, text]) => text).filter((text) => !/\S\/\S/.test(text));
+  for (const text of texts) assert.ok([...names, ...internal, ...presets].includes(text), text);
   for (const text of presets) assert.ok(Object.hasOwn(english, text), text);
 });
 

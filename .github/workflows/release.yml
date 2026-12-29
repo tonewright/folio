@@ -1,6 +1,6 @@
 name: Release
 
-# A tag drafts a release with the program for Windows. A person tries it and publishes it.
+# A tag drafts a release with the program for Windows and Linux. A person tries it and publishes it.
 
 on:
   push:
@@ -20,13 +20,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.18"
       - uses: actions/download-artifact@v8
         with:
-          name: release
-      - run: sha256sum --check SHA256SUMS
+          pattern: release-*
+          merge-multiple: true
+          path: local/release
+      - run: npm run draft
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+        working-directory: local/release
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Folio ${TAG#v}" \
-            --notes-file notes.md Folio-*.zip *.folioplugin SHA256SUMS
+            --notes-file notes.md Folio-* *.folioplugin SHA256SUMS

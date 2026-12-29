@@ -27,8 +27,8 @@ const RUST = [
   ["extract", "views", "plugins"],
   ["library"],
   ["engine"],
-  ["assets", "catalogue", "explorer", "input", "process", "profiles"],
-  ["kind", "log"],
+  ["assets", "catalogue", "input", "process", "profiles"],
+  ["kind", "log", "system"],
   ["fault", "hands", "kept", "names", "packet", "whole"],
   ["lock", "private"],
 ];

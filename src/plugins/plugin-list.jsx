@@ -70,10 +70,12 @@ export function PluginList({ plugins, pick, sought }) {
         {plugins.plugins.map((plugin) => (
           <Plugin key={plugin.id} plugin={plugin} plugins={plugins} />
         ))}
-        <Setting
-          label={t("Open .folioplugin files with Folio")}
-          control={<Switch label={t("Open .folioplugin files with Folio")} checked={opens} onChange={plugins.setOpens} />}
-        />
+        {opens !== null && (
+          <Setting
+            label={t("Open .folioplugin files with Folio")}
+            control={<Switch label={t("Open .folioplugin files with Folio")} checked={opens} onChange={plugins.setOpens} />}
+          />
+        )}
       </SettingList>
     </section>
   );

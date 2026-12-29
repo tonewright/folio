@@ -34,6 +34,10 @@ zip = { version = "9.10", default-features = false, features = ["deflate-flate2"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_Registry"] }
 
+[target.'cfg(not(windows))'.dependencies]
+# Tells the free space of a disk. Tauri builds it too.
+libc = "0.2"
+
 [dev-dependencies]
 urtext-ids = { path = "../../urtext/crates/unreal/ids" }
 urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }

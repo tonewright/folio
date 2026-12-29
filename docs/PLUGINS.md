@@ -38,8 +38,10 @@ and returns what to show. It needs no build step and no knowledge of how Folio i
 
    ```powershell
    $env:FOLIO_PLUGINS = "D:\my-plugins"
-   .\folio.exe
+   .\Folio.exe
    ```
+
+   On Linux that is `FOLIO_PLUGINS=~/my-plugins ./folio`.
 
 3. Open a texture, choose **Plugins** at the top right and then your plugin. After you change the plugin, come back to Folio's window and it runs again.
 

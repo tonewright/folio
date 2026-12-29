@@ -20,6 +20,7 @@ pub use picks::{measure, Measured, Pick};
 
 use crate::fault::Fault;
 use crate::library::Library;
+use crate::system;
 use anyhow::{ensure, Result};
 use job::Problem;
 use serde::Deserialize;
@@ -77,7 +78,7 @@ pub fn extract(
     ensure!(files > 0, Fault::NothingToExtract);
     if options.format == Format::Original {
         let needed = measure(library, picks)?.total.bytes;
-        ensure!(output::free(to).is_none_or(|free| free >= needed), Fault::NoSpace);
+        ensure!(system::free(to).is_none_or(|free| free >= needed), Fault::NoSpace);
     }
     for group in &groups {
         let source = library.source_of(group.archive)?;

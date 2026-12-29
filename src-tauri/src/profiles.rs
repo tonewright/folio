@@ -4,6 +4,7 @@
 //! Game profiles, and those of the games found on this PC.
 
 use crate::names::file_name;
+use crate::system;
 use prelude_launch::{Game, Steam};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -44,7 +45,7 @@ impl Default for Profile {
 struct Known {
     id: &'static str,
     name: &'static str,
-    /// Where it is installed, below a drive's `Games` folder.
+    /// Where it is installed, below a folder for games.
     at: &'static str,
     /// The game's executable, in the folder it is installed in.
     client: &'static str,
@@ -58,43 +59,43 @@ const KNOWN: [Known; 4] = [
     Known {
         id: "wuwa",
         name: "Wuthering Waves",
-        at: r"Wuthering Waves\Wuthering Waves Game",
+        at: "Wuthering Waves/Wuthering Waves Game",
         client: "Client/Binaries/Win64/Client-Win64-Shipping.exe",
         // The game keeps its textures beside `Paks`, and downloads areas and patches to the other folder.
-        folders: &[r"Client\Content", r"Client\Saved\Resources"],
+        folders: &["Client/Content", "Client/Saved/Resources"],
         engine: "kuro",
     },
     Known {
         id: "nte",
         name: "Neverness to Everness",
-        at: r"Neverness To Everness\Client\WindowsNoEditor",
+        at: "Neverness To Everness/Client/WindowsNoEditor",
         client: "HT/Binaries/Win64/HTGame.exe",
-        folders: &[r"HT\Content\Paks"],
+        folders: &["HT/Content/Paks"],
         engine: "stock",
     },
     Known {
         id: "silver",
         name: "Silver Palace",
-        at: r"SilverPalaceLauncherGlobal\Silver Palace",
+        at: "SilverPalaceLauncherGlobal/Silver Palace",
         client: "SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
-        folders: &[r"SilverPalace\Content\Paks"],
+        folders: &["SilverPalace/Content/Paks"],
         engine: "stock",
     },
     Known {
         id: "zzz",
         name: "Zenless Zone Zero",
-        at: r"HoYoPlay\games\ZenlessZoneZero Game",
+        at: "HoYoPlay/games/ZenlessZoneZero Game",
         client: "ZenlessZoneZero.exe",
         folders: &["ZenlessZoneZero_Data"],
         engine: "unity",
     },
 ];
 
-/// Returns a profile for each known game that a launcher has installed, or that is in the `Games` folder of a drive.
+/// Returns a profile for each known game that a launcher has installed, or that is in a folder for [games](system::games).
 pub fn detected() -> Vec<Profile> {
-    let steam = Steam::system();
+    let (steam, places) = (Steam::system(), system::games());
     let find = |known: &Known| {
-        let games = ('C'..='Z').map(|drive| format!(r"{drive}:\Games\{}", known.at).into());
+        let games = places.iter().map(|place| place.join(known.at));
         first(known, launched(known, &steam).into_iter().chain(games))
     };
     KNOWN.iter().filter_map(find).collect()
@@ -124,8 +125,10 @@ fn first(known: &Known, places: impl IntoIterator<Item = PathBuf>) -> Option<Pro
     })
 }
 
-/// Returns a path as a person writes it, without the `\\?\` that Windows puts before one it has resolved.
+/// Returns a path as a person writes it, with the slashes of the system and without the `\\?\` that Windows puts before one it
+/// has resolved.
 fn shown(path: &Path) -> String {
+    let path = path.components().collect::<PathBuf>();
     let path = path.to_string_lossy();
     match path.strip_prefix(r"\\?\UNC\") {
         Some(share) => format!(r"\\{share}"),
@@ -168,5 +171,7 @@ mod tests {
         {
             assert_eq!(shown(Path::new(path)), wanted);
         }
+        #[cfg(windows)]
+        assert_eq!(shown(Path::new(r"D:\Games/a/b")), r"D:\Games\a\b");
     }
 }

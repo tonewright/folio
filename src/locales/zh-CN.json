@@ -306,7 +306,7 @@
   "This texture is not installed.": "此纹理未安装。",
   "This model is not installed.": "此模型未安装。",
   "This model is damaged.": "此模型已损坏。",
-  "Windows does not allow this file’s name.": "Windows 不允许使用此文件名。",
+  "This file’s name does not work on Windows.": "此文件名在 Windows 上无法使用。",
   "This file could not be written.": "无法写入此文件。",
   "This plugin has a file with an unsupported name.": "此插件中有文件的名称不受支持。",
   "This plugin has a mistake in its plugin.json.": "此插件的 plugin.json 有误。",

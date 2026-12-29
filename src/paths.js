@@ -34,5 +34,8 @@ export function matches(text, query) {
     .every((word) => lower.includes(word));
 }
 
+/** Returns the path of `name` in `folder` on the disk, with the slash that the folder has. */
+export const joined = (folder, name) => folder + (folder.includes("\\") ? "\\" : "/") + name;
+
 /** Returns the file that a link from Rust leads to, as the game sees it, or null if nothing holds it. */
 export const linkedFile = (link) => (link?.path ? { path: link.path, archive: null } : null);

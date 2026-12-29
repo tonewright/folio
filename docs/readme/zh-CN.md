@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="许可证：MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 和 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-d9c08a?labelColor=161920" alt="Linux">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 和 5">
   <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 或更高版本">
 </p>
@@ -32,9 +33,9 @@ Folio 只读取文件。它从不修改游戏，也从不使用网络。
 
 ## 开始使用
 
-1. 从[最新版本](https://github.com/tonewright/folio/releases/latest)下载 `Folio-*-windows.zip` 并解压。
+1. 从[最新版本](https://github.com/tonewright/folio/releases/latest)下载 Folio 并解压：Windows 用 `Folio-*-windows.zip`，Linux 用 `Folio-*-linux.tar.gz`。
 2. 退出游戏。Folio 不会读取正在运行的游戏。
-3. 启动 `Folio.exe` 并选择你的游戏。如果没有列出，请[添加它](#添加游戏)。
+3. 启动 `Folio.exe`（Linux 上是 `folio`）并选择你的游戏。如果没有列出，请[添加它](#添加游戏)。
 4. 在左侧选择文件夹，然后选择文件。
 
 > [!NOTE]
@@ -42,7 +43,7 @@ Folio 只读取文件。它从不修改游戏，也从不使用网络。
 
 Folio 启动时会打开上次的游戏。在右上角可以选择其他游戏。
 
-Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)，Windows 11 已经自带。
+在 Windows 上，Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)，Windows 11 已经自带。在 Linux 上需要 [WebKitGTK 4.1](https://webkitgtk.org)：Debian 12、Ubuntu 22.04 及更高版本的软件包是 `libwebkit2gtk-4.1-0`，Fedora 是 `webkit2gtk4.1`，Arch 是 `webkit2gtk-4.1`。
 
 ## 浏览
 
@@ -158,6 +159,6 @@ Folio 支持英语、中文、韩语、日语、德语、法语、西班牙语�
 
 ## 许可证
 
-Folio 自己的代码采用 [MIT 许可证](../../LICENSE)。构建出的 `Folio.exe` 包含采用 GPL-3.0-or-later 的库，因此分发它需要遵守 GPL。详情见 [NOTICES](../../NOTICES.md)。
+Folio 自己的代码采用 [MIT 许可证](../../LICENSE)。构建出的 Folio 包含采用 GPL-3.0-or-later 的库，因此分发它需要遵守 GPL。详情见 [NOTICES](../../NOTICES.md)。
 
 Unreal Engine 是 Epic Games 的商标，Unity 是 Unity Technologies 的商标。Folio 与这两家公司以及它所读取游戏的工作室均无关联。请只用它打开你有权打开的文件。

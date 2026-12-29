@@ -306,7 +306,7 @@
   "This texture is not installed.": "このテクスチャはインストールされていません。",
   "This model is not installed.": "このモデルはインストールされていません。",
   "This model is damaged.": "このモデルは破損しています。",
-  "Windows does not allow this file’s name.": "このファイル名は Windows では使えません。",
+  "This file’s name does not work on Windows.": "このファイル名は Windows では使えません。",
   "This file could not be written.": "このファイルを書き込めませんでした。",
   "This plugin has a file with an unsupported name.": "このプラグインに、使えない名前のファイルがあります。",
   "This plugin has a mistake in its plugin.json.": "このプラグインの plugin.json に誤りがあります。",

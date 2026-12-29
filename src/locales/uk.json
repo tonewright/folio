@@ -306,7 +306,7 @@
   "This texture is not installed.": "Цю текстуру не встановлено.",
   "This model is not installed.": "Цю модель не встановлено.",
   "This model is damaged.": "Цю модель пошкоджено.",
-  "Windows does not allow this file’s name.": "Windows не дозволяє назву цього файлу.",
+  "This file’s name does not work on Windows.": "Назва цього файлу не працює у Windows.",
   "This file could not be written.": "Не вдалося записати цей файл.",
   "This plugin has a file with an unsupported name.": "Назва одного з файлів цього плагіна не підтримується.",
   "This plugin has a mistake in its plugin.json.": "У plugin.json цього плагіна є помилка.",

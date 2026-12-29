@@ -37,7 +37,7 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `process` | Refuses to read while the game runs |
 | `kind` | The kinds of files, and that of a loose file by its extension or its first bytes |
 | `input` | Reads any file a person chooses, up to a limit |
-| `explorer` | Shows a folder or a file in Explorer |
+| `system` | What Windows and Linux do each in their own way: show a folder, tell how much of a disk is free, and where games lie |
 | `log` | Writes `folio.log`, in the form of [Overtone's lines](#errors-and-the-log) |
 | `fault` | What can go wrong, each as a code, and an error as the interface gets it |
 | `hands` | Works on several things at a time, as when archives open |
@@ -46,7 +46,7 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `packet` | Writes what is not JSON |
 | `whole` | Writes a file of Folio's own whole or not at all |
 | `lock` | Takes a lock, also after a thread that held it has failed |
-| `private` | Takes keys and the names of Windows accounts out of a text |
+| `private` | Takes keys and the names of accounts out of a text |
 
 `examples/sample` makes up a small game, which Folio does not carry: the tests open it, and so does `npm run pictures`.
 
@@ -133,7 +133,7 @@ error without one is `internal`, a mistake in Folio.
 
 `parts/failure.jsx` draws it: `Failure` in the place of a screen, `Problem` beside what still shows.
 
-**The log** is `folio.log` in `%LOCALAPPDATA%\org.tonewright.folio\logs`, or in the folder `logs` of `FOLIO_DATA`. At 1 MB it
+**The log** is `folio.log` in `%LOCALAPPDATA%\org.tonewright.folio\logs`, in `~/.local/share/org.tonewright.folio/logs` on Linux, or in the folder `logs` of `FOLIO_DATA`. At 1 MB it
 becomes `folio.old.log`. Its lines have the form of Overtone's log, so that one reader fits both:
 
 ```text
@@ -197,4 +197,7 @@ For another engine:
 - **Local key files only.** Folio makes no network request, so nobody has to trust it with one.
 - **Libraries by path.** Urtext, Tessitura, Prelude, Inlay, Scena and Lumen change together with Folio, and a
   checkout beside it needs no release between them.
+- **The system's WebKitGTK on Linux, not an AppImage with one.** The browser is the wall around a plugin and the reader of what a
+  damaged file makes, so it should get the updates of the system. A copy would also make the download far larger, and
+  break where its graphics libraries do not fit those of the system. The price is that a person may have to install a package.
 - **One Rust crate.** Only Tauri's commands would stay behind in a second, and a build compiles both either way.

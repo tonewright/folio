@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-// Settings kept in this Windows user's WebView storage.
+// Settings kept in the web view's storage, which each account of a PC has of its own.
 
 /** Returns the stored value of `key`, or `fallback` if there is none or it cannot be read. */
 export function stored(key, fallback) {

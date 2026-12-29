@@ -8,6 +8,7 @@ import { findFolders } from "../backend/backend";
 import { bytes, count, locale, reason, t } from "../i18n";
 import { IconArchive, IconCircleAlert, IconFolder, IconLock } from "../icons";
 import { Tree } from "../parts/tree";
+import { joined } from "../paths";
 import { branchKey, branchOf } from "../state/browser";
 import { folderEntry } from "../state/queue";
 import { rowsOf } from "../state/tree";
@@ -28,7 +29,7 @@ function archiveNodes(archives) {
     .map((row, i) => ({
       key: row.status === "mounted" ? branchKey(row.archive, "") : "closed " + i,
       name: row.name,
-      title: [row.folder + "\\" + row.name, reason(row.error)].filter(Boolean).join("\n"),
+      title: [joined(row.folder, row.name), reason(row.error)].filter(Boolean).join("\n"),
       end: row.status === "mounted" ? row.bytes !== null && bytes(row.bytes) : row.status === "locked" ? t("Locked") : t("Failed"),
       nested: row.status === "mounted",
       closed: row.status !== "mounted",

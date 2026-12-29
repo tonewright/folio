@@ -8,11 +8,39 @@ const KEY: usize = 64;
 /// The most characters of a text that are kept.
 const LENGTH: usize = 2_000;
 
-/// Returns `text` on one line, with the folder of a Windows account as `%USERPROFILE%` and anything like a key as `[key]`.
+/// Returns `text` on one line, with the folder of an account as `%USERPROFILE%` or `~` and anything like a key as `[key]`.
 pub fn private(text: &str) -> String {
     let line: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     // Cut last, as half a key is no longer told from other digits.
-    without_keys(&without_home(&line)).chars().take(LENGTH).collect()
+    without_keys(&without_linux_home(&without_home(&line))).chars().take(LENGTH).collect()
+}
+
+/// The folders on Linux that hold one for each account, with what stands for them and the name. Wine has the last in each game's.
+const LINUX: [(&str, &str); 5] = [
+    ("/var/home/", "~"),
+    ("/home/", "~"),
+    ("/run/media/", "/run/media/~"),
+    ("/media/", "/media/~"),
+    (WINE, "/drive_c/users/~"),
+];
+const WINE: &str = "/drive_c/users/";
+
+/// Takes out the names of accounts on Linux. Below another folder, one called `home` or `media` is a game's.
+fn without_linux_home(text: &str) -> String {
+    let (mut out, mut done) = (String::new(), 0);
+    for (at, _) in text.match_indices('/') {
+        let Some((folder, instead)) = LINUX.iter().find(|(folder, _)| text[at..].starts_with(folder)) else { continue };
+        let before = &text[..at];
+        let below =
+            before.ends_with(|c: char| c.is_alphanumeric() || "/._-~)]".contains(c)) && !before.ends_with("://");
+        if at < done || (below && *folder != WINE) {
+            continue;
+        }
+        out = out + &text[done..at] + instead;
+        let name = at + folder.len();
+        done = text[name..].find(|c| " /\"':,".contains(c)).map_or(text.len(), |end| name + end);
+    }
+    out + &text[done..]
 }
 
 fn is_slash(c: char) -> bool {
@@ -76,6 +104,11 @@ mod tests {
             (r"D:\\Games\\Users\\a".into(), r"D:\\Games\\Users\\a"),
             (r"C:\Users\O'Brien\a and C:\Users\bob:\users\x".into(), r"%USERPROFILE%\a and %USERPROFILE%:\users\x"),
             (r"at \\pc\c$\Users\bob\a and \\pc\Users\bob".into(), r"at %USERPROFILE%\a and %USERPROFILE%"),
+            ("at /home/someone/a.pak: /var/home/b and \"/home/c\"".into(), "at ~/a.pak: ~ and \"~\""),
+            ("/home/a, /home/b/x\n/home/c\n/home/d file:///home/e/x".into(), "~, ~/x ~ ~ file://~/x"),
+            ("/run/media/someone/Disk/a.pak /media/b/Disk".into(), "/run/media/~/Disk/a.pak /media/~/Disk"),
+            ("/home/a/.wine/drive_c/users/b/x".into(), "~/.wine/drive_c/users/~/x"),
+            ("Game/home/x and ./media/y and /mnt/home/z".into(), "Game/home/x and ./media/y and /mnt/home/z"),
             (format!("0x{key}, {key}\r\nend"), "0x[key], [key]  end"),
             (format!("{}.bundle", &key[..32]), &format!("{}.bundle", &key[..32])),
         ] {

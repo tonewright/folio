@@ -8,7 +8,9 @@ Read [how Folio is made](docs/ARCHITECTURE.md) and [the rules](CLAUDE.md) before
 
 ## Set up
 
-You need Windows, the MSVC build tools, [Node](https://nodejs.org) 22.18 or later and [rustup](https://rustup.rs).
+You need [Node](https://nodejs.org) 22.18 or later, [rustup](https://rustup.rs), and the MSVC build tools on Windows or
+[Tauri's packages](https://v2.tauri.app/start/prerequisites/#linux) on Linux. The commands below are PowerShell's, and most work
+in any shell.
 
 Clone Folio into a folder of its own:
 
@@ -26,7 +28,7 @@ npm start
 At another revision a library can need another `Cargo.lock`, and Cargo then stops at `--locked`. Leave that option out to try one,
 and move the revision together with the lock file.
 
-`npm run build` makes the program, `src-tauri/target/release/folio.exe`.
+`npm run build` makes the program, `src-tauri/target/release/folio.exe`, or `folio` on Linux.
 
 ## Checks
 
@@ -46,7 +48,9 @@ To try the plugins of this repository, set `$env:FOLIO_PLUGINS` to the full path
 plugins are then on. `FOLIO_DATA` names another folder for the plugins that Folio keeps.
 
 A change of `src-tauri/src/plugins/sandbox` or `src/plugins/run.js` needs the check that no test can make. Run
-`npm run build`, then `npm run sandbox`: it starts Folio with a plugin that tries to get out.
+`npm run build`, then `npm run sandbox` on Windows: it starts Folio with a plugin that tries to get out. Linux has another browser
+engine, and nothing drives that. There, start Folio with `FOLIO_PLUGINS` set to `test/sandbox/plugins`, open a texture and run
+**Hostile** twice. Every line but the last two must say `shut`.
 
 To test on an installed game, close it and run:
 
@@ -97,6 +101,6 @@ For maintainers:
 1. Put the version into `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, let npm and Cargo write it into their
    lock files, and put the date into the [CHANGELOG](CHANGELOG.md).
 2. Once GitHub has checked that commit, push the tag, such as `v0.1.0`.
-3. GitHub tests, builds and packs that version, and drafts a release. Try the program in its zip, then publish the draft.
+3. GitHub tests, builds and packs that version, and drafts a release. Try the programs in its archives, then publish the draft.
 
-To pack a build of your own, run `npm run build` and `npm run pack`. It fills `local/release`.
+To pack a build of your own, run `npm run build` and `npm run pack`. It fills `local/release` with the archive for your system.

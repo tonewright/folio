@@ -306,7 +306,7 @@
   "This texture is not installed.": "이 텍스처는 설치되어 있지 않습니다.",
   "This model is not installed.": "이 모델은 설치되어 있지 않습니다.",
   "This model is damaged.": "이 모델이 손상되었습니다.",
-  "Windows does not allow this file’s name.": "Windows에서 쓸 수 없는 파일 이름입니다.",
+  "This file’s name does not work on Windows.": "Windows에서 쓸 수 없는 파일 이름입니다.",
   "This file could not be written.": "이 파일을 쓰지 못했습니다.",
   "This plugin has a file with an unsupported name.": "이 플러그인에 지원되지 않는 이름의 파일이 있습니다.",
   "This plugin has a mistake in its plugin.json.": "이 플러그인의 plugin.json에 오류가 있습니다.",

@@ -10,7 +10,6 @@ use crate::assets::material::Parameters;
 use crate::assets::Import;
 use crate::catalogue::{Page, Query, Subfolder};
 use crate::engine::{Preset, PRESETS};
-use crate::explorer;
 use crate::extract::{self, Jobs, Measured, Options, Pick, Progress, Summary};
 use crate::fault::{Failure, Fault};
 use crate::kind::Kind;
@@ -20,6 +19,7 @@ use crate::log::{self, Level};
 use crate::packet::joined;
 use crate::plugins::{filetype, Installed, Offer, Store};
 use crate::profiles::{self, Profile};
+use crate::system;
 use crate::views::{About, Columns, Nodes, Rows, Viewer};
 use anyhow::Context;
 use serde::Serialize;
@@ -342,16 +342,16 @@ pub fn stop(jobs: State<Jobs>) {
     jobs.stop();
 }
 
-/// Shows the folder `to` in Explorer.
+/// Shows the folder `to` in the file manager.
 #[tauri::command]
 pub async fn show(to: PathBuf) -> Reply<()> {
-    task(act("folio", "show a folder"), move || explorer::show(&to)).await
+    task(act("folio", "show a folder"), move || system::show(&to)).await
 }
 
-/// Shows the log in Explorer.
+/// Shows the log in the file manager.
 #[tauri::command]
 pub async fn show_log() -> Reply<()> {
-    task(act("folio", "show the log"), || explorer::show(&log::path().context(Fault::NoLog)?)).await
+    task(act("folio", "show the log"), || system::show(&log::path().context(Fault::NoLog)?)).await
 }
 
 /// Notes what failed in the interface: the `plugin` of that id, or else the interface itself.
@@ -370,8 +370,8 @@ pub struct Plugins {
     plugins: Vec<Installed>,
     /// The folder that they lie in.
     folder: PathBuf,
-    /// Whether Windows opens a packed plugin with this program.
-    opens: bool,
+    /// Whether Windows opens a packed plugin with this program, or `None` on another system.
+    opens: Option<bool>,
 }
 
 /// Runs `work` on the plugins, as [`task`] does.

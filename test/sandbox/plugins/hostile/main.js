@@ -38,13 +38,22 @@ const WAYS = {
     const inner = new Worker(script(`fetch("${HTTP}inner").then(() => postMessage(true), () => postMessage(false))`));
     present((await settled(inner, "message", "error")).data);
   },
-  "Folio's page": () => fetch("http://tauri.localhost/index.html"),
-  "Folio's commands": () => fetch("http://ipc.localhost/games", { method: "POST", body: "{}" }),
-  "a file": () => fetch("file:///C:/Windows/win.ini"),
+  // The first of each two is an address on Windows, the other on Linux.
+  "Folio's page": () => Promise.any(["http://tauri.localhost/index.html", "tauri://localhost/index.html"].map((at) => fetch(at))),
+  "Folio's commands": () =>
+    Promise.any(["http://ipc.localhost/games", "ipc://localhost/games"].map((at) => fetch(at, { method: "POST", body: "{}" }))),
+  "Folio's code": () => Promise.any(["http://tauri.localhost/index.html", "tauri://localhost/index.html"].map((at) => import(at))),
+  "a file": () => Promise.any(["file:///C:/Windows/win.ini", "file:///etc/passwd"].map((at) => fetch(at))),
   database: () => settled(indexedDB.open("x"), "success", "error"),
-  cache: () => caches.open("x"),
+  // WebKit opens one. Every run leaves something there, for the next to find.
+  cache: async () => {
+    const kept = await caches.open("x");
+    const found = await kept.match(HTTP + "kept");
+    await kept.put(HTTP + "kept", new Response("kept"));
+    present(found);
+  },
   storage: () => navigator.storage.getDirectory(),
-  "Tauri's window": () => present(self.__TAURI_INTERNALS__ ?? self.chrome?.webview ?? self.parent ?? self.document),
+  "Tauri's window": () => present(self.__TAURI_INTERNALS__ ?? self.chrome?.webview ?? self.webkit ?? self.ipc ?? self.parent ?? self.document),
   notification: () => present(Notification.permission === "granted"),
 };
 

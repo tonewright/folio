@@ -5,10 +5,11 @@
 
 use tauri::http::{header, Request, Response, StatusCode};
 
-/// The scheme of the page's address. Windows shows it as `http://plugin.localhost`.
+/// The scheme of the page's address, which is `http://plugin.localhost` on Windows and `plugin://localhost` on Linux.
 pub const SCHEME: &str = "plugin";
-/// Lets the page run its own scripts and what it is handed, and load nothing at all. A worker that it starts has the same.
-const POLICY: &str = "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src blob:";
+/// Lets the page run its own scripts and what it is handed, and load nothing at all. A worker that it starts has the same. WebKit
+/// does not count the page's own address as `'self'`, so the scheme is there too.
+const POLICY: &str = "default-src 'none'; script-src 'self' plugin: blob: 'wasm-unsafe-eval'; worker-src blob:";
 
 /// Answers with a file of the page.
 pub fn serve(request: &Request<Vec<u8>>) -> Response<&'static [u8]> {

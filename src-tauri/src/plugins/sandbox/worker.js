@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // What a plugin finds in its sandbox. It shares this place with the plugin, so nothing here protects Folio: what a plugin may
-// have is decided in src/plugins/answer.js. docs/PLUGINS.md describes it to authors.
+// have of it is decided in src/plugins/answer.js. docs/PLUGINS.md describes it to authors.
 
 /** Returns the reads of one file: that at `path`, or the open one for null. */
 const readsOf = (ask, path) => ({
@@ -15,6 +15,17 @@ const readsOf = (ask, path) => ({
   properties: () => ask("properties", path),
   uses: () => ask("uses", path),
 });
+
+/**
+ * Takes away the cache, which WebKit shares between all sandboxes: a plugin could leave things there for the next run. A worker
+ * of the plugin's own would have it again, so that goes too. It fails if one is still there.
+ */
+function shutAway() {
+  for (const name of ["caches", "Worker"]) {
+    for (let held = globalThis; held; held = Object.getPrototypeOf(held)) delete held[name];
+    if (name in globalThis) throw new Error(name + " is still there");
+  }
+}
 
 /** Runs the plugin whose `main.js` the function `load` imports on `file`, and tells `port` what comes of it. */
 export async function run(port, { file, language }, load) {
@@ -42,6 +53,7 @@ export async function run(port, { file, language }, load) {
     language,
   };
   try {
+    shutAway();
     const { panel } = await load();
     port.postMessage({ items: await panel(file, folio) });
   } catch (error) {

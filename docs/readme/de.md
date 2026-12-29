@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Lizenz: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 und 11">
+  <img src="https://img.shields.io/badge/Linux-x86__64-d9c08a?labelColor=161920" alt="Linux">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 und 5">
   <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 oder neuer">
 </p>
@@ -32,9 +33,9 @@ Folio liest nur. Es verändert nie ein Spiel und nutzt nie das Netzwerk.
 
 ## Erste Schritte
 
-1. Lade `Folio-*-windows.zip` von der [neuesten Version](https://github.com/tonewright/folio/releases/latest) herunter und entpacke es.
+1. Lade Folio von der [neuesten Version](https://github.com/tonewright/folio/releases/latest) herunter und entpacke es: `Folio-*-windows.zip` für Windows, `Folio-*-linux.tar.gz` für Linux.
 2. Beende dein Spiel. Folio liest kein Spiel, das gerade läuft.
-3. Starte `Folio.exe` und wähle dein Spiel. Fehlt es, [füge es hinzu](#ein-spiel-hinzufügen).
+3. Starte `Folio.exe`, unter Linux `folio`, und wähle dein Spiel. Fehlt es, [füge es hinzu](#ein-spiel-hinzufügen).
 4. Wähle links einen Ordner, dann eine Datei.
 
 > [!NOTE]
@@ -42,7 +43,9 @@ Folio liest nur. Es verändert nie ein Spiel und nutzt nie das Netzwerk.
 
 Folio öffnet beim Start dein letztes Spiel. Ein anderes wählst du oben rechts.
 
-Folio braucht [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), das Windows 11 schon mitbringt.
+Unter Windows braucht Folio [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), das Windows 11 schon mitbringt. Unter Linux
+braucht es [WebKitGTK 4.1](https://webkitgtk.org): das Paket `libwebkit2gtk-4.1-0` ab Debian 12 und Ubuntu 22.04, `webkit2gtk4.1` unter Fedora
+oder `webkit2gtk-4.1` unter Arch.
 
 ## Umsehen
 
@@ -169,7 +172,7 @@ aufgebaut ist, und das [CHANGELOG](../../CHANGELOG.md), was neu ist. Für alle g
 
 ## Lizenz
 
-Folios eigener Code steht unter der [MIT-Lizenz](../../LICENSE). Eine gebaute `Folio.exe` enthält Bibliotheken unter
+Folios eigener Code steht unter der [MIT-Lizenz](../../LICENSE). Ein gebautes Folio enthält Bibliotheken unter
 GPL-3.0-or-later, deshalb gilt für ihre Weitergabe die GPL. Einzelheiten stehen in den [NOTICES](../../NOTICES.md).
 
 Unreal Engine ist eine Marke von Epic Games, Unity eine von Unity Technologies. Folio gehört weder zu diesen Firmen noch zu
