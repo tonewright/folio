@@ -2,14 +2,13 @@
 
 What a user of Folio notices in each version, newest first.
 
-## Unreleased
-
-- Folio runs on Linux. It finds games in a `Games` folder of your home folder or of a mounted disk, and those of Steam.
-
-## 0.1.0
+## 0.2.0
 
 2026-12-29
 
+The first public release.
+
+- For Windows 10 and 11, and for Linux.
 - Open Unity games as well as those of Unreal Engine: asset bundles and serialized files, scrambled ones with the game's
   tables.
 - Browse a game's archives by folder, as the game sees them or archive by archive, with thumbnails.
@@ -24,8 +23,8 @@ What a user of Folio notices in each version, newest first.
 - Open a game's archives from every folder below the ones you choose.
 - See each archive's version of a file that a patch replaced.
 - Game profiles, with presets for stock Unreal Engine, Unreal Engine 4.26 and 4.27, Wuthering Waves, and Unity 2019 or later.
-- Wuthering Waves, Neverness to Everness, Silver Palace and Zenless Zone Zero are looked for where Steam, Epic Games and
-  Kuro's launcher say they are, and in a `Games` folder.
+- Wuthering Waves, Neverness to Everness, Silver Palace and Zenless Zone Zero are looked for where Steam says they are, on
+  Windows also where Epic Games and Kuro's launcher do, and in a `Games` folder of a drive or, on Linux, of your home folder.
 - AES keys from a `.json` file as FModel's AES endpoints serve it, or from a text file.
 - Each error says in a sentence what is wrong and what to do. The details and a log on your PC help to report it.
 - Folio opens the last game again, and the lines between its panes can be dragged.

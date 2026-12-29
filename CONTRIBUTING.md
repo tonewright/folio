@@ -100,7 +100,7 @@ For maintainers:
 
 1. Put the version into `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, let npm and Cargo write it into their
    lock files, and put the date into the [CHANGELOG](CHANGELOG.md).
-2. Once GitHub has checked that commit, push the tag, such as `v0.1.0`.
+2. Once GitHub has checked that commit, push the tag, such as `v0.2.0`.
 3. GitHub tests, builds and packs that version, and drafts a release. Try the programs in its archives, then publish the draft.
 
 To pack a build of your own, run `npm run build` and `npm run pack`. It fills `local/release` with the archive for your system.
