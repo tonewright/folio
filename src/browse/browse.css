@@ -11,13 +11,14 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 0;
+  min-width: 300px;
   border: 1px solid var(--lm-line-subtle);
   border-width: 1px 0 0 1px;
 }
 .browse[data-file] .list {
-  flex: none;
-  width: clamp(230px, 21vw, 340px);
+  flex: 0 1 auto;
+  width: var(--pane-files, clamp(230px, 21vw, 340px));
+  min-width: 190px;
 }
 .kind {
   height: 24px;
@@ -31,7 +32,8 @@
 
 /* With a file open there is no room for all three. The trail above still leads to every folder. */
 @media (max-width: 1040px) {
-  .browse[data-file] .folders {
+  .browse[data-file] .folders,
+  .browse[data-file] .folders + .divider {
     display: none;
   }
 }

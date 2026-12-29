@@ -106,10 +106,12 @@ export function Folders({ session, view, act, menu }) {
       {report.locked > 0 && (
         <div className="lockedNote">
           <span>
-            {t("Locked archives need a key file.")} <b>{count(report.locked)}</b>
+            {session.active.keyfile
+              ? t("# archives are locked. Your key file has no key for them.", report.locked)
+              : t("# archives are locked. They need a key file.", report.locked)}
           </span>
           <Button size="sm" onClick={() => act.showSettings()}>
-            {t("Choose key file")}
+            {session.active.keyfile ? t("Change key file") : t("Choose key file")}
           </Button>
         </div>
       )}

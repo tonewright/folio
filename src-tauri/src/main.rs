@@ -8,6 +8,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod advice;
 mod assets;
 mod catalogue;
 mod commands;
@@ -36,7 +37,6 @@ fn main() {
         .manage(extract::Jobs::default())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            commands::sample,
             commands::games,
             commands::mount,
             commands::close,

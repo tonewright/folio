@@ -5,8 +5,9 @@ import { useState } from "react";
 import { BarButton, Button } from "@lumen/core";
 import { showFolder } from "../backend/backend";
 import { Thumbnail, useThumbnails } from "../files/thumbnail";
-import { bytes, count, diagnostic, duration, t } from "../i18n";
+import { bytes, count, diagnostic, duration, percent, t } from "../i18n";
 import { IconClose } from "../icons";
+import { Divider } from "../parts/divider";
 import { Notice } from "../parts/notice";
 import { Virtual } from "../parts/virtual";
 import { fileName } from "../paths";
@@ -87,13 +88,13 @@ function Running({ run, stop }) {
   const facts = [
     [t("Files"), files > 0 && count(done) + " / " + count(files)],
     [t("Written"), bytes(written)],
-    [t("Speed"), left !== null && t("# files/s", count(Math.max(1, Math.round(speed))))],
+    [t("Speed"), left !== null && t("# files/s", Math.max(1, Math.round(speed)))],
     [t("Time left"), left !== null && duration(left)],
   ];
   return (
     <>
       <h4>{t("Extracting")}</h4>
-      <b className="big">{Math.floor(part * 100)}%</b>
+      <b className="big">{percent(Math.floor(part * 100))}</b>
       <progress value={part} aria-label={t("Extracting")} />
       <dl>
         {facts.map(([name, value]) => (
@@ -188,12 +189,13 @@ export function Queue({ session, extraction, act }) {
           <span className="space" />
           {!run && (
             <Button size="sm" onClick={clear}>
-              {t("Clear")}
+              {t("Empty queue")}
             </Button>
           )}
         </div>
         <Entries session={session} entries={entries} amounts={amounts} remove={run ? undefined : remove} />
       </section>
+      <Divider pane="queue" label={t("Extract")} fills=".queueList" after />
       <aside className="queueSide">
         {!run && <Waiting extraction={extraction} amounts={amounts} />}
         {running && <Running run={run} stop={stop} />}

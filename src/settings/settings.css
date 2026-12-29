@@ -50,13 +50,6 @@
   flex: 1;
   overflow-wrap: anywhere;
 }
-.private {
-  color: var(--lm-fg-muted);
-  font-size: 12px;
-  line-height: 1.7;
-  margin-top: auto;
-  padding: 28px 14px 6px;
-}
 
 /* The chosen game. */
 .sheet {

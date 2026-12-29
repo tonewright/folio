@@ -63,10 +63,10 @@ export function MaterialView({ session, file, act }) {
           <div className="material">
             {textures.length > 0 &&
               section(t("Textures"), <Textures session={session} textures={textures} act={act} />)}
-            {values.length > 0 && section(t("Colours and numbers"), values)}
+            {values.length > 0 && section(t("Colours and values"), values)}
             {parent && section(t("Parent"), <PackageLink link={parent} act={act} />)}
             {!parent && !textures.length && !values.length && (
-              <Notice title={t("Nothing set here")} hint={t("Its properties may say more.")} />
+              <Notice title={t("Nothing set here")} hint={t("The Properties tab may show more.")} />
             )}
           </div>
         );

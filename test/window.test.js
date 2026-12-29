@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scrolledTo, shownRows } from "../src/parts/window.js";
+import { keptAt, scrolledTo, shownRows } from "../src/parts/window.js";
 
 const list = { top: 0, view: 100, count: 1000, height: 20 };
 
@@ -23,6 +23,14 @@ test("a list too tall for a browser still reaches its last row", () => {
   assert.equal(end.last, long.count);
   // The last row ends where the list does.
   assert.ok(Math.abs(end.offset + (end.last - end.first) * long.height - total) < 1);
+});
+
+test("what stands at the top of a list stays there when its rows change", () => {
+  const from = { ...list, per: 6, top: 200 };
+  assert.equal(keptAt(from, { ...from, per: 4, height: 30, count: 1500 }), 450);
+  const long = { ...from, count: 100_000_000, top: 4_000_000 };
+  const wide = { ...long, per: 3, count: 200_000_000 };
+  assert.ok(Math.abs(shownRows({ ...wide, top: keptAt(long, wide) }).first - 2 * shownRows(long).first) <= 2);
 });
 
 test("a row is scrolled to only as far as needed, in a list of any length", () => {

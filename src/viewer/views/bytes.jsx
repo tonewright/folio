@@ -50,7 +50,7 @@ function Bytes({ session, file, part, size, tools }) {
     <>
       <div className="viewBar">
         <FindField
-          label={t("Find text or bytes")}
+          label={t("Find text or bytes (0x1F 8B)")}
           value={text}
           onChange={(value) => {
             asked.current += 1;

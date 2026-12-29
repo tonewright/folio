@@ -6,6 +6,7 @@
 use super::budget::Budget;
 use super::output::{self, Writing};
 use super::{glb, image, json, Format, Job, Options, Picture, Problem};
+use crate::advice::told;
 use crate::assets::look::{look, Look};
 use crate::assets::model::Model;
 use crate::kind::Kind;
@@ -80,7 +81,7 @@ impl<'a> Task<'a> {
             if self.job.is_stopped() {
                 return;
             }
-            self.job.problem(Problem { path: path.clone(), why: format!("{error:#}"), original });
+            self.job.problem(Problem { path: path.clone(), why: told(&error), original });
             self.job.done.fetch_add(1, Relaxed);
         }
     }
@@ -127,7 +128,7 @@ impl<'a> Task<'a> {
             Kind::Mesh => {
                 let model = Model::read(&mut opened.load()?, true)?;
                 let glb = glb::made(self, path, &model)?;
-                let size = glb.size().context("This mesh is too large.")?;
+                let size = glb.size().context("This model is too large.")?;
                 self.create(&self.named(path, "glb"), size, |file| glb.write_to(file))
             }
             _ => self.write(&self.named(path, "json"), &json::written(&opened.load()?.package)?),
@@ -150,7 +151,7 @@ impl<'a> Task<'a> {
                 .and_then(|(bytes, _memory)| self.write(&self.named(path, extension), &bytes));
             written.map_err(|error| {
                 self.ends(&error);
-                format!("{error:#}")
+                told(&error)
             })
         };
         once(&self.pictures, (path.to_owned(), format), made).map_err(anyhow::Error::msg)

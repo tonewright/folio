@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Button, Select, Setting } from "@lumen/core";
-import { gameName, languages, t } from "../i18n";
+import { languages, t } from "../i18n";
 import { IconTrash } from "../icons";
 import { usePick } from "../parts/pick";
 import { blankGame, isComplete } from "../state/games";
@@ -13,12 +13,11 @@ import "./settings.css";
 
 const blank = () => blankGame(crypto.randomUUID());
 
-/** Folio's settings and the game profiles. `adding` starts with an empty profile in place of the open one. */
+/** Folio's settings and the game profiles. `adding` starts with an empty profile in place of a game's. */
 export function Settings({ language, onLanguage, adding, games, active, save, remove, exit }) {
-  const [profile, setProfile] = useState(() => (adding || !active ? blank() : active));
+  const [profile, setProfile] = useState(() => (adding ? blank() : (games.find((game) => game.id === active?.id) ?? games[0] ?? blank())));
   const [confirming, setConfirming] = useState(false);
   const { pick, error, forget } = usePick();
-  const sample = profile.id === "sample";
   const choose = (next) => {
     setProfile(next);
     forget();
@@ -31,9 +30,9 @@ export function Settings({ language, onLanguage, adding, games, active, save, re
       <div className="sheet">
         <div className="scroll">
           <div className="section">
-            <h1>{gameName(profile) || t("New game")}</h1>
-            <p>{sample ? t("Sample files for testing previews.") : t("Quit the game before opening its files.")}</p>
-            {!sample && <ProfileFields profile={profile} update={update} pick={pick} />}
+            <h1>{profile.name || t("New game")}</h1>
+            <p>{t("Quit the game before opening its files.")}</p>
+            <ProfileFields profile={profile} update={update} pick={pick} />
             <h4>Folio</h4>
             <Setting
               label={t("Language")}
@@ -50,7 +49,7 @@ export function Settings({ language, onLanguage, adding, games, active, save, re
           </div>
         </div>
         <footer className="actions">
-          {!sample && games.some((game) => game.id === profile.id) && (
+          {games.some((game) => game.id === profile.id) && (
             <Button
               variant={confirming ? "danger-fill" : "danger"}
               leading={<IconTrash />}

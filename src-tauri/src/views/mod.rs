@@ -15,6 +15,7 @@ pub use document::Id;
 pub use material::Parameters;
 pub use properties::{Columns, Nodes, Rows};
 
+use crate::advice::told;
 use crate::kept::Kept;
 use crate::kind::Kind;
 use crate::library::{opened, File, Library, Link, Source};
@@ -111,7 +112,7 @@ impl Viewer {
             true => {
                 if let Err(why) = package(&source, &file.path, &mut about) {
                     about.kind = Kind::Package;
-                    about.problem = Some(format!("{why:#}"));
+                    about.problem = Some(told(&why));
                 }
             }
             false => {

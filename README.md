@@ -34,10 +34,11 @@ Folio only reads. It never changes a game, and it never uses the network.
 > [!NOTE]
 > Folio has no release to download yet. Until it does, [build it](CONTRIBUTING.md#set-up).
 
-1. Start Folio. A small sample library opens, so you can try everything at once.
-2. Quit your game. Folio does not read a game that is running.
-3. Choose your game at the top right. If it is not there, [add it](#add-a-game).
-4. Choose a folder on the left, then a file.
+1. Quit your game. Folio does not read a game that is running.
+2. Start Folio and choose your game. If it is not there, [add it](#add-a-game).
+3. Choose a folder on the left, then a file.
+
+Folio opens your last game when it starts. Choose another at the top right.
 
 Folio needs [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), which Windows 11 already has.
 
@@ -76,6 +77,7 @@ A name in gold opens the file it stands for.
 | Go back and forward | **Alt+←** and **Alt+→** |
 | Turn a model, move it or come closer | Drag, **Shift** and drag, or scroll |
 | Select several files | **Ctrl** or **Shift** and click, or **Ctrl+A** |
+| Make a pane wider or narrower | Drag the line beside it. Double-click it to reset the width. |
 | Leave a search, a selection or a file | **Escape** |
 
 ## Extract files

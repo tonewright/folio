@@ -22,11 +22,12 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `assets` | What a view and an extracted file are both made from: a texture's levels, a mesh's vertices and triangles, a material's settings, a package's properties |
 | `library` | Opens a profile's archives, reports each, and reads a file as the game sees it or from one archive |
 | `catalogue` | Every path of every archive: the folders, the files below one, and those that match a search |
-| `profiles` | What a profile is, the sample's, and the games that launchers or a `Games` folder hold |
+| `profiles` | What a profile is, and the games that launchers or a `Games` folder hold |
 | `keys` | Reads the key file |
 | `process` | Refuses to read while the game runs |
 | `engine` | How each preset's files differ from the stock engine's |
 | `kind` | What kind of file one is, by its class, its extension or its first bytes |
+| `advice` | What a person is told of an error, and which setting may help |
 | `input` | Reads any file a person chooses, up to a limit |
 | `hands` | Works on several things at a time, as when archives open |
 | `kept` | Holds the last thing made, for the views that are asked for a part at a time |
@@ -34,13 +35,13 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `packet` | Writes what is not JSON |
 | `lock` | Takes a lock, also after a thread that held it has failed |
 
-`build` generates the sample library as Folio is compiled.
+`examples/sample` makes up a small game, which Folio does not carry: the tests open it, and so does `npm run pictures`.
 
 A command runs on a thread of its own pool and holds the open game by a shared pointer. Closing a game therefore never
 waits, and its files are released when the last read ends.
 
 **The catalogue** lists each archive as it opens, and keeps one sorted list of files with the archives that hold each. A
-folder is a range of that list, so it opens as fast in a game of 400,000 files as in the sample.
+folder is a range of that list, so it opens as fast in a game of 400,000 files as in one of 20.
 
 **Long things come in parts.** A list of files, a tree's branch, a table and a file's bytes are asked for by offset and
 limit, so the interface never holds more than it shows and a little beside it.
@@ -70,7 +71,7 @@ out, so the interface never holds the paths of 400,000 files.
 | `state` | Where the person is, the games, which one is open, and what is extracted |
 | `backend` | Every call to Rust, the reading of packets, and the hooks that ask and wait |
 
-Four ideas carry it:
+Five ideas carry it:
 
 - **State is a value, and a change is a function.** `state/browser.js` holds where the person is: the screen, the place
   and the places behind and ahead. A place is a folder, what is searched for in it and the open file. Each step takes
@@ -81,6 +82,8 @@ Four ideas carry it:
   the others, and `backend/supply.js` holds the pieces of what comes in parts and loads only those still wanted.
   Everything asks through these two. `state/opener.js` opens one game at a time, and of those asked for meanwhile only
   the last.
+- **A pane's width is a style.** `parts/divider.jsx` is the line between two panes. It sets a CSS variable that the pane's
+  width reads, so a drag draws nothing anew in React, and stores it. The least widths are in the panes' own styles.
 - **A long list draws what shows.** `parts/virtual.jsx` draws the files, the trees, tables, texts and bytes, and
   `parts/window.js` works out which rows those are.
 - **A text is its own key.** `t("Choose file")` looks up the English text. An error from Rust is looked up in the same
@@ -97,7 +100,7 @@ Four ideas carry it:
 - `test/locales.test.js` compares the languages with each other, with the texts the code names and with Rust's errors.
 - `test/readme.test.js` compares the README with its translations and with the interface's words, and follows every link.
 
-Nothing tests the drawing itself. Try a change of it on the sample, in a wide and a narrow window.
+Nothing tests the drawing itself. Try a change of it on the [sample](../CONTRIBUTING.md#checks), in a wide and a narrow window.
 
 ## Add a view
 

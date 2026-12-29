@@ -23,7 +23,7 @@ export function Ask({ session, extraction }) {
     <Modal label={title} className="ask" focus={go} close={cancel}>
       <section>
         <h2>{title}</h2>
-        <p>{running ? t("Another extraction still runs.") : error ? diagnostic(error) : size || "\u00a0"}</p>
+        <p>{running ? t("Another extraction is still running.") : error ? diagnostic(error) : size || "\u00a0"}</p>
         <Options options={options} setOption={setOption} />
         <footer>
           <Button onClick={cancel}>{t("Cancel")}</Button>

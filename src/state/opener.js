@@ -3,17 +3,18 @@
 
 /**
  * Opens one game at a time, and of those asked for meanwhile only the last. `open` opens one, and `done` gets its
- * `{ report }` or `{ error }` unless another was asked for.
+ * `{ report }` or `{ error }` unless another was asked for. To ask for null closes the game, in its turn like any other.
  */
 export function opener(open, done) {
+  // The one asked for last, as `{ game }`, until it is its turn.
   let wanted = null;
   let opening = false;
   return async function ask(game) {
-    wanted = game;
+    wanted = { game };
     if (opening) return;
     opening = true;
     while (wanted) {
-      const present = wanted;
+      const present = wanted.game;
       wanted = null;
       const result = await open(present).then(
         (report) => ({ report }),

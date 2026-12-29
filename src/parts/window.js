@@ -26,6 +26,15 @@ export function shownRows(list, more = 0) {
   return { total, speed, first, last, offset: Math.max(0, top + first * height - at) };
 }
 
+/**
+ * Returns where to scroll to so that what stood at the top of the list `from` stays there in the list `to`, whose rows have
+ * another height or hold more or fewer things. `per` is how many things a row holds.
+ */
+export function keptAt(from, to) {
+  const thing = ((from.top * scaled(from).speed) / from.height) * from.per;
+  return ((thing / to.per) * to.height) / scaled(to).speed;
+}
+
 /** Returns where to scroll to so that row `i` shows, moving no more than needed. */
 export function scrolledTo(list, i) {
   const { speed } = scaled(list);

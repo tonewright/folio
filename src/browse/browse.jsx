@@ -7,6 +7,7 @@ import { countKinds, searchFiles } from "../backend/backend";
 import { MarksBar } from "../extract/marks-bar";
 import { KINDS } from "../files/kinds";
 import { count, diagnostic, t } from "../i18n";
+import { Divider } from "../parts/divider";
 import { Notice } from "../parts/notice";
 import { isMarked, marked } from "../state/marks";
 import { fileEntry, listEntry, markedEntries } from "../state/queue";
@@ -79,6 +80,7 @@ export function Browse({ session, view, act, extraction, menu, files, at, scroll
   return (
     <div className="browse" data-file={file ? "" : undefined}>
       <Folders session={session} view={view} act={act} menu={menu} />
+      <Divider pane="folders" label={t("Folders")} fills={file ? ".viewer" : ".list"} />
       <section className="list" aria-label={t("Files")} aria-busy={files.pending}>
         <div className="listHead">
           <Kinds session={session} place={place} act={act} />
@@ -120,7 +122,12 @@ export function Browse({ session, view, act, extraction, menu, files, at, scroll
           <MarksBar session={session} marks={marks} query={listed} count={files.count} act={act} extraction={extraction} />
         )}
       </section>
-      {file && <Viewer session={session} file={file} view={view.view} act={act} extraction={extraction} />}
+      {file && (
+        <>
+          <Divider pane="files" label={t("Files")} fills=".viewer" />
+          <Viewer session={session} file={file} view={view.view} act={act} extraction={extraction} />
+        </>
+      )}
     </div>
   );
 }

@@ -34,10 +34,11 @@ Folio ne fait que lire. Il ne modifie jamais un jeu et n’utilise jamais le ré
 > [!NOTE]
 > Folio n’est pas encore disponible au téléchargement. En attendant, [compilez-le](../../CONTRIBUTING.md#set-up) (en anglais).
 
-1. Lancez Folio. Une petite bibliothèque d’exemple s’ouvre pour tout essayer aussitôt.
-2. Quittez votre jeu. Folio ne lit pas un jeu en cours d’exécution.
-3. Choisissez votre jeu en haut à droite. S’il n’y est pas, [ajoutez-le](#ajouter-un-jeu).
-4. Choisissez un dossier à gauche, puis un fichier.
+1. Quittez votre jeu. Folio ne lit pas un jeu en cours d’exécution.
+2. Lancez Folio et choisissez votre jeu. S’il n’y est pas, [ajoutez-le](#ajouter-un-jeu).
+3. Choisissez un dossier à gauche, puis un fichier.
+
+Au démarrage, Folio ouvre votre dernier jeu. Choisissez-en un autre en haut à droite.
 
 Folio a besoin de [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), déjà présent dans Windows 11.
 
@@ -76,6 +77,7 @@ Un nom en doré ouvre le fichier qu’il désigne.
 | Revenir en arrière et repartir en avant | **Alt+←** et **Alt+→** |
 | Tourner un modèle, le déplacer ou s’en approcher | Glissez, glissez avec **Shift**, ou faites défiler |
 | Sélectionner plusieurs fichiers | Cliquez avec **Ctrl** ou **Shift**, ou **Ctrl+A** |
+| Élargir ou rétrécir un volet | Faites glisser la ligne à côté. Double-cliquez dessus pour rétablir la largeur d’origine. |
 | Quitter une recherche, une sélection ou un fichier | **Escape** |
 
 ## Extraire des fichiers
@@ -125,7 +127,7 @@ Folio retient où se trouve le fichier, jamais ce qu’il contient.
 
 | Vous voyez | Que faire |
 | :--- | :--- |
-| **Verrouillées** à côté d’une archive | Il lui faut une clé. Après une mise à jour du jeu, prenez un nouveau fichier de clés et rouvrez le jeu. |
+| **Verrouillée** à côté d’une archive | Il lui faut une clé. Après une mise à jour du jeu, prenez un nouveau fichier de clés et rouvrez le jeu. |
 | Folio vous demande de quitter le jeu | Il ne lit rien tant que le jeu est lancé. Si vous venez de le quitter, attendez un instant. |
 | Les modèles ou les propriétés ne s’ouvrent pas | Ajoutez le **Mappage des propriétés** de cette version du jeu, ou essayez un autre **Préréglage du moteur**. |
 | Aucune géométrie n’est installée pour un modèle | Le jeu n’a pas encore téléchargé cette partie. |

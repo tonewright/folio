@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { KINDS } from "../files/kinds";
-import { gameName, t } from "../i18n";
+import { t } from "../i18n";
 import { IconArchive, IconFolder, IconGamepad, IconSearch } from "../icons";
 import { assetName, folderName } from "../paths";
 
@@ -15,8 +15,8 @@ export function describe({ pick }, { report, active }) {
   const within = (path) => [held, path.slice(0, -1)].filter(Boolean).join(" / ");
   if (pick.file) return { name: assetName(pick.file.path), at: within(folderName(pick.file.path)) };
   const of = (name) => (kind ? name + " · " + t(KINDS[kind].many) : name);
-  if (text) return { name: of("“" + text + "”"), at: held || t("All files"), Icon: IconSearch };
+  if (text) return { name: of(t("“#”", text)), at: held || t("All files"), Icon: IconSearch };
   if (folder) return { name: of(folder.split("/").at(-2)), at: within(folderName(folder.slice(0, -1))), Icon: IconFolder };
   if (held) return { name: of(held), at: t("Archive"), Icon: IconArchive };
-  return { name: of(gameName(active)), at: t("All files"), Icon: IconGamepad };
+  return { name: of(active.name), at: t("All files"), Icon: IconGamepad };
 }

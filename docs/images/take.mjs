@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-// Takes the pictures of the README in every language, of the sample library in a built Folio: `npm run pictures`.
+// Takes the pictures of the README in every language, of the sample in a built Folio: `npm run pictures`.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -15,6 +15,12 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const languages = readdirSync(join(root, "src/locales")).map((file) => basename(file, ".json"));
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const sample = join(root, "local/sample");
+const { status } = spawnSync("npm run sample", { cwd: root, shell: true, stdio: "inherit" });
+if (status) throw new Error("The sample was not made");
+const mappings = join(sample, "Study.usmap");
+const game = { id: "sample", name: "Kiln", folders: [sample], keyfile: "", mappings, engine: "ue4", process: "" };
 
 // A window with a profile of its own, so that no game or setting of whoever runs this shows.
 const profile = mkdtempSync(join(tmpdir(), "folio-pictures-"));
@@ -63,10 +69,12 @@ try {
     const { exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception.description);
   }
-  /** Sends a click to the element that `selector` finds and that holds `words`, or to the one at `at`. */
+  /** Waits for the element that `selector` finds and that holds `words`, or the one at `at`, and sends it a click. */
   async function click(selector, words = "", { at = 0, type = "click", ctrlKey = false, wait = 400 } = {}) {
-    const press = (selector, words, at, type, ctrlKey) => {
-      const found = [...document.querySelectorAll(selector)].filter((element) => element.textContent.includes(words))[at];
+    const press = async (selector, words, at, type, ctrlKey) => {
+      const find = () => [...document.querySelectorAll(selector)].filter((element) => element.textContent.includes(words))[at];
+      for (let i = 0; i < 100 && !find(); i++) await new Promise((done) => setTimeout(done, 100));
+      const found = find();
       found.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ctrlKey, clientX: 300, clientY: 300 }));
     };
     await run(press, selector, words, at, type, ctrlKey);
@@ -83,11 +91,13 @@ try {
       const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 84 });
       writeFileSync(join(folder, name + ".webp"), Buffer.from(data, "base64"));
     }
-    await run((language) => {
+    await run((language, game) => {
+      localStorage.setItem("folio.games", JSON.stringify([game]));
+      localStorage.setItem("folio.last", JSON.stringify(game.id));
       localStorage.setItem("folio.language", JSON.stringify(language));
       localStorage.setItem("folio.extract", JSON.stringify({ to: "D:\\Extracted" }));
       location.reload();
-    }, language);
+    }, language, game);
     await sleep(2500);
     for (const folder of ["Client", "Content", "Art"]) await click(".branch", folder);
     await take("browse");

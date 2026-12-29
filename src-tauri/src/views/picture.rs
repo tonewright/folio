@@ -44,7 +44,8 @@ impl Viewer {
             let texture = texture::read(&loaded.package)?;
             let full = texture.levels.first().map_or([0, 0], |level| [level.width, level.height]);
             let image = texture::decode(&texture, &mut loaded.streams, PICTURE_SIDE)?;
-            let Image { width, height, rgba } = image.context("No installed mip at or below 4096 pixels.")?;
+            let Image { width, height, rgba } =
+                image.context("This texture is only installed in sizes over 4096 pixels.")?;
             packet(&Picture { width, height, full, format: texture.format }, &rgba)
         })
     }

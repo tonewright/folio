@@ -72,7 +72,7 @@ pub fn extract(
     mut tell: impl FnMut(Progress),
 ) -> Result<Summary> {
     ensure!(to.is_dir(), "Choose a folder to extract to.");
-    ensure!(!library.is_near(to), "Choose a folder outside the game.");
+    ensure!(!library.is_near(to), "Choose a folder outside the game’s folders.");
     let groups = picks::files(library, picks)?;
     let files = groups.iter().map(|group| group.paths.len()).sum();
     ensure!(files > 0, "There is nothing to extract.");

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { BarButton, Kbd, Select } from "@lumen/core";
-import { gameName, t } from "../i18n";
+import { t } from "../i18n";
 import { IconArrowLeft, IconArrowRight, IconGrid, IconList } from "../icons";
 import { FindField } from "../parts/find-field";
 import { folderName } from "../paths";
@@ -20,7 +20,7 @@ const BackButton = ({ onClick, disabled }) => (
 function Crumbs({ place, session, act }) {
   const { archive, file } = place;
   const root =
-    archive === null ? gameName(session.active) : session.report.archives.find((row) => row.archive === archive)?.name;
+    archive === null ? session.active.name : session.report.archives.find((row) => row.archive === archive)?.name;
   const parts = (file ? folderName(file.path) : place.text ? "" : place.folder).split("/").slice(0, -1);
   const crumbs = [root, ...parts].map((name, i) => ({ name, folder: parts.slice(0, i).map((part) => part + "/").join("") }));
   return (
@@ -95,7 +95,7 @@ export function TopBar({ view, act, session, field }) {
           ariaLabel={t("Game profile")}
           className="profilePicker"
           disabled={busy}
-          options={games.map((game) => ({ value: game.id, label: gameName(game) }))}
+          options={games.map((game) => ({ value: game.id, label: game.name }))}
           value={active.id}
           onChange={(id) => session.mount(games.find((game) => game.id === id))}
         />

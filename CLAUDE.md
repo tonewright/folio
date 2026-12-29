@@ -47,7 +47,7 @@ change, and find the code and tests that already cover it.
 - Every text is in every language, in the words already used there.
 - Actions sit on the right, the primary one rightmost. One primary action a screen, never in a row.
 - Load slow things in parts or in the background, and drop answers that come too late.
-- Try a change on the sample library, in a wide and a narrow window.
+- Try a change on the sample (`npm run sample`), in a wide and a narrow window.
 
 ## Working
 

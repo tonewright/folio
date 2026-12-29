@@ -21,7 +21,7 @@ export function MarksBar({ session, marks, query, count, act, extraction }) {
       <b>{t("# selected", marked(marks, count))}</b>
       <small>{total && bytes(total.bytes)}</small>
       <span className="space" />
-      <Button onClick={act.unmark}>{t("Clear")}</Button>
+      <Button onClick={act.unmark}>{t("Deselect")}</Button>
       <Button
         onClick={() => {
           extraction.add(entries);

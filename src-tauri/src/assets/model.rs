@@ -35,7 +35,7 @@ impl Model {
         let (lods, slots, bones) = match loaded.package.find(SkeletalMesh::read)? {
             Some(mesh) => (mesh.lods, mesh.slots, mesh.skeleton),
             None => {
-                let mesh = loaded.package.find(StaticMesh::read)?.context("No installed geometry for this mesh.")?;
+                let mesh = loaded.package.find(StaticMesh::read)?.context("This model’s geometry is not installed.")?;
                 (mesh.lods, mesh.slots, Vec::new())
             }
         };
@@ -45,7 +45,7 @@ impl Model {
                 return Ok(model);
             }
         }
-        bail!("No installed geometry for this mesh.")
+        bail!("This model’s geometry is not installed.")
     }
 }
 
@@ -53,11 +53,11 @@ impl Model {
 fn level<S: ReadAt>(lod: &Lod, streams: &mut Streams<S>, skinned: bool) -> Result<Option<Model>> {
     let Some(buffers) = streams.buffers(lod)? else { return Ok(None) };
     let count = buffers.vertex_count();
-    ensure!(count <= VERTICES, "This mesh is too large.");
+    ensure!(count <= VERTICES, "This model is too large.");
     let (mut positions, mut normals) = (Vec::with_capacity(count as usize), Vec::with_capacity(count as usize));
     for vertex in 0..count {
-        let position = buffers.position(vertex).context("Incomplete vertices")?;
-        ensure!(position.iter().all(|v| v.is_finite()), "Invalid position");
+        let position = buffers.position(vertex).context("This model has too few vertices")?;
+        ensure!(position.iter().all(|v| v.is_finite()), "This model has a vertex at an invalid position");
         positions.push(position);
         let [x, y, z, _] = buffers.normal(vertex).unwrap_or_default();
         normals.push([x, y, z]);
@@ -70,7 +70,7 @@ fn level<S: ReadAt>(lod: &Lod, streams: &mut Streams<S>, skinned: bool) -> Resul
     for section in &lod.sections {
         let first = indices.len();
         for index in buffers.section_indices(section) {
-            ensure!(index < count && indices.len() < INDICES, "Invalid or oversized index buffer");
+            ensure!(index < count && indices.len() < INDICES, "The triangles of this model are damaged or too many");
             indices.push(index);
         }
         if indices.len() > first {

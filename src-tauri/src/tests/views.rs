@@ -4,6 +4,7 @@
 //! Each view of a file.
 
 use super::*;
+use crate::advice::told;
 use crate::assets::look::{look, Coverage, Look};
 use serde_json::{json, Value};
 
@@ -78,6 +79,16 @@ fn a_model_is_a_payload_with_its_counts() {
     assert!(!payload.is_empty());
     let part = &header["parts"][0];
     assert_eq!((&part["name"], &part["texture"]), (&json!("MI_JadeGlass"), &json!("Client/Content/Art/T_Jade.uasset")));
+}
+
+#[test]
+fn a_file_that_needs_mappings_asks_for_them() {
+    let mut profile = sample_profile("unmapped");
+    profile.mappings.clear();
+    let (viewer, _) = opened(profile);
+    let error = viewer.model(&File::seen("Client/Content/Art/SM_Bisque.uasset")).unwrap_err();
+    let wanted = "Choose the property mappings (.usmap) for this version in the game’s settings";
+    assert_eq!(told(&error), wanted);
 }
 
 #[test]

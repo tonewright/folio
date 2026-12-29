@@ -2,21 +2,23 @@
 // SPDX-License-Identifier: MIT
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { scrolledTo, shownRows } from "./window";
+import { keptAt, scrolledTo, shownRows } from "./window";
 import "./virtual.css";
 
 // Rows drawn beyond those that show, so that scrolling does not uncover blank ones.
 const MORE = 6;
 
 /**
- * A list that draws only the rows that show. Each of `count` rows is `height` pixels tall, and `children(i)` draws one.
+ * A list that draws only the rows that show. Each of `count` rows is `height` pixels tall and holds `per` things, and
+ * `children(i)` draws one.
  *
- * `head` stays above them and is `headHeight` pixels tall. The row `reveal` is scrolled to whenever it changes. `onRange` is
- * called with the first and the last row drawn. `scroller` is a ref to the element that scrolls.
+ * `head` stays above them and is `headHeight` pixels tall. The thing `reveal` is scrolled to whenever it changes. `onRange`
+ * is called with the first and the last row drawn. `scroller` is a ref to the element that scrolls.
  */
 export function Virtual({
   count,
   height,
+  per = 1,
   head,
   headHeight = 0,
   reveal = -1,
@@ -29,7 +31,8 @@ export function Virtual({
   const own = useRef();
   const box = scroller ?? own;
   const [{ top, view }, setPlace] = useState({ top: 0, view: 0 });
-  const list = { top, view, count, height };
+  const list = { top, view, count, height, per };
+  const before = useRef(list);
   const { total, speed, first, last, offset } = shownRows(list, MORE);
 
   useLayoutEffect(() => {
@@ -57,9 +60,16 @@ export function Virtual({
     return () => element.removeEventListener("wheel", turn);
   }, [speed]);
   useLayoutEffect(() => {
+    const from = before.current;
+    if (from.view && (from.height !== height || from.per !== per)) box.current.scrollTop = keptAt(from, list);
+  }, [height, per]);
+  useLayoutEffect(() => {
+    before.current = list;
+  });
+  useLayoutEffect(() => {
     if (reveal < 0 || !view) return;
     const element = box.current;
-    element.scrollTop = scrolledTo({ ...list, top: element.scrollTop }, reveal);
+    element.scrollTop = scrolledTo({ ...list, top: element.scrollTop }, Math.floor(reveal / per));
   }, [reveal, view > 0]);
   useEffect(() => onRange?.(first, last), [first, last, onRange && count]);
 

@@ -8,9 +8,9 @@ import { withFolder } from "../state/games";
 
 // By `Engine` in src-tauri/src/engine.rs.
 const engines = () => ({
-  stock: "Unreal Engine · " + t("Default"),
-  ue4: "UE 4.26 / 4.27 · 522",
-  kuro: "Wuthering Waves · UE4",
+  stock: t("Most Unreal Engine games"),
+  ue4: "Unreal Engine 4.26 / 4.27",
+  kuro: "Wuthering Waves",
 });
 
 const FILE_TYPES = {
@@ -28,7 +28,7 @@ function Chosen({ name, Icon, profile, update, pick }) {
       <Icon />
       <span title={path}>{path ? path.split(/[\\/]/).pop() : t("None")}</span>
       {path && (
-        <BarButton label={t("Clear file")} onClick={() => update(name, "")}>
+        <BarButton label={t("Remove file")} onClick={() => update(name, "")}>
           <IconClose />
         </BarButton>
       )}
@@ -105,19 +105,19 @@ export function ProfileFields({ profile, update, pick }) {
         />
         <Setting
           label={t("Property mappings")}
-          hint={t("Use the .usmap for this game version.")}
+          hint={t("A .usmap file for this version of the game. Most Unreal Engine 5 games need one.")}
           control={<Chosen name="mappings" Icon={IconFileCode} {...chosen} />}
         />
         <Setting
           label={t("Game process")}
-          hint={t("Pause file access while this process runs.")}
+          hint={t("The name of the game’s .exe. Folio reads nothing while it runs.")}
           control={
             <div className="lm-field">
               <input
                 aria-label={t("Game process")}
                 value={profile.process}
                 onChange={(e) => update("process", e.target.value)}
-                placeholder={t("Optional .exe name")}
+                placeholder={t("Optional")}
               />
             </div>
           }

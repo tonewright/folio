@@ -8,7 +8,7 @@ use tessitura::{Format, Image};
 use urtext_unreal::{Package, ReadAt, Streams, Texture};
 
 /// What a person is told of a texture that has none to show.
-pub const NO_LEVELS: &str = "No texture levels";
+pub const NO_LEVELS: &str = "This texture holds no picture";
 
 /// Levels of a texture as the game stores them, each half as large as the one before it.
 pub struct Levels {
@@ -24,7 +24,7 @@ pub fn read(package: &Package) -> Result<Texture> {
 
 /// Decodes the largest installed level of `texture` whose sides are at most `side` pixels.
 pub fn decode<S: ReadAt>(texture: &Texture, streams: &mut Streams<'_, S>, side: u32) -> Result<Option<Image>> {
-    let format = texture.dxgi().and_then(Format::from_dxgi).context("Texture format not supported by Tessitura")?;
+    let format = texture.dxgi().and_then(Format::from_dxgi).context("Folio cannot read this texture’s format")?;
     for level in &texture.levels {
         let (width, height) = (level.width, level.height);
         if width.max(height) > side || width.min(height) == 0 {

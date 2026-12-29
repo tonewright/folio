@@ -16,6 +16,7 @@
     "ui": "vite build",
     "build": "npm run ui && cargo build --locked --release --manifest-path src-tauri/Cargo.toml",
     "start": "npm run ui && cargo run --locked --manifest-path src-tauri/Cargo.toml",
+    "sample": "cargo run --locked --release --manifest-path src-tauri/Cargo.toml --example sample -- local/sample",
     "pictures": "node docs/images/take.mjs",
     "test": "node --test \"test/*.test.js\" && cargo test --locked --release --manifest-path src-tauri/Cargo.toml"
   },

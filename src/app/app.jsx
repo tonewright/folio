@@ -25,6 +25,7 @@ import { stored } from "../storage";
 import { Frame } from "./frame";
 import { useKeys } from "./keys";
 import { Rail } from "./rail";
+import { Start } from "./start";
 import { TopBar } from "./topbar";
 
 export function App() {
@@ -52,7 +53,7 @@ export function App() {
     },
     onOpen: (report) => act.start(report, { grid: stored("grid", true) }),
   });
-  const { report, active, busy, error } = session;
+  const { report, active, busy, finding, games, error } = session;
   const { place } = view;
   const browsing = view.screen === "browse";
   const query = queryOf(place);
@@ -92,7 +93,7 @@ export function App() {
             setLanguage(id);
           }}
           adding={view.screen === "new"}
-          games={session.games}
+          games={games}
           active={active}
           save={session.save}
           remove={(id) => {
@@ -102,21 +103,18 @@ export function App() {
           exit={act.leaveSettings}
         />
       );
-    if (busy || (!active && !error)) return <BrowseLoading />;
+    if (busy || (!active && !games.length && finding)) return <BrowseLoading />;
+    if (!active) return <Start games={games} choose={session.mount} add={() => act.showSettings("new")} />;
     if (!report)
       return (
         <Notice
           title={error ? t("Could not open archives") : t("No game open")}
           hint={diagnostic(error) || t("Choose a game to browse its files.")}
         >
-          {active && (
-            <>
-              <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
-              <Button variant="accent" onClick={() => session.mount(active)}>
-                {t("Open")}
-              </Button>
-            </>
-          )}
+          <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
+          <Button variant="accent" onClick={() => session.mount(active)}>
+            {t("Open")}
+          </Button>
         </Notice>
       );
     if (view.screen === "queue") return <Queue session={session} extraction={extraction} act={act} />;

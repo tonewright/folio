@@ -27,7 +27,7 @@ pub fn made<'m>(game: &Game<OnDisk>, path: &str, format: Picture, memory: &'m Bu
         }
         Picture::Dds => {
             let lent = memory.lend(pixels.saturating_mul(3));
-            let format = texture.dxgi().context("Texture format not supported by Tessitura")?;
+            let format = texture.dxgi().context("Folio cannot read this texture’s format")?;
             let Levels { width, height, pixels } = texture::levels(&texture, &mut loaded.streams, u32::MAX)?;
             Ok((write_dds(format, width, height, &pixels.iter().map(Vec::as_slice).collect::<Vec<_>>())?, lent))
         }

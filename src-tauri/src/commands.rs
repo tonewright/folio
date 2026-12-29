@@ -5,6 +5,7 @@
 //!
 //! A command that returns a [packet](crate::packet) returns bytes, and any other returns JSON.
 
+use crate::advice::told;
 use crate::catalogue::{Page, Query, Subfolder};
 use crate::extract::{self, Jobs, Measured, Options, Pick, Progress, Summary};
 use crate::kind::Kind;
@@ -27,8 +28,8 @@ pub type Active = Mutex<Option<Arc<Viewer>>>;
 type Reply<T> = Result<T, String>;
 type Game<'a> = State<'a, Active>;
 
-fn failure(error: impl std::fmt::Display) -> String {
-    format!("{error:#}")
+fn failure(error: impl Into<anyhow::Error>) -> String {
+    told(&error.into())
 }
 
 fn opened(game: &Active) -> Reply<Arc<Viewer>> {
@@ -53,13 +54,6 @@ async fn read<T: Send + 'static>(
 ) -> Reply<T> {
     let viewer = opened(&game)?;
     task(move || viewer.library.ensure_closed().and_then(|()| work(&viewer))).await
-}
-
-/// Returns the profile of the sample library.
-#[tauri::command]
-pub async fn sample(app: tauri::AppHandle) -> Reply<Profile> {
-    let dir = app.path().app_local_data_dir().map_err(failure)?.join("Sample");
-    task(move || profiles::sample(&dir)).await
 }
 
 /// Returns the profiles of the games found on this PC. A drive that does not answer can hold this up for a while.
@@ -206,7 +200,7 @@ pub async fn extract(
 ) -> Reply<Summary> {
     read(game, move |viewer| {
         let jobs = app.state::<Jobs>();
-        let running = jobs.start().context("Another extraction still runs.")?;
+        let running = jobs.start().context("Another extraction is still running.")?;
         // A window that has closed takes no progress.
         let tell = move |made| _ = progress.send(made);
         extract::extract(&viewer.library, &picks, &to, options, &running.job, tell)

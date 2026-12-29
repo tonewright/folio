@@ -11,7 +11,6 @@ export const IconArrowLeft = glyph(lucide.ArrowLeft);
 export const IconArrowRight = glyph(lucide.ArrowRight);
 export const IconBinary = glyph(lucide.Binary);
 export const IconBox = glyph(lucide.Box);
-export const IconBoxes = glyph(lucide.Boxes);
 export const IconBraces = glyph(lucide.Braces);
 export const IconCheck = glyph(lucide.Check);
 export const IconChevronDown = glyph(lucide.ChevronDown);

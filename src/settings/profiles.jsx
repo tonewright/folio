@@ -3,8 +3,8 @@
 
 import { useState } from "react";
 import { Button } from "@lumen/core";
-import { gameName, t } from "../i18n";
-import { IconBoxes, IconCheck, IconGamepad, IconPlus } from "../icons";
+import { t } from "../i18n";
+import { IconCheck, IconGamepad, IconPlus } from "../icons";
 import { matches } from "../paths";
 
 /** The games to choose from. `shown` is the profile whose settings show, and `active` the one of the open game. */
@@ -23,7 +23,7 @@ export function Profiles({ games, shown, active, choose, add }) {
       </label>
       <h4>{t("Game profiles")}</h4>
       {games
-        .filter((game) => matches(gameName(game), query))
+        .filter((game) => matches(game.name, query))
         .map((game) => (
           <button
             key={game.id}
@@ -31,15 +31,14 @@ export function Profiles({ games, shown, active, choose, add }) {
             data-lit={game.id === shown.id ? "" : undefined}
             onClick={() => choose(game)}
           >
-            {game.id === "sample" ? <IconBoxes size={18} /> : <IconGamepad size={18} />}
-            <span>{gameName(game)}</span>
+            <IconGamepad size={18} />
+            <span>{game.name}</span>
             {game.id === active?.id && <IconCheck size={14} />}
           </button>
         ))}
       <Button leading={<IconPlus />} onClick={add}>
         {t("Add game")}
       </Button>
-      <div className="private">{t("Profiles stay on this PC. Folio saves only the path to your key file.")}</div>
     </aside>
   );
 }

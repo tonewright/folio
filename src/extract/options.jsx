@@ -51,7 +51,7 @@ export function Options({ options, setOption }) {
           <h4>{t("Textures")}</h4>
           <div>
             {choice("textures", t("Textures"), PICTURES)}
-            <p>{textures === "png" ? t("Opens anywhere.") : t("The game’s own pixels in every size. Faster to extract.")}</p>
+            <p>{textures === "png" ? t("Opens anywhere.") : t("The texture as the game stores it, in every size. Faster to extract.")}</p>
           </div>
         </section>
       )}

@@ -22,7 +22,7 @@ fn ensure_absent(name: &str, running: &Snapshot) -> Result<()> {
         Activity::Running => bail!("Quit the game before opening its files."),
         _ => {
             let why = running.problem().map(ToString::to_string).unwrap_or_default();
-            Err(anyhow!(why).context("Could not check whether the game is running."))
+            Err(anyhow!(why).context("Could not check whether the game is running"))
         }
     }
 }
@@ -44,6 +44,6 @@ mod tests {
     fn a_game_counts_as_running_where_that_cannot_be_told() {
         let unknown = Snapshot::failed(std::io::Error::other("no list"));
         let error = ensure_absent("game", &unknown).unwrap_err();
-        assert_eq!(format!("{error:#}"), "Could not check whether the game is running.: no list");
+        assert_eq!(format!("{error:#}"), "Could not check whether the game is running: no list");
     }
 }

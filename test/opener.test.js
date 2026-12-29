@@ -27,3 +27,16 @@ test("of the games asked for while one opens, only the last opens and only it is
   await again;
   assert.deepEqual(done.at(-1), { report: "A" });
 });
+
+test("a game that is closed while it opens is closed after it, and never reported", async () => {
+  const opened = [];
+  const done = [];
+  const ask = opener(
+    async (game) => (opened.push(game), game && "report of " + game),
+    (result) => done.push(result),
+  );
+  const first = ask("a");
+  ask(null);
+  await first;
+  assert.deepEqual([opened, done], [["a", null], [{ report: null }]]);
+});

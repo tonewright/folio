@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! Writes the sample library: patterns as BC7 textures and what is made with them in a pak, a patch over it, and a vessel
-//! without a glaze in an IoStore container.
+//! A made-up game: patterns as BC7 textures and what is made with them in a pak, a patch over it, and a vessel without a
+//! glaze in an IoStore container.
 
-use crate::{study, vessel};
-use std::path::Path;
+mod study;
+mod vessel;
+
 use tessitura_encode::{encode, Quality, Target};
 use urtext_unreal_fixtures::{
     container, five_mappings, header_len, package, pak_deleting, texture, Bulk, Export, File, Shelving,
@@ -30,8 +31,8 @@ pub const GLAZES: [(&str, [f32; 3]); 15] = [
     ("Fern", [111., 189., 125.]),
 ];
 
-/// Writes the sample's archives and mappings to `dir`.
-pub fn generate(dir: &Path) {
+/// Returns the names of its archives and mappings, and what each holds.
+pub fn files() -> [(&'static str, Vec<u8>); 5] {
     let glaze = |at: usize, colour| packed(&format!("Client/Content/Art/T_{}", GLAZES[at].0), pattern(at, colour));
     let mut files: Vec<File> = (0..GLAZES.len()).flat_map(|at| glaze(at, GLAZES[at].1)).collect();
     files.extend(packed("Client/Content/Art/MI_JadeGlass", study::material()));
@@ -46,18 +47,16 @@ pub fn generate(dir: &Path) {
 
     let chunks = vessel::unglazed();
     let (toc, mut data) = container(&chunks, &Shelving { version: 3, ..Default::default() });
-    for (name, bytes) in [
+    [
         ("Art.pak", pak_deleting(&files, &[], false, None).bytes),
         ("Art_P.pak", pak_deleting(&patch, &["Client/Config/Draft.ini"], false, None).bytes),
         ("Study.utoc", toc),
         ("Study.ucas", data.remove(0)),
         ("Study.usmap", five_mappings().bytes()),
-    ] {
-        std::fs::write(dir.join(name), bytes).unwrap()
-    }
+    ]
 }
 
-/// The path of a [`File`] is static, and this program ends before that would matter.
+/// The path of a [`File`] is static, and whatever makes a sample ends soon after.
 fn file(path: String, data: Vec<u8>) -> File {
     File { path: Box::leak(path.into_boxed_str()), data, compressed: false, encrypted: None }
 }

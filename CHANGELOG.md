@@ -18,4 +18,5 @@ Not released yet.
 - Wuthering Waves, Neverness to Everness and Silver Palace are looked for where Steam, Epic Games and Kuro's launcher say
   they are, and in a `Games` folder.
 - AES keys from a `.json` file as FModel's AES endpoints serve it, or from a text file.
-- A generated sample library, and eight languages.
+- Folio opens the last game again, and the lines between its panes can be dragged.
+- Eight languages.

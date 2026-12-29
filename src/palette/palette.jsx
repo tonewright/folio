@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Kbd, Skeleton } from "@lumen/core";
 import { TYPING, useAnswer } from "../backend/answer";
 import { searchFiles } from "../backend/backend";
-import { count, diagnostic, gameName, t } from "../i18n";
+import { count, diagnostic, t } from "../i18n";
 import {
   IconArchive,
   IconBox,
@@ -51,7 +51,7 @@ export function Palette({ session, recents, act, close }) {
     act.find(q);
   }
   function commandOptions() {
-    const group = t("Navigate");
+    const group = t("Go to");
     const screens = report
       ? [
           { group, Icon: IconFolder, label: t("Folders"), run: () => act.showArchives(false) },
@@ -67,7 +67,7 @@ export function Palette({ session, recents, act, close }) {
     const profiles = games.map((game) => {
       const current = !!report && game.id === active?.id;
       const run = () => (current ? act.show("browse") : session.mount(game));
-      return { group: t("Games"), Icon: IconGamepad, label: gameName(game), current, run };
+      return { group: t("Games"), Icon: IconGamepad, label: game.name, current, run };
     });
     return [...screens, ...settings, ...profiles].filter((option) => matches(option.label, q));
   }
@@ -123,8 +123,8 @@ export function Palette({ session, recents, act, close }) {
             aria-controls="choices"
             aria-expanded="true"
             aria-activedescendant={index >= 0 ? "row" + index : undefined}
-            aria-label={t("Search files, games and commands")}
-            placeholder={t("Search files, games and commands")}
+            aria-label={t("Search files, games and screens")}
+            placeholder={t("Search files, games and screens")}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -170,13 +170,13 @@ export function Palette({ session, recents, act, close }) {
           {!found.pending && !options.length && <p>{t("No matches")}</p>}
         </div>
         <footer>
-          <span>{report && active ? gameName(active) : "Folio"}</span>
+          <span>{report && active ? active.name : "Folio"}</span>
           {total > 0 ? (
             <span>
               <Kbd>Ctrl</Kbd> + <Kbd>Enter</Kbd> {t("Show all")} · {count(total)}
             </span>
           ) : (
-            <span>↑ ↓ {t("Navigate")}</span>
+            <span>↑ ↓ {t("Select")}</span>
           )}
         </footer>
       </section>

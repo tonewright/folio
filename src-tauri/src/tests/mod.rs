@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! Tests that open whole archives: the generated sample, paks made for one claim, and an installed game where one is
+//! Tests that open whole archives: the sample of `examples/sample`, paks made for one claim, and an installed game where one is
 //! named.
 
 use crate::catalogue::Query;
@@ -9,13 +9,16 @@ use crate::engine::Engine;
 use crate::kind::Kind;
 use crate::library::{self, File, Report, Status};
 use crate::packet::unpack;
-use crate::profiles::{sample, Profile};
+use crate::profiles::Profile;
 use crate::views::{View, Viewer};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::LazyLock;
 use urtext_unreal_fixtures::{header_len, package, pak, texture, Bulk, Export, File as Packed, KEY, OTHER};
 
 mod extract;
+#[path = "../../examples/sample/library/mod.rs"]
+mod sample;
 mod views;
 
 /// Returns an empty folder. Each test has its own, as they run side by side.
@@ -63,7 +66,17 @@ fn statuses(report: &Report) -> Vec<(&str, Status)> {
 }
 
 pub fn open_sample(test: &str) -> (Viewer, Report) {
-    opened(sample(&folder(test)).unwrap())
+    opened(sample_profile(test))
+}
+
+fn sample_profile(test: &str) -> Profile {
+    static FILES: LazyLock<[(&str, Vec<u8>); 5]> = LazyLock::new(sample::files);
+    let dir = folder(test);
+    for (name, bytes) in &*FILES {
+        fs::write(dir.join(name), bytes).unwrap();
+    }
+    let mappings = text(dir.join("Study.usmap"));
+    Profile { folders: vec![text(dir)], engine: Engine::Ue4, mappings, ..Profile::default() }
 }
 
 #[test]
@@ -73,7 +86,7 @@ fn the_sample_mounts_whole_and_a_patch_removes_a_file() {
     assert_eq!(statuses(&report), names.map(|name| (name, Status::Mounted)));
     assert_eq!((report.files, report.packages), (23, 20));
     let draft = |archive| viewer.about(&File { path: "Client/Config/Draft.ini".into(), archive });
-    assert_eq!(draft(None).unwrap_err().to_string(), "This file is not mounted.");
+    assert_eq!(draft(None).unwrap_err().to_string(), "This file is not in the open archives.");
     assert_eq!(draft(Some(0)).unwrap().holders, [0]);
 }
 
@@ -90,7 +103,7 @@ fn a_replaced_file_can_still_be_read_from_its_own_archive() {
     assert_ne!(new.1, old.1);
     assert_eq!(read(Some(2)).1, new.1);
     let elsewhere = File { path: "Client/Content/Art/T_Amber.uasset".into(), archive: Some(2) };
-    assert_eq!(viewer.picture(&elsewhere).unwrap_err().to_string(), "This file is not mounted.");
+    assert_eq!(viewer.picture(&elsewhere).unwrap_err().to_string(), "This file is not in the open archives.");
 }
 
 #[test]
@@ -183,10 +196,10 @@ fn a_profile_that_cannot_open_says_why() {
         ..Profile::default()
     };
     for (profile, message) in [
-        (profile(&[]), "Choose a Paks folder.".to_owned()),
+        (profile(&[]), "Add a folder with .pak or .utoc files.".to_owned()),
         (profile(&[&dir]), "No .pak or .utoc files found.".into()),
-        (profile(&[&missing]), "Cannot open folder".into()),
-        (Profile { keyfile: missing.clone(), ..profile(&[&dir]) }, "Cannot read the selected key file".into()),
+        (profile(&[&missing]), "Cannot open this folder".into()),
+        (Profile { keyfile: missing.clone(), ..profile(&[&dir]) }, "Cannot read the key file".into()),
     ] {
         assert_eq!(library::open(profile).err().unwrap().to_string(), message);
     }

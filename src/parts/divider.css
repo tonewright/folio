@@ -1,0 +1,32 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+/* It takes no room, and lies over the hairline of the pane after it. */
+.divider {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 0;
+  outline: none;
+  touch-action: none;
+}
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px 0 -3px;
+  cursor: col-resize;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -1px 0 0;
+  pointer-events: none;
+  background: var(--lm-accent);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.divider:hover::after,
+.divider:focus-visible::after,
+.divider[data-held]::after {
+  opacity: 1;
+}

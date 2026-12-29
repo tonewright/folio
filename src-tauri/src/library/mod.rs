@@ -28,7 +28,7 @@ pub use open::{open, Report};
 pub use read::opened;
 
 /// What a person is told of a file that no archive holds.
-pub const NOT_MOUNTED: &str = "This file is not mounted.";
+pub const NOT_MOUNTED: &str = "This file is not in the open archives.";
 
 /// One file of the open game.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -121,7 +121,7 @@ impl Library {
     }
 
     fn matching(&self, query: &Query) -> Result<Arc<Vec<Row>>> {
-        ensure!(query.kind.is_none() || self.can_sort(query), "Too many files to sort by kind.");
+        ensure!(query.kind.is_none() || self.can_sort(query), "Too many files to filter by kind.");
         Ok(self.every(query))
     }
 

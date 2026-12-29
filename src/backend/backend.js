@@ -12,9 +12,6 @@ import { readPacket, readPackets } from "./packet";
 /** Runs a command that returns bytes. */
 const invokeBytes = async (command, args) => new Uint8Array(await invoke(command, args));
 
-/** Returns the sample's profile. */
-export const findSample = () => invoke("sample");
-
 /** Returns the profiles of the games found on this PC, which can take a while with a slow drive. */
 export const findGames = () => invoke("games");
 

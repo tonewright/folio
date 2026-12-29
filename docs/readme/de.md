@@ -34,10 +34,11 @@ Folio liest nur. Es verändert nie ein Spiel und nutzt nie das Netzwerk.
 > [!NOTE]
 > Folio gibt es noch nicht zum Herunterladen. Bis dahin kannst du es [selbst bauen](../../CONTRIBUTING.md#set-up) (Englisch).
 
-1. Starte Folio. Eine kleine Beispielbibliothek öffnet sich, damit du alles sofort ausprobieren kannst.
-2. Beende dein Spiel. Folio liest kein Spiel, das gerade läuft.
-3. Wähle dein Spiel oben rechts. Fehlt es dort, [füge es hinzu](#ein-spiel-hinzufügen).
-4. Wähle links einen Ordner, dann eine Datei.
+1. Beende dein Spiel. Folio liest kein Spiel, das gerade läuft.
+2. Starte Folio und wähle dein Spiel. Fehlt es, [füge es hinzu](#ein-spiel-hinzufügen).
+3. Wähle links einen Ordner, dann eine Datei.
+
+Folio öffnet beim Start dein letztes Spiel. Ein anderes wählst du oben rechts.
 
 Folio braucht [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), das Windows 11 schon mitbringt.
 
@@ -76,6 +77,7 @@ Ein Name in Gold öffnet die Datei, für die er steht.
 | Zurück und vorwärts gehen | **Alt+←** und **Alt+→** |
 | Ein Modell drehen, verschieben oder näher holen | Ziehen, mit **Shift** ziehen oder scrollen |
 | Mehrere Dateien auswählen | Klicken mit **Ctrl** oder **Shift**, oder **Ctrl+A** |
+| Einen Bereich breiter oder schmaler machen | Die Linie daneben ziehen. Ein Doppelklick darauf setzt die Breite zurück. |
 | Suche, Auswahl oder Datei verlassen | **Escape** |
 
 ## Dateien extrahieren

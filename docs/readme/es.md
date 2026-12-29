@@ -34,10 +34,11 @@ Folio solo lee. Nunca cambia un juego y nunca usa la red.
 > [!NOTE]
 > Todavía no hay una versión de Folio para descargar. Mientras tanto, puedes [compilarlo](../../CONTRIBUTING.md#set-up) (en inglés).
 
-1. Abre Folio. Se abre una pequeña biblioteca de ejemplo para que lo pruebes todo al momento.
-2. Cierra tu juego. Folio no lee un juego que se está ejecutando.
-3. Elige tu juego arriba a la derecha. Si no está, [añádelo](#añadir-un-juego).
-4. Elige una carpeta a la izquierda y luego un archivo.
+1. Cierra tu juego. Folio no lee un juego que se está ejecutando.
+2. Abre Folio y elige tu juego. Si no está, [añádelo](#añadir-un-juego).
+3. Elige una carpeta a la izquierda y luego un archivo.
+
+Al iniciarse, Folio abre tu último juego. Elige otro arriba a la derecha.
 
 Folio necesita [WebView2](https://developer.microsoft.com/microsoft-edge/webview2), que Windows 11 ya incluye.
 
@@ -77,6 +78,7 @@ Un nombre en dorado abre el archivo al que se refiere.
 | Ir atrás y adelante | **Alt+←** y **Alt+→** |
 | Girar un modelo, moverlo o acercarte | Arrastra, arrastra con **Shift** o usa la rueda |
 | Seleccionar varios archivos | Haz clic con **Ctrl** o **Shift**, o pulsa **Ctrl+A** |
+| Ensanchar o estrechar un panel | Arrastra la línea que tiene al lado. Haz doble clic en ella para restablecer el ancho. |
 | Salir de una búsqueda, una selección o un archivo | **Escape** |
 
 ## Extraer archivos
@@ -126,7 +128,7 @@ Folio recuerda dónde está el archivo, nunca lo que contiene.
 
 | Ves esto | Qué hacer |
 | :--- | :--- |
-| **Bloqueados** junto a un archivo de juego | Necesita una clave. Tras una actualización, consigue un archivo de claves nuevo y vuelve a abrir el juego. |
+| **Bloqueado** junto a un archivo de juego | Necesita una clave. Tras una actualización, consigue un archivo de claves nuevo y vuelve a abrir el juego. |
 | Folio te pide que cierres el juego | No lee nada mientras el juego se ejecuta. Si acabas de cerrarlo, espera un momento. |
 | Los modelos o las propiedades no se abren | Añade el **Mapeo de propiedades** de esta versión del juego, o prueba otro **Preajuste del motor**. |
 | Un modelo no tiene geometría instalada | El juego aún no ha descargado esa parte. |

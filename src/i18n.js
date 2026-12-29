@@ -51,19 +51,27 @@ export function t(key, value) {
 
 export const count = (n) => n.toLocaleString(locale);
 
+/** `n` of a hundred, such as "50%". */
+export const percent = (n) => (n / 100).toLocaleString(locale, { style: "percent" });
+
 /** A time such as "12 s" or "3 min". */
 export function duration(seconds) {
   const [value, unit] = seconds < 90 ? [seconds, "second"] : [seconds / 60, "minute"];
   return Math.max(1, Math.round(value)).toLocaleString(locale, { style: "unit", unit, unitDisplay: "short" });
 }
 
+const UNITS = {
+  en: ["B", "KB", "MB", "GB", "TB"],
+  fr: ["o", "Ko", "Mo", "Go", "To"],
+  uk: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+};
+
 /** A size of `n` bytes, such as "1.4 MB". */
 export function bytes(n) {
-  const units = ["B", "KB", "MB", "GB", "TB"];
+  const units = UNITS[locale] ?? UNITS.en;
   const power = n < 1024 ? 0 : Math.min(units.length - 1, Math.floor(Math.log2(n) / 10));
   return (n / 1024 ** power).toLocaleString(locale, { maximumFractionDigits: power ? 1 : 0 }) + " " + units[power];
 }
-export const gameName = (g) => (g.id === "sample" ? t("Sample library") : g.name);
 
 /**
  * Translates an error from Rust: a sentence, then its causes, each after ": ". What the engine or the system says stays as

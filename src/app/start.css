@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+.startGames {
+  display: grid;
+  width: 320px;
+  max-height: 50vh;
+  margin: 0 auto 16px;
+  overflow: auto;
+}
+.startGames button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  --lm-bed-hover: var(--lm-state-hover);
+  --lm-bed-active: var(--lm-state-active);
+}

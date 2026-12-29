@@ -17,7 +17,7 @@ import {
 /** The name of one file of each kind, the name of many, and its icon. */
 export const KINDS = {
   texture: { label: "Texture", many: "Textures", Icon: IconImage },
-  mesh: { label: "Mesh", many: "Meshes", Icon: IconBox },
+  mesh: { label: "Model", many: "Models", Icon: IconBox },
   material: { label: "Material", many: "Materials", Icon: IconCircleDot },
   table: { label: "Data table", many: "Data tables", Icon: IconTable },
   package: { label: "Package", many: "Other packages", Icon: IconBraces },

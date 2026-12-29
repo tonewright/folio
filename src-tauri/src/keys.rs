@@ -18,8 +18,8 @@ pub fn read(path: &str) -> Result<Keys> {
     if path.is_empty() {
         return Ok(Keys::default());
     }
-    let unreadable = "Cannot read the selected key file";
-    let bytes = input::read(path, BYTES, unreadable, "Key file exceeds 1 MiB.")?;
+    let unreadable = "Cannot read the key file";
+    let bytes = input::read(path, BYTES, unreadable, "The key file is larger than 1 MB.")?;
     parse(std::str::from_utf8(&bytes).context(unreadable)?)
 }
 

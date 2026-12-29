@@ -64,7 +64,7 @@ impl Row {
 /// Opens the archives in a profile's folders. An archive that cannot be opened is reported and left out.
 pub fn open(profile: Profile) -> Result<(Library, Report)> {
     process::ensure_closed(&profile.process)?;
-    ensure!(!profile.folders.is_empty(), "Choose a Paks folder.");
+    ensure!(!profile.folders.is_empty(), "Add a folder with .pak or .utoc files.");
     let keys = keys::read(&profile.keyfile)?;
 
     let (mut rows, mut listings, mut places) = (Vec::new(), Vec::new(), Vec::new());
@@ -108,7 +108,8 @@ pub fn game(mounted: Mounted<OnDisk>, profile: &Profile) -> Result<Game<OnDisk>>
 }
 
 fn mappings(path: &str) -> Result<Mappings> {
-    ensure!(path.to_ascii_lowercase().ends_with(".usmap"), "Select a .usmap file.");
-    let bytes = input::read(path, MAPPINGS_BYTES, "Cannot read mappings", "Mappings file exceeds 256 MiB.")?;
-    Mappings::read(&bytes).context("Cannot read mappings")
+    ensure!(path.to_ascii_lowercase().ends_with(".usmap"), "The property mappings must be a .usmap file.");
+    let bytes =
+        input::read(path, MAPPINGS_BYTES, "Cannot read the .usmap file", "The .usmap file is larger than 256 MB.")?;
+    Mappings::read(&bytes).context("Cannot read the .usmap file")
 }

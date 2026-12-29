@@ -7,13 +7,8 @@ rust-version = "1.95"
 license = "MIT"
 repository = "https://github.com/tonewright/folio"
 publish = false
-build = "build/main.rs"
 
 [build-dependencies]
-urtext-ids = { path = "../../urtext/crates/unreal/ids" }
-urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
-tessitura = { path = "../../tessitura/crates/tessitura" }
-tessitura-encode = { path = "../../tessitura/crates/tessitura-encode" }
 tauri-build = "2.8"
 
 [dependencies]
@@ -33,7 +28,9 @@ png = "0.18"
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
+urtext-ids = { path = "../../urtext/crates/unreal/ids" }
 urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
+tessitura-encode = { path = "../../tessitura/crates/tessitura-encode" }
 
 [profile.dev]
 debug = 0

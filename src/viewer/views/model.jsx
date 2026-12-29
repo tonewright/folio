@@ -7,7 +7,7 @@ import { controls, orbit, plain, shading, STUDIO, Viewer } from "@tonewright/sce
 import { load, read } from "@tonewright/scena/wire";
 import { keyOf } from "../../backend/answer";
 import { readModel } from "../../backend/backend";
-import { count, t } from "../../i18n";
+import { count, percent, t } from "../../i18n";
 import { IconScan, IconSun } from "../../icons";
 import { Facts, Loaded } from "../loaded";
 import { PreviewSkeleton } from "../skeleton";
@@ -144,17 +144,17 @@ function Model({ item }) {
           ariaLabel={t("Shading")}
         />
         <ToolBar label={t("Viewport")}>
-          <ToolName icon={<IconSun />}>{t("Studio")}</ToolName>
+          <ToolName icon={<IconSun />}>{t("Light")}</ToolName>
           <Slider
             inline
             hideLabel
-            label={t("Lighting")}
+            label={t("Light")}
             min={20}
             max={175}
             value={gain}
             disabled={!MODES[mode].lit}
             onChange={setGain}
-            format={(n) => n + "%"}
+            format={percent}
           />
           <ToolBarGap />
           <BarButton

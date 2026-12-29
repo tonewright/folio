@@ -114,7 +114,8 @@ export function FileList({ session, count, fileAt, see, folder = "", open, at = 
           key={grid ? "grid" : "list"}
           count={Math.ceil(count / columns)}
           height={height}
-          reveal={last.current < 0 ? -1 : Math.floor(last.current / columns)}
+          per={columns}
+          reveal={last.current}
           scroller={scroller}
           onRange={(first, last) => {
             setRange((old) => (old[0] === first * columns && old[1] === last * columns ? old : [first * columns, last * columns]));

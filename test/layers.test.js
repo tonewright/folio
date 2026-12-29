@@ -29,7 +29,7 @@ const RUST = [
   ["library"],
   ["catalogue", "keys", "process", "profiles"],
   ["engine", "input", "kind"],
-  ["hands", "kept", "names", "packet"],
+  ["advice", "hands", "kept", "names", "packet"],
   ["lock"],
 ];
 

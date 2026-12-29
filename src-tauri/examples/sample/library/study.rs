@@ -3,7 +3,7 @@
 
 //! What the sample makes of its glazes: a material, a data table, a data asset and files that are no packages.
 
-use crate::sample::GLAZES;
+use super::GLAZES;
 use urtext_unreal_fixtures::{package_of, Export, Import, Tagged, W};
 
 pub const INI: &str = "\

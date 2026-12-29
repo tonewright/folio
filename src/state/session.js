@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { closeGame, findGames, findSample, mountGame } from "../backend/backend";
+import { closeGame, findGames, mountGame } from "../backend/backend";
 import { store, stored } from "../storage";
 import { withFolders, withFound, withGame, withoutGame } from "./games";
 import { opener } from "./opener";
@@ -12,18 +12,19 @@ const CLOSED = { report: null, busy: false, error: "" };
 /**
  * The games and the one that is open. `onReset` runs as a game closes, and `onOpen` with the report of one that opened.
  *
- * `active` is the last game asked for, and `report` is null unless it is open. `id` tells one opening from the next.
+ * `active` is the last game asked for, and `report` is null unless it is open. `id` tells one opening from the next. While
+ * `finding`, games of this PC may still be added.
  */
 export function useSession({ onReset, onOpen }) {
-  const [sample, setSample] = useState(null);
   const [saved, setSaved] = useState(() => stored("games", []));
   const [active, setActive] = useState(null);
+  const [finding, setFinding] = useState(true);
   const [state, setState] = useState(CLOSED);
   const id = useRef(0);
 
   const open = useMemo(
     () =>
-      opener(mountGame, ({ report, error }) => {
+      opener((game) => (game ? mountGame(game) : closeGame()), ({ report, error }) => {
         if (report) onOpen(report);
         setState({ ...CLOSED, report: report ?? null, error: error ?? "" });
       }),
@@ -36,29 +37,29 @@ export function useSession({ onReset, onOpen }) {
   }
   function mount(game) {
     setActive(game);
+    store("last", game.id);
     reset({ ...CLOSED, busy: true });
     open(game);
   }
-  async function close() {
-    await closeGame();
+  function close() {
+    store("last", null);
     reset(CLOSED);
+    open(null);
   }
 
   useEffect(() => {
-    findSample()
-      .then((game) => {
-        setSample(game);
-        mount(game);
-      })
-      .catch((error) => setState({ ...CLOSED, error: String(error) }));
+    const last = saved.find((game) => game.id === stored("last", null));
+    if (last) mount(last);
     findGames()
       .then((found) => {
-        const held = stored("games", null);
-        // Games are added until one is stored. From then on the list is the person's own.
-        const all = held ? withFolders(held, found) : withFound([], found);
+        // The person may have added one since.
+        const held = stored("games", []);
+        // Games are added while there are none. From then on the list is the person's own.
+        const all = saved.length ? withFolders(held, found) : withFound(held, found);
         if (all.length) change(all);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setFinding(false));
   }, []);
 
   function change(next) {
@@ -68,27 +69,22 @@ export function useSession({ onReset, onOpen }) {
   return {
     ...state,
     id: id.current,
-    /** The sample, which is never stored, and the person's own. */
-    games: sample ? [sample, ...saved] : saved,
+    games: saved,
     active,
+    finding,
     mount,
     close,
     /** Stores a game, new or changed, and opens it. */
     save(game) {
-      if (game.id !== sample?.id) change(withGame(saved, game));
+      change(withGame(saved, game));
       mount(game);
     },
-    /** Forgets a game. If it was the active one, another opens. */
+    /** Forgets a game, and closes it if it was the active one. */
     remove(gameId) {
-      const next = withoutGame(saved, gameId);
-      change(next);
+      change(withoutGame(saved, gameId));
       if (gameId !== active?.id) return;
-      const other = sample ?? next[0];
-      if (other) mount(other);
-      else {
-        setActive(null);
-        close();
-      }
+      setActive(null);
+      close();
     },
   };
 }

@@ -155,7 +155,7 @@ fn a_mesh_whose_bones_have_no_place_is_not_converted() {
         data[at..at + 4].copy_from_slice(&f32::NAN.to_le_bytes());
     };
     let (made, glb) = extracted_body("extract-lost", lost);
-    assert!(made.listed[0].why.starts_with("Invalid skeleton"), "{}", made.listed[0].why);
+    assert!(made.listed[0].why.starts_with("The skeleton of this model is damaged"), "{}", made.listed[0].why);
     assert!(!glb.exists());
 }
 

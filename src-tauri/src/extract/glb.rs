@@ -20,7 +20,7 @@ const SET: usize = 4;
 /// Returns the file of the mesh at `path`. The pictures of its materials are written beside it, each where its own package
 /// lies, and named by the way there.
 pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
-    let (mut file, attributes, corners) = drawn(model).context("This mesh is too large.")?;
+    let (mut file, attributes, corners) = drawn(model).context("This model is too large.")?;
     let mut materials = Materials::default();
     let part = |(&(slot, _), indices)| json!({ "attributes": attributes, "indices": indices, "material": materials.of(task, path, model, slot) });
     let primitives: Vec<_> = model.parts.iter().zip(corners).map(part).collect();
@@ -30,7 +30,7 @@ pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
     let mut nodes: Vec<Value> = model.bones.iter().map(node).collect();
     for (at, bone) in model.bones.iter().enumerate() {
         if let Some(parent) = bone.parent {
-            let parent = nodes.get_mut(usize::from(parent)).context("Invalid skeleton")?;
+            let parent = nodes.get_mut(usize::from(parent)).context("The skeleton of this model is damaged")?;
             match parent["children"].as_array_mut() {
                 Some(children) => children.push(at.into()),
                 None => parent["children"] = json!([at]),
@@ -50,7 +50,7 @@ pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
     if !model.bones.is_empty() {
         let inverse: Vec<_> = inverses(&model.bones)?.iter().map(columns).collect();
         let joints: Vec<_> = (0..model.bones.len()).collect();
-        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context("Invalid skeleton")? }]);
+        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context("The skeleton of this model is damaged")? }]);
         nodes[model.bones.len()]["skin"] = json!(0);
     }
     if !materials.images.is_empty() {
@@ -61,7 +61,7 @@ pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
         document["samplers"] = json!([{ "magFilter": 9729, "minFilter": 9987 }]);
     }
     document["nodes"] = nodes.into();
-    file.finish_glb(document).context("This mesh is too large.")
+    file.finish_glb(document).context("This model is too large.")
 }
 
 /// Returns the numbers of a mesh, with the attributes of its vertices and the indices of each part. They are checked where a

@@ -17,7 +17,7 @@ body:
     id: game
     attributes:
       label: Game
-      description: The game and its version, and its Unreal Engine version if you know it. Leave this out if it happens in the sample library too.
+      description: The game and its version, and its Unreal Engine version if you know it.
   - type: input
     id: file
     attributes:

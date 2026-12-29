@@ -37,7 +37,9 @@ pub fn inverses(bones: &[Bone]) -> Result<Vec<Matrix>> {
     for bone in bones {
         let own = matrix(&bone.pose);
         whole.push(match bone.parent {
-            Some(parent) => product(whole.get(usize::from(parent)).context("Invalid skeleton")?, &own),
+            Some(parent) => {
+                product(whole.get(usize::from(parent)).context("The skeleton of this model is damaged")?, &own)
+            }
             None => own,
         });
     }

@@ -53,6 +53,9 @@ cargo fmt --check --manifest-path src-tauri/Cargo.toml
 cargo clippy --locked --release --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
 ```
 
+To try Folio without a game, run `npm run sample`. It makes up a small one in `local/sample`. Add that folder as a game, with
+the `Study.usmap` in it as its property mappings and the preset for Unreal Engine 4.26.
+
 To test on an installed game, close it and run:
 
 ```powershell
@@ -75,7 +78,7 @@ To add a language, add its file to `src/locales`, its name to `src/i18n.js` and 
 
 ## Update the README's pictures
 
-If your change shows in the pictures, take them again and look at each. They show the sample library, never a game.
+If your change shows in the pictures, take them again and look at each. They show the sample, never a real game.
 
 ```powershell
 npm run build

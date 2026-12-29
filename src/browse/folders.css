@@ -4,9 +4,10 @@
 .folders {
   display: flex;
   flex-direction: column;
-  flex: none;
+  flex: 0 1 auto;
   gap: 10px;
-  width: clamp(220px, 20vw, 320px);
+  width: var(--pane-folders, clamp(220px, 20vw, 320px));
+  min-width: 180px;
   padding: 10px 10px 12px 2px;
   border-top: 1px solid var(--lm-line-subtle);
 }

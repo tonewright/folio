@@ -5,12 +5,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blankGame, isComplete, withFolder, withFolders, withFound, withGame, withoutGame } from "../src/state/games.js";
 
-const games = [{ id: "sample" }, { id: "a", name: "A" }];
+const games = [{ id: "other" }, { id: "a", name: "A" }];
 
 test("saving a game replaces the one with its id, or adds it", () => {
-  assert.deepEqual(withGame(games, { id: "a", name: "B" }), [{ id: "sample" }, { id: "a", name: "B" }]);
+  assert.deepEqual(withGame(games, { id: "a", name: "B" }), [{ id: "other" }, { id: "a", name: "B" }]);
   assert.deepEqual(withGame(games, { id: "b" }), [...games, { id: "b" }]);
-  assert.deepEqual(withoutGame(games, "a"), [{ id: "sample" }]);
+  assert.deepEqual(withoutGame(games, "a"), [{ id: "other" }]);
 });
 
 test("a game needs a name and a folder", () => {
