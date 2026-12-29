@@ -49,6 +49,7 @@ const SCENE: &str = "1 f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1 GameObject
 23 17171717171717171717171717171717 MeshRenderer
   m_GameObject: PPtr<GameObject>
   m_Enabled: bool, aligned
+  m_CastShadows: UInt8, aligned
   m_Materials: vector
     Array: Array, aligned
       size: int
@@ -125,6 +126,11 @@ fn transform(owner: i64, at: [f32; 3], children: &[i64], father: i64) -> Vec<u8>
     placed.all(children).to(father).0
 }
 
+/// A renderer of the object `owner` with one material, which casts shadows in the way `shadows`.
+fn mesh_renderer(owner: i64, shadows: u32) -> Vec<u8> {
+    Out::default().to(owner).word(1).word(shadows).all(&[21]).0
+}
+
 /// One triangle that faces against Z, clockwise as Unity has it, with every vertex on bone 0 if `skinned`.
 fn mesh(skinned: bool) -> MadeMesh {
     let corners = [[0f32, 0., 0.], [0., 1., 0.], [1., 0., 0.]];
@@ -146,7 +152,7 @@ fn mesh(skinned: bool) -> MadeMesh {
     MadeMesh {
         sections: vec![[0, 3, 0, 0, 0, 3]],
         bind_poses: if skinned { vec![identity] } else { Vec::new() },
-        bones: if skinned { vec![1] } else { Vec::new() },
+        bones: if skinned { vec![crc32fast::hash(b"Brim")] } else { Vec::new() },
         indices: [0u16, 1, 2].map(u16::to_le_bytes).concat(),
         vertices: 3,
         channels,
@@ -159,6 +165,11 @@ fn mesh(skinned: bool) -> MadeMesh {
 const PIXELS: [u8; 8] = [255, 0, 0, 255, 0, 0, 255, 255];
 
 fn scene() -> Archive {
+    Archive::of(vec![("CAB-1", hat(43, mesh(true)).bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())])
+}
+
+/// The hat, whose renderer refers to the mesh numbered `drawn`, and is drawn as `shape`.
+fn hat(drawn: i64, shape: MadeMesh) -> Serialized {
     let to = [2.0f32, 0., 0.];
     let key = |time: f32, at: [f32; 3]| (time, [&at[..], &to, &to].concat(), 0, vec![0.; 6]);
     let curve = MadeCurve {
@@ -171,7 +182,7 @@ fn scene() -> Archive {
     let wool = MadeMaterial { queue: 2450, textures: vec![("_MainTex", 28, [1., 1., 0., 0.])], ..Default::default() };
     let felt =
         MadeTexture { size: (1, 2), space: 1, stream: (4, 8, "archive:/CAB-1/CAB-1.resS"), ..Default::default() };
-    let kinds: [(i32, u8); 11] = [
+    let kinds: [(i32, u8); 12] = [
         (1, 0xf1),
         (4, 0xf4),
         (137, 137),
@@ -183,24 +194,25 @@ fn scene() -> Archive {
         (23, 23),
         (142, 142),
         (49, 49),
+        (205, 205),
     ];
     let paths = [("assets/hats/hat.prefab", 0, 1), ("assets/hats/nod.anim", 0, 74), ("assets/hats/read:me.txt", 0, 49)];
     let objects: Vec<(i64, u32, Vec<u8>)> = vec![
         (1, 0, node("Hat", true, &[2, 3])),
         (2, 1, transform(1, [0.; 3], &[5, 7, 14], 0)),
-        (3, 2, skinned_renderer(43, &[5], 5)),
+        (3, 2, skinned_renderer(drawn, &[5], 5)),
         (4, 0, node("Brim", true, &[5])),
         (5, 1, transform(4, [1., 2., 3.], &[], 2)),
         (6, 0, node("Pin", true, &[7, 8, 9])),
         (7, 1, transform(6, [0., 0., 9.], &[], 2)),
         (8, 7, Out::default().to(6).to(44).0),
-        (9, 8, Out::default().to(6).word(1).all(&[21]).0),
+        (9, 8, mesh_renderer(6, 1)),
         // The game shows this one only at times.
         (13, 0, node("Rain", false, &[14, 15, 16])),
         (14, 1, transform(13, [0.; 3], &[], 2)),
         (15, 7, Out::default().to(13).to(44).0),
-        (16, 8, Out::default().to(13).word(1).all(&[21]).0),
-        (43, 3, mesh(true).bytes()),
+        (16, 8, mesh_renderer(13, 1)),
+        (43, 3, shape.bytes()),
         (44, 3, mesh(false).bytes()),
         (21, 4, wool.bytes()),
         (28, 5, felt.bytes()),
@@ -208,13 +220,12 @@ fn scene() -> Archive {
         (49, 10, Out::default().text("read:me").text("Wear it well.").0),
         (142, 9, bundle(&paths)),
     ];
-    let file = Serialized {
+    Serialized {
         trees: false,
         kinds: kinds.map(|(class, hash)| Typed { class, hash: [hash; 16], nodes: Vec::new() }).into(),
         objects,
         ..Serialized::default()
-    };
-    Archive::of(vec![("CAB-1", file.bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())])
+    }
 }
 
 fn profile(test: &str, archive: &[u8]) -> Profile {
@@ -293,7 +304,101 @@ fn a_mesh_by_itself_has_the_bones_and_the_materials_of_what_draws_it() {
     let read = |path: &str| viewer.library.asset(&File::seen(path), |reader, path| reader.model(path)).unwrap();
     let model = read("StreamingAssets/hats.ab/Hat.Mesh");
     assert_eq!((model.bones.len(), model.positions[0]), (2, [1., 2., 3.]));
-    assert_eq!(read("StreamingAssets/hats.ab/Hat #44.Mesh").bones.len(), 0);
+    // What shows a mesh that no bone moves is found by its name.
+    let pin = read("StreamingAssets/hats.ab/Hat #44.Mesh");
+    assert_eq!((pin.bones.len(), pin.positions[1], &*pin.slots[0].name), (0, [0., 1., 0.], "Wool"));
+}
+
+/// Returns how many parts the model of the hat has once objects of its file are `put` in, each in place of the one of its number.
+fn parts(test: &str, put: Vec<(i64, u32, Vec<u8>)>) -> usize {
+    let mut file = hat(43, mesh(true));
+    for object in put {
+        file.objects.retain(|(id, ..)| *id != object.0);
+        file.objects.push(object);
+    }
+    let viewer = opened(profile(test, &Archive::of(vec![("CAB-1", file.bytes())]).bytes())).0;
+    viewer.library.asset(&File::seen(HAT), |reader, path| reader.model(path)).unwrap().parts.len()
+}
+
+#[test]
+fn what_a_renderer_has_for_shadows_or_without_a_material_is_not_shown() {
+    let twice = MadeMesh { sections: vec![[0, 3, 0, 0, 0, 3]; 2], ..mesh(false) };
+    let shadow = [Out::default().text("Wool_Shadow").0, MadeMaterial::default().bytes()[8..].to_vec()].concat();
+    // The hat and its pin have a part each.
+    assert_eq!(parts("unity-shown", Vec::new()), 2);
+    assert_eq!(parts("unity-shown-sections", vec![(44, 3, twice.bytes())]), 2);
+    assert_eq!(parts("unity-shown-caster", vec![(9, 8, mesh_renderer(6, 3))]), 1);
+    assert_eq!(parts("unity-shown-shadow", vec![(21, 4, shadow)]), 1);
+    // If nothing else is there, it is.
+    let hat = (1, 0, node("Hat", true, &[2]));
+    assert_eq!(parts("unity-shown-alone", vec![hat, (9, 8, mesh_renderer(6, 3))]), 1);
+}
+
+#[test]
+fn the_names_of_its_objects_tell_the_levels_of_a_model_that_does_not_say_how_it_stores_them() {
+    let levels = (12, 11, vec![0; 16]);
+    let hat = (1, 0, node("Hat", true, &[2, 3, 12]));
+    let pin = |name| (6, 0, node(name, true, &[7, 8, 9]));
+    assert_eq!(parts("unity-levels-near", vec![levels.clone(), hat.clone(), pin("Pin_LOD0")]), 2);
+    let far = pin("Hat_LOD2");
+    let near = (4, 0, node("Hat_LOD1", true, &[5]));
+    // The nearest that is there counts as near, whatever its number.
+    assert_eq!(parts("unity-levels-lone", vec![levels.clone(), hat.clone(), pin("Pin_LOD1")]), 2);
+    assert_eq!(parts("unity-levels-far", vec![levels, hat, near, far]), 1);
+}
+
+/// Opens the hat with a renderer that refers to no mesh, beside a mesh of its name with the bone `bone`.
+fn apart(test: &str, bone: &str) -> Viewer {
+    let shape = MadeMesh {
+        // The renderer has no material for the first.
+        sections: vec![[0, 3, 0, 0, 0, 3]; 2],
+        bones: vec![crc32fast::hash(bone.as_bytes())],
+        ..mesh(true)
+    };
+    let pixels = [&[9; 4][..], &PIXELS].concat();
+    opened(profile(test, &Archive::of(vec![("CAB-1", hat(0, shape).bytes()), ("CAB-1.resS", pixels)]).bytes())).0
+}
+
+#[test]
+fn a_renderer_without_a_mesh_draws_the_one_called_like_its_object_whose_bones_the_model_has() {
+    let parts = |viewer: &Viewer, path: &str| {
+        let model = viewer.library.asset(&File::seen(path), |reader, path| reader.model(path)).unwrap();
+        (model.bones.len(), model.parts.len(), model.positions[0])
+    };
+    let viewer = apart("unity-apart", "Brim");
+    let mesh = "StreamingAssets/hats.ab/Hat.Mesh";
+    assert_eq!(parts(&viewer, HAT), (4, 3, [1., 2., 3.]));
+    assert_eq!(unpack(&viewer.buffers(&File::seen(HAT)).unwrap()).0["meshes"].as_array().unwrap().len(), 2);
+    // By itself, the mesh has the bones and the materials of that model.
+    assert_eq!(parts(&viewer, mesh), (4, 2, [1., 2., 3.]));
+    let header = unpack(&viewer.model(&File::seen(mesh)).unwrap()).0;
+    assert_eq!(header["parts"][1]["texture"], FELT);
+
+    let viewer = apart("unity-apart-other", "Heel");
+    assert_eq!(parts(&viewer, HAT), (4, 1, [0., 0., 9.]));
+    assert_eq!(parts(&viewer, mesh), (0, 2, [0., 0., 0.]));
+}
+
+#[test]
+fn a_model_keeps_its_own_material_where_a_later_archive_has_another_of_that_path() {
+    let given = |cab: &'static str, textures| {
+        let mut file = hat(43, mesh(true));
+        let wool = MadeMaterial { textures, ..Default::default() }.bytes();
+        file.objects.iter_mut().find(|(id, ..)| *id == 21).unwrap().2 = wool;
+        let paths = [("assets/hats/hat.prefab", 0, 1), ("assets/hats/wool.mat", 0, 21)];
+        file.objects.iter_mut().find(|(id, ..)| *id == 142).unwrap().2 = bundle(&paths);
+        Archive::of(vec![(cab, file.bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())]).bytes()
+    };
+    let profile = profile("unity-same", &given("CAB-1", vec![("_MainTex", 28, [1., 1., 0., 0.])]));
+    let later = Path::new(&profile.folders[0]).join("StreamingAssets/later.ab");
+    fs::write(later, given("CAB-2", Vec::new())).unwrap();
+    let viewer = opened(profile).0;
+    let part = |archive| {
+        let packet = viewer.model(&File { path: HAT.into(), archive }).unwrap();
+        let parts = unpack(&packet).0["parts"].clone();
+        parts.as_array().unwrap().iter().find(|part| part["name"] == "Wool").unwrap()["texture"].clone()
+    };
+    assert_eq!((part(Some(0)), part(None)), (json!(FELT), Value::Null));
 }
 
 #[test]

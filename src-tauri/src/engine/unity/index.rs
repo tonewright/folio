@@ -49,7 +49,8 @@ fn count(page: &Page) -> usize {
     game.map_or(0, |game| game.catalogue().len())
 }
 
-fn hash(path: &str) -> u64 {
+/// Returns the same for two texts that differ in case alone.
+pub fn hash(path: &str) -> u64 {
     let mut hash = DefaultHasher::new();
     path.bytes().for_each(|byte| byte.to_ascii_lowercase().hash(&mut hash));
     hash.finish()
@@ -63,6 +64,9 @@ fn plain(text: &str, within: bool) -> String {
 
 /// The most characters of a path that a bundle or a name gives. Every reference to an asset is shown by its path.
 const LENGTH: usize = 1_000;
+
+/// Comes before the number of an asset in its exact path. No path has it.
+const OWN: char = '\0';
 
 /// Returns the path of an asset, with its number if another of the same file has the same name.
 fn path(asset: &Asset, folder: &str, numbered: bool) -> String {
@@ -125,9 +129,14 @@ impl Index {
         self.pages.partition_point(|(range, _)| range.end <= at)
     }
 
-    /// Returns the asset at `path`, as the game sees it or in one archive.
+    /// Returns the asset at `path`, as the game sees it or in one archive, or the one of an [exact](Self::exact) path.
     pub fn find(&self, path: &str, archive: Option<usize>) -> Option<At> {
+        let (path, own) = path.split_once(OWN).map_or((path, None), |(path, own)| (path, Some(own)));
         let mut held = self.of(hash(path)).iter().rev().map(|&(_, at)| at);
+        if let Some(own) = own {
+            let own: At = own.parse().ok()?;
+            return held.find(|&at| at == own);
+        }
         match archive {
             None => held.next(),
             Some(archive) => {
@@ -156,6 +165,17 @@ impl Index {
             let held = self.of(hash(path));
             held.iter().any(|&(_, held)| held == at)
         })
+    }
+
+    /// Whether an asset is the one that the game sees at its path.
+    pub fn sees(&self, catalogue: &Catalogue, at: At) -> bool {
+        self.path(catalogue, at).is_some_and(|path| self.find(&path, None) == Some(at))
+    }
+
+    /// Returns the path of an asset, and what tells it from another of that path if the game sees that one there.
+    pub fn exact(&self, catalogue: &Catalogue, at: At) -> Option<String> {
+        let path = self.path(catalogue, at)?;
+        Some(if self.find(&path, None) == Some(at) { path } else { format!("{path}{OWN}{at}") })
     }
 
     /// Returns the assets that lie in a file on disk.

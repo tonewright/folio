@@ -18,8 +18,7 @@ flowchart LR
   screens -. "asks and answers" .- sandbox["Sandbox<br>a plugin"]
 ```
 
-On both sides a part uses only those of the rows below its own, and never the other way round.
-[`test/layers.test.js`](../test/layers.test.js) holds this.
+On both sides a part uses only those of the rows below its own, which [a test](../test/layers.test.js) holds.
 
 ## Rust, in `src-tauri/src`
 
@@ -60,9 +59,12 @@ the library that reads the engine's files. A preset is a row in `engine/presets.
 it. How their files differ stands in the engine's folder, as in `engine/unreal/games.rs`.
 
 **A Unity asset has no path of its own**, so Folio makes one: that of its asset bundle, or else of the file on disk that holds
-it, then its name and its class, such as `StreamingAssets/hats.ab/Felt.Texture2D`. An object of a scene that draws something
-is a model with everything in it. Finding every asset of a large game takes seconds, so what was found is kept in Folio's own
-cache folder, and only files that changed are read again.
+it, then its name and its class, such as `StreamingAssets/hats.ab/Felt.Texture2D`. An object of a scene that draws something is
+a model with everything in it. What was found is kept in Folio's cache folder, and only files that changed are read again.
+
+**A Unity model may not say which meshes it shows.** Zenless Zone Zero leaves the reference empty. So Folio looks for a mesh
+whose name ends with that of the object, and takes it only if the model has every bone that the mesh names. One without bones
+needs the model's name in its own too. A mesh opened by itself is matched to a model in the same way, for its bones and materials.
 
 **An animation** is posed in Rust for the bones of one model and sent as matrices, 32 samples at a time. The interface draws
 between two samples. Which animations fit a model is told by the skeleton both name in Unreal Engine, and by the paths of the
@@ -151,8 +153,7 @@ what a person would not hand on, also from the causes on screen.
 
 ## Plugins
 
-A plugin runs in a sandboxed frame and returns data for a panel to draw. [How plugins run](PLUGIN-DESIGN.md) has the rules and
-diagrams, and [PLUGINS](PLUGINS.md) is the guide for authors.
+[How plugins run](PLUGIN-DESIGN.md) has the rules and diagrams, and [PLUGINS](PLUGINS.md) is the guide for authors.
 
 ## What the tests hold
 
@@ -163,8 +164,7 @@ diagrams, and [PLUGINS](PLUGINS.md) is the guide for authors.
 - `test/plugins.test.js` runs plugins against the rules of what they may have, without the browser's part of the sandbox.
 - `test/paths.json` lists what counts as a match, and both sides are tested on it.
 - `test/layers.test.js` holds which part may use which, and that only an engine's folder names its library.
-- `test/locales.test.js` compares the languages with each other and with the texts the code names, and the sentences with
-  Rust's faults and [their rules](#errors-and-the-log).
+- `test/locales.test.js` compares the languages, the texts the code names, and [Rust's faults](#errors-and-the-log).
 - `test/readme.test.js` compares the README with its translations and with the interface's words, and follows every link.
 
 Nothing tests the drawing itself. Try a change of it on the [sample](../CONTRIBUTING.md#checks), in a wide and a narrow window.
@@ -190,14 +190,11 @@ For another engine:
 
 ## Choices
 
-- **A trait for engines, not an enum.** With an enum every view had a branch for each engine. A third engine now touches no
-  view.
-- **A Unity model is a whole prefab.** Its meshes alone have neither their places, nor bones by name, nor materials.
+- **A trait for engines, not an enum.** With an enum every view had a branch for each engine.
 - **Poses are made in Rust.** The rules of an engine stay in its folder, and the interface only draws matrices.
 - **Local key files only.** Folio makes no network request, so nobody has to trust it with one.
-- **Libraries by path.** Urtext, Tessitura, Prelude, Inlay, Scena and Lumen change together with Folio, and a
-  checkout beside it needs no release between them.
-- **The system's WebKitGTK on Linux, not an AppImage with one.** The browser is the wall around a plugin and the reader of what a
-  damaged file makes, so it should get the updates of the system. A copy would also make the download far larger, and
-  break where its graphics libraries do not fit those of the system. The price is that a person may have to install a package.
-- **One Rust crate.** Only Tauri's commands would stay behind in a second, and a build compiles both either way.
+- **Libraries by path.** Folio's libraries change together with it, and need no release between them.
+- **The system's WebKitGTK on Linux, not an AppImage with one.** The browser is the wall around a plugin, so
+  it should get the updates of the system. A copy would also make the download far larger, and break where its graphics
+  libraries do not fit. The price is that a person may have to install a package.
+- **One Rust crate.** Only Tauri's commands would stay behind in a second.

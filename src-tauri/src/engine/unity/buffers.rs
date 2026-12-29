@@ -5,9 +5,10 @@
 
 use super::classes::{GAME_OBJECT, MESH};
 use super::hand::{Hand, Object};
+use super::scene::skeleton;
 use crate::assets::buffers::{Buffers, Holds};
 use crate::fault::Fault;
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use std::collections::HashSet;
 use urtext_unity::assets::Attribute;
 use urtext_unity::{Mesh, Value};
@@ -25,9 +26,11 @@ impl Hand<'_> {
         }
         let nodes = self.nodes(&object)?;
         let (mut met, mut found, mut bytes) = (HashSet::new(), Vec::new(), 0);
-        for mesh in self.draws(&object.file, &nodes)?.into_iter().filter_map(|drawn| drawn.mesh) {
-            // A mesh of the engine itself lies in no file of the game.
-            let Ok(mesh) = self.followed(&object.file, mesh) else { continue };
+        let drawn = self.draws(&object.file, &nodes)?;
+        let bones: Vec<_> = nodes.into_iter().map(|node| node.bone).collect();
+        let skeleton = skeleton(&bones).context(Fault::DamagedModel)?;
+        for mut drawn in drawn {
+            let Some(mesh) = self.shape(&object.file, &skeleton, &mut drawn) else { continue };
             if met.insert((mesh.file.id(), mesh.id)) {
                 let Some(held) = self.of(&mesh)? else { continue };
                 bytes += held.all.iter().map(|(_, held)| held.len()).sum::<usize>();

@@ -4,6 +4,7 @@
 //! What one thread reads the objects of a game with, and follows their references.
 
 use super::classes;
+use super::index::At;
 use super::{class, Opening};
 use crate::assets::Link;
 use crate::fault::Fault;
@@ -19,14 +20,16 @@ pub struct Hand<'g> {
     pub game: &'g Opening,
     pub worker: Worker,
     /// Where the references of the last asset led, and how many were followed to other files.
-    known: HashMap<(FileId, Reference), Option<String>>,
+    known: HashMap<(FileId, Reference), Option<At>>,
     followed: usize,
+    /// How many assets were read to find by name what the last one shows.
+    pub searched: usize,
 }
 
 /// An object that is read.
 pub struct Object {
     /// Its place among the assets, if it is one.
-    pub at: Option<u32>,
+    pub at: Option<At>,
     pub file: Opened,
     pub id: i64,
     pub class: i32,
@@ -35,7 +38,7 @@ pub struct Object {
 
 impl<'g> Hand<'g> {
     pub fn new(game: &'g Opening) -> Self {
-        Self { game, worker: Worker::default(), known: HashMap::new(), followed: 0 }
+        Self { game, worker: Worker::default(), known: HashMap::new(), followed: 0, searched: 0 }
     }
 
     /// Reads the object of a file that has the number `id`.
@@ -44,7 +47,7 @@ impl<'g> Hand<'g> {
     }
 
     /// Opens the file that holds the asset at `path`, and returns its place among the assets and its number there.
-    pub fn opened(&mut self, path: &str) -> Result<(u32, Opened, i64)> {
+    pub fn opened(&mut self, path: &str) -> Result<(At, Opened, i64)> {
         let held = &self.game.held;
         let at = held.index.find(path, self.game.only).context(Fault::NotFound)?;
         let asset = held.files.catalogue().asset(at as usize).context(Fault::NotFound)?;
@@ -55,9 +58,21 @@ impl<'g> Hand<'g> {
     pub fn object(&mut self, path: &str) -> Result<Object> {
         self.known.clear();
         self.followed = 0;
+        self.searched = 0;
         let (at, file, id) = self.opened(path)?;
-        let class = self.class_of(&file, id);
-        let loaded = self.load(&file, id)?;
+        self.read(at, file, id)
+    }
+
+    /// Reads an asset by its place among them.
+    pub fn at(&mut self, at: At) -> Result<Object> {
+        let files = &self.game.held.files;
+        let asset = files.catalogue().asset(at as usize).context(Fault::NotFound)?;
+        let file = files.open(asset.file, &mut self.worker)?;
+        self.read(at, file, asset.id)
+    }
+
+    fn read(&mut self, at: At, file: Opened, id: i64) -> Result<Object> {
+        let (class, loaded) = (self.class_of(&file, id), self.load(&file, id)?);
         Ok(Object { at: Some(at), file, id, class, loaded })
     }
 
@@ -76,9 +91,21 @@ impl<'g> Hand<'g> {
 
     /// Returns the path of the asset that a reference in `from` leads to, if it leads to one.
     pub fn path(&mut self, from: &Opened, to: Reference) -> Option<String> {
+        let at = self.leads(from, to)?;
+        self.game.held.index.path(self.game.held.files.catalogue(), at)
+    }
+
+    /// Returns the same, exact even where the game sees another asset at that path.
+    pub fn exact(&mut self, from: &Opened, to: Reference) -> Option<String> {
+        let at = self.leads(from, to)?;
+        self.game.held.index.exact(self.game.held.files.catalogue(), at)
+    }
+
+    /// Returns the place of the asset that a reference leads to.
+    pub fn leads(&mut self, from: &Opened, to: Reference) -> Option<At> {
         let held = &self.game.held;
         if let Some(known) = self.known.get(&(from.id(), to)) {
-            return known.clone();
+            return *known;
         }
         let place = match to.file {
             0 => Some((from.id(), to.id)),
@@ -88,11 +115,9 @@ impl<'g> Hand<'g> {
                 held.files.follow(from, to, &mut self.worker).ok().map(|target| (target.file.id(), target.id))
             }
         };
-        let path = place
-            .and_then(|(file, id)| held.index.numbered(file, id))
-            .and_then(|at| held.index.path(held.files.catalogue(), at));
-        self.known.insert((from.id(), to), path.clone());
-        path
+        let at = place.and_then(|(file, id)| held.index.numbered(file, id));
+        self.known.insert((from.id(), to), at);
+        at
     }
 
     pub fn link(&mut self, from: &Opened, to: Reference) -> Option<Link> {

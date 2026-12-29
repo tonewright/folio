@@ -7,6 +7,7 @@
 //! else the file on disk that holds it, then its name and its class.
 
 mod buffers;
+mod called;
 mod classes;
 mod document;
 mod files;
@@ -28,6 +29,7 @@ use crate::fault::Fault;
 use crate::hands::each_with;
 use crate::input;
 use anyhow::{ensure, Context, Result};
+use called::Called;
 use files::Found;
 use index::Index;
 use kept::Kept;
@@ -60,6 +62,14 @@ struct Held {
     index: Index,
     /// What draws the meshes of each file on disk, once a person asks for one.
     drawers: Vec<OnceLock<model::Drawers>>,
+    /// The meshes and the models by name, once one is looked for.
+    called: OnceLock<Called>,
+}
+
+impl Held {
+    fn called(&self) -> &Called {
+        self.called.get_or_init(|| Called::new(self.files.catalogue()))
+    }
 }
 
 impl Engine for Unity {
@@ -98,7 +108,7 @@ impl Engine for Unity {
             archives.push(archive(read[page].0.clone(), Ok(listing)));
         }
         let drawers = read.iter().map(|_| OnceLock::new()).collect();
-        let game = Opening { held: Arc::new(Held { files, index, drawers }), only: None };
+        let game = Opening { held: Arc::new(Held { files, index, drawers, called: OnceLock::new() }), only: None };
         Ok(Opened { game: Box::new(game), archives })
     }
 }

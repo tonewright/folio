@@ -11,10 +11,13 @@ use crate::fault::Fault;
 use anyhow::{ensure, Context, Result};
 use std::collections::{HashMap, HashSet};
 use urtext_unity::assets;
-use urtext_unity::{Opened, Reference, SkinnedRenderer, Struct, Transform, Value};
+use urtext_unity::{Opened, Reference, Skeleton, SkinnedRenderer, Struct, Transform, Value};
 
 /// The most objects of a scene that make up a model.
 const NODES: usize = 20_000;
+
+/// The way of casting shadows in which a renderer is not seen itself.
+const SHADOW_ALONE: i64 = 3;
 
 /// An object of a scene, with its place.
 pub struct Node {
@@ -35,10 +38,25 @@ pub struct Drawn {
     pub bones: Vec<Option<usize>>,
     /// The place of the object it belongs to.
     pub node: Option<usize>,
+    /// Whether it only throws a shadow.
+    pub shadow: bool,
+    /// Whether it shows every section of the mesh. The game leaves out those without a material, and shadows are not drawn.
+    pub every: bool,
 }
 
 pub fn ours(pose: &assets::Pose) -> Pose {
     Pose { rotation: pose.rotation, translation: pose.translation, scale: pose.scale }
+}
+
+/// Returns the bones as Urtext has them, or `None` if one comes before its parent.
+pub fn skeleton(bones: &[Bone]) -> Option<Skeleton> {
+    let mut skeleton = Skeleton::default();
+    for bone in bones {
+        let Pose { rotation, translation, scale } = bone.pose;
+        let parent = bone.parent.map(|parent| parent as u32);
+        skeleton.add(bone.name.clone(), parent, assets::Pose { rotation, translation, scale })?;
+    }
+    Some(skeleton)
 }
 
 /// Returns the references of the array `name`, each itself or in a struct of one field. One to nothing is `None`.
@@ -55,6 +73,15 @@ fn listed(fields: &Struct, name: &str) -> Vec<Option<Reference>> {
     held.iter().map(one).collect()
 }
 
+/// Whether a renderer throws a shadow and is not seen itself.
+fn is_shadow(renderer: &Struct) -> bool {
+    match renderer.get("m_CastShadows") {
+        Some(Value::Unsigned(n)) => n as i64 == SHADOW_ALONE,
+        Some(Value::Int(n)) => n == SHADOW_ALONE,
+        _ => false,
+    }
+}
+
 /// Whether a switch is on. An object that lacks it is as if it were.
 fn on(fields: &Struct, name: &str) -> bool {
     match fields.get(name) {
@@ -63,6 +90,15 @@ fn on(fields: &Struct, name: &str) -> bool {
         Some(Value::Int(n)) => n != 0,
         _ => true,
     }
+}
+
+/// Splits a name that ends with a level of detail, such as `_LOD1`, as Unity asks for in the files that it makes levels from.
+/// The nearest is 0.
+pub fn level(name: &str) -> Option<(&str, u32)> {
+    let (rest, level) = name.rsplit_once('_')?;
+    let (word, number) = level.split_at_checked(3)?;
+    let is_level = word.eq_ignore_ascii_case("LOD") && number.bytes().all(|byte| byte.is_ascii_digit());
+    Some((rest, number.parse().ok().filter(|_| is_level)?))
 }
 
 impl Hand<'_> {
@@ -157,7 +193,14 @@ impl Hand<'_> {
                 let bone = |to: &Option<Reference>| places.get(&to.filter(|to| to.file == 0)?.id).copied();
                 let bones = renderer.bones.iter().map(bone).collect();
                 if on(&fields, "m_Enabled") {
-                    drawn.push(Drawn { mesh: renderer.mesh, materials: renderer.materials, bones, node: Some(at) });
+                    drawn.push(Drawn {
+                        mesh: renderer.mesh,
+                        materials: renderer.materials,
+                        bones,
+                        node: Some(at),
+                        shadow: is_shadow(&fields),
+                        every: false,
+                    });
                 }
             }
             if let (Some(filter), Some(id)) = (of(MESH_FILTER), of(MESH_RENDERER).filter(|id| !distant.contains(id))) {
@@ -166,7 +209,14 @@ impl Hand<'_> {
                 let Some(Value::Object(mesh)) = filter.get("m_Mesh") else { continue };
                 let materials = listed(&fields, "m_Materials");
                 if on(&fields, "m_Enabled") {
-                    drawn.push(Drawn { mesh, materials, bones: Vec::new(), node: Some(at) });
+                    drawn.push(Drawn {
+                        mesh,
+                        materials,
+                        bones: Vec::new(),
+                        node: Some(at),
+                        shadow: is_shadow(&fields),
+                        every: false,
+                    });
                 }
             }
         }
@@ -177,8 +227,19 @@ impl Hand<'_> {
     fn distant(&mut self, file: &Opened, nodes: &[Node]) -> Result<HashSet<i64>> {
         let (mut near, mut far) = (HashSet::new(), HashSet::new());
         for &(_, id) in nodes.iter().flat_map(|node| &node.components).filter(|(class, _)| *class == LEVELS) {
-            let held = self.load(file, id)?;
-            let Some(Value::Array(levels)) = held.fields()?.get("m_LODs") else { continue };
+            let held = self.load(file, id);
+            let Some(fields) = held.as_ref().ok().and_then(|held| held.fields().ok()) else {
+                // The game does not say how it stores the levels. The names of the objects tell as much.
+                let mut nearest = HashMap::new();
+                for (name, level) in nodes.iter().filter_map(|node| level(&node.bone.name)) {
+                    nearest.entry(name).and_modify(|held: &mut u32| *held = level.min(*held)).or_insert(level);
+                }
+                let is_far = |(name, level): (&str, u32)| nearest.get(name).is_some_and(|nearest| level > *nearest);
+                let named = nodes.iter().filter(|node| level(&node.bone.name).is_some_and(is_far));
+                far.extend(named.flat_map(|node| &node.components).map(|&(_, id)| id));
+                continue;
+            };
+            let Some(Value::Array(levels)) = fields.get("m_LODs") else { continue };
             for (at, level) in levels.iter().enumerate() {
                 let Value::Struct(level) = level else { continue };
                 let held = listed(&level, "renderers").into_iter().flatten().map(|to| to.id);
@@ -190,5 +251,16 @@ impl Hand<'_> {
             }
         }
         Ok(&far - &near)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::level;
+
+    #[test]
+    fn a_name_can_end_with_a_level_of_detail() {
+        assert_eq!([level("Hat_Brim_LOD0"), level("Hat_Lod12")], [Some(("Hat_Brim", 0)), Some(("Hat", 12))]);
+        assert_eq!(["Hat_LOD", "Hat_LODGE", "Hat_LOD0123x", "Hat_1", "LOD1"].map(level), [None; 5]);
     }
 }

@@ -7,7 +7,7 @@
 
 use super::classes::{GAME_OBJECT, MESH, SKINNED_RENDERER};
 use super::hand::{Hand, Object};
-use super::scene::{ours, Drawn};
+use super::scene::{ours, skeleton, Drawn};
 use crate::assets::model::{Axes, Bone, Front, Model, Slot, Up, COORDINATES, TOO_FEW};
 use crate::assets::place::{moved, product, whole, Matrix};
 use crate::fault::Fault;
@@ -39,7 +39,12 @@ impl Hand<'_> {
         let object = self.object(path)?;
         let mut model = Model::new(AXES);
         if object.class == GAME_OBJECT {
-            self.assemble(&object, &mut model)?;
+            self.assemble(&object, &mut model, false)?;
+            if model.parts.is_empty() {
+                // Then what the game leaves out is all there is to show.
+                model = Model::new(AXES);
+                self.assemble(&object, &mut model, true)?;
+            }
         } else {
             self.alone(object, &mut model)?;
         }
@@ -59,21 +64,23 @@ impl Hand<'_> {
         } else if let Some((file, renderer)) = self.renderer(&object) {
             let rig = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker)?;
             bones = joints(&rig.skeleton);
+        } else if let Some((_, objects, _)) = self.wearer(&object) {
+            bones = objects;
         }
         Ok(bones)
     }
 
-    /// Adds every mesh that an object of a scene and those in it draw.
-    fn assemble(&mut self, object: &Object, model: &mut Model) -> Result<()> {
+    /// Adds every mesh that an object of a scene and those in it draw, with what is not seen in the game if `every` is set.
+    fn assemble(&mut self, object: &Object, model: &mut Model, every: bool) -> Result<()> {
         let file = &object.file;
         let nodes = self.nodes(object)?;
         let drawn = self.draws(file, &nodes)?;
         model.bones = nodes.into_iter().map(|node| node.bone).collect();
         let whole = whole(&model.bones, model.bones.iter().map(|bone| bone.pose))?;
-        for drawn in drawn {
-            let Some(mesh) = drawn.mesh else { continue };
-            // A mesh of the engine itself, such as a cube, lies in no file of the game.
-            let Ok(mesh) = self.followed(file, mesh) else { continue };
+        let skeleton = skeleton(&model.bones).context(Fault::DamagedModel)?;
+        for mut drawn in drawn.into_iter().filter(|drawn| every || !drawn.shadow) {
+            drawn.every = every;
+            let Some(mesh) = self.shape(file, &skeleton, &mut drawn) else { continue };
             self.add(model, &mesh, file, &drawn, &whole)?;
         }
         Ok(())
@@ -83,7 +90,8 @@ impl Hand<'_> {
     fn alone(&mut self, mesh: Object, model: &mut Model) -> Result<()> {
         ensure!(mesh.class == MESH, Fault::NotAModel);
         let mut from = mesh.file.clone();
-        let mut drawn = Drawn { mesh: None, materials: Vec::new(), bones: Vec::new(), node: None };
+        let mut drawn =
+            Drawn { mesh: None, materials: Vec::new(), bones: Vec::new(), node: None, shadow: false, every: true };
         if let Some((file, renderer)) = self.renderer(&mesh) {
             // A mesh whose bones are elsewhere is still worth showing.
             if let Ok(rig) = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker) {
@@ -91,6 +99,9 @@ impl Hand<'_> {
                 drawn.bones = rig.joints.iter().map(|joint| joint.map(|joint| joint as usize)).collect();
             }
             (drawn.materials, from) = (renderer.materials, file);
+        } else if let Some(worn) = self.wearer(&mesh) {
+            (from, model.bones, drawn) = worn;
+            drawn.every = true;
         }
         let whole = whole(&model.bones, model.bones.iter().map(|bone| bone.pose))?;
         self.add(model, &mesh, &from, &drawn, &whole)
@@ -174,8 +185,13 @@ impl Hand<'_> {
             }
         }
         coordinates(model, first, &vertices);
-        for (at, section) in mesh.sections.iter().enumerate() {
-            let material = drawn.materials.get(at).copied().flatten().and_then(|to| self.path(from, to));
+        let shown = if drawn.every { mesh.sections.len() } else { drawn.materials.len() };
+        for (at, section) in mesh.sections.iter().enumerate().take(shown) {
+            let to = drawn.materials.get(at).copied().flatten();
+            if !drawn.every && to.is_some_and(|to| self.is_shadow(from, to)) {
+                continue;
+            }
+            let material = to.and_then(|to| self.exact(from, to));
             let name = material.as_deref().map_or(mesh.name, stem).to_owned();
             let same = |slot: &Slot| slot.material == material && slot.name == name;
             let slot = model.slots.iter().position(same).unwrap_or_else(|| {
