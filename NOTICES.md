@@ -40,8 +40,8 @@ run `cargo tree -e normal --format "{p} {l}"` in `src-tauri`.
 
 ## The Hashes plugin
 
-[`plugins/hashes`](plugins/hashes) is Folio's own code. The rules by which it hashes are those of
-[Libretto](https://github.com/tonewright/libretto), GPL-3.0-or-later, Copyright 2026 stringwright, which follows 3DMigoto.
+[`plugins/hashes`](plugins/hashes) is Folio's own code. The rules by which it hashes are those of Libretto,
+GPL-3.0-or-later, Copyright 2026 stringwright, which follows 3DMigoto.
 
 ## The sample
 

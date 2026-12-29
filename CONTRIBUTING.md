@@ -10,35 +10,39 @@ Read [how Folio is made](docs/ARCHITECTURE.md) and [the rules](CLAUDE.md) before
 
 You need Windows, the MSVC build tools, [Node](https://nodejs.org) 22.18 or later and [rustup](https://rustup.rs).
 
-Clone Folio and the six libraries it builds against into one folder:
+Clone Folio and the six libraries it builds against into one folder, each library at the revision that `Cargo.lock` was made
+with:
 
 ```powershell
 git clone https://github.com/tonewright/folio
-git clone https://github.com/tonewright/urtext
-git clone https://github.com/tonewright/tessitura
-git clone https://github.com/tonewright/prelude
-git clone https://github.com/tonewright/inlay
-git clone https://github.com/tonewright/scena
-git clone https://github.com/tonewright/lumen
+$libraries = [ordered]@{
+  urtext    = "38547908dab00cb450b398afb96bac4fa112d535"
+  tessitura = "0a3ebd69ad1c45bb28d5ada631771663ce592373"
+  prelude   = "418ceeac7d545e23ff9c85df0093d6e5827342af"
+  inlay     = "18ebf9b81237df3d9b956f06615363d3c4f0f4fb"
+  scena     = "f60f22df3695c94d43cc0a5a8777d331ab277fb6"
+  lumen     = "c9a0bb2eb03adb958e9c533b2e623a85175660a7"
+}
+foreach ($name in $libraries.Keys) {
+  git clone "https://github.com/tonewright/$name"
+  git -C $name checkout --detach $libraries[$name]
+}
 ```
 
-If a newer library does not build, check out the revision Folio was last tested with:
-
-| Library | Revision |
-| :--- | :--- |
-| urtext | `38547908dab00cb450b398afb96bac4fa112d535` |
-| tessitura | `0a3ebd69ad1c45bb28d5ada631771663ce592373` |
-| prelude | `418ceeac7d545e23ff9c85df0093d6e5827342af` |
-| inlay | `18ebf9b81237df3d9b956f06615363d3c4f0f4fb` |
-| scena | `f60f22df3695c94d43cc0a5a8777d331ab277fb6` |
-| lumen | `c9a0bb2eb03adb958e9c533b2e623a85175660a7` |
-
-Run `npm ci` and `npm run build` in `lumen` and in `scena`. Then, in `folio`:
+Build the two that the interface uses, then start Folio:
 
 ```powershell
+foreach ($name in "lumen", "scena") {
+  npm --prefix $name ci
+  npm --prefix $name run build
+}
+cd folio
 npm ci --ignore-scripts
 npm start
 ```
+
+A library at another revision can need another `Cargo.lock`. Cargo then stops at `--locked`. Leave that option out to try one, and
+move the revision here together with the lock file.
 
 `npm run build` makes the program, `src-tauri/target/release/folio.exe`.
 

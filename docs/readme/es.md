@@ -138,8 +138,7 @@ actualizaciones del juego.
 
 Folio no trae claves ni las descarga. Dale un archivo tuyo:
 
-- `.json`, en la forma que lee FModel. Para Wuthering Waves sirve el `keys.json` de
-  [wuwa-keys](https://github.com/yarik0chka/wuwa-keys).
+- `.json`, en la forma que lee FModel.
 - `.txt` o `.keys`, con una clave de 64 dígitos hexadecimales en cada línea.
 
 Folio recuerda dónde está el archivo, nunca lo que contiene.
@@ -151,7 +150,7 @@ Folio recuerda dónde está el archivo, nunca lo que contiene.
 | **Bloqueado** junto a un archivo de juego | Necesita una clave. Tras una actualización, consigue un archivo de claves nuevo y vuelve a abrir el juego. |
 | Folio te pide que cierres el juego | No lee nada mientras el juego se ejecuta. Si acabas de cerrarlo, espera un momento. |
 | Los modelos o las propiedades no se abren | Añade el **Mapeo de propiedades** de esta versión del juego, o prueba otro **Preajuste del motor**. |
-| Un modelo no tiene geometría instalada | El juego aún no ha descargado esa parte. |
+| Un modelo no está instalado | El juego aún no ha descargado esa parte. |
 | Un modelo se ve pálido o liso | Folio muestra las texturas de color de un modelo, no los efectos que añade el juego. |
 | El juego es nuevo o está muy modificado | Puede usar formatos propios que Folio no sabe leer. [Cuéntanoslo](https://github.com/tonewright/folio/issues/new/choose). |
 | Falla otra cosa | Elige **Detalles** y luego **Copiar detalles**, e [infórmanos](https://github.com/tonewright/folio/issues/new/choose). |
