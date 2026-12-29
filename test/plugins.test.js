@@ -3,6 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { failure } from "../src/faults.js";
 import { answer } from "../src/plugins/answer.js";
 import { clock } from "../src/plugins/clock.js";
 import { itemsOf } from "../src/plugins/items.js";
@@ -13,7 +14,7 @@ const READS = {
   pixels: async (file) => "pixels of " + file.path + " in " + file.archive,
   bytes: async (_, part, offset, length) => [part, offset, length],
   uses: async () => [{ name: "/Game/U", path: "Game/U.uasset" }, { name: "/Script/Engine", path: null }],
-  material: () => Promise.reject(new Error("This asset has no material.")),
+  material: () => Promise.reject(failure("not-a-material")),
 };
 
 /** Runs `panel` as the sandbox does, with Folio at the other end, and returns what `done` is told and how often Folio was busy. */
@@ -40,7 +41,7 @@ test("a plugin gets what it asks for of the open file and its own files", async 
     await folio.asset("b.bin"),
     await folio.material().catch((error) => error.message),
   ]);
-  const read = ["pixels of Game/T.uasset in 2", [".uexp", 4, 8], "held", null, "This asset has no material."];
+  const read = ["pixels of Game/T.uasset in 2", [".uexp", 4, 8], "held", null, "This file is not a material."];
   assert.deepEqual([items, failure, busy], [["T", "de", ...read], null, 5]);
 });
 
@@ -54,7 +55,7 @@ test("a plugin reads only what its manifest names, and only files that Folio tol
   assert.match(await told((folio) => folio.uses().then(() => folio.open("Game/Else.uasset").pixels())), /only the files/);
   assert.match(await told((folio) => folio.open(undefined).pixels()), /only the files/);
   const greedy = await played(async (_, folio) => { for (;;) await folio.asset("a.bin"); });
-  assert.match(greedy.failure, /1,000 things/);
+  assert.match(greedy.failure.message, /1,000 things/);
 });
 
 /** Returns two ports that close with the test `t`, as an open one keeps the process alive. */
@@ -96,9 +97,15 @@ test("a name that every object has is no read", async (t) => {
   assert.equal(error, "Folio has nothing of this name");
 });
 
-test("what a plugin throws is told", async () => {
-  assert.equal((await played(() => { throw new Error("no"); })).failure, "no");
-  assert.equal((await played(undefined)).failure, "panel is not a function");
+test("what a plugin throws is told, and an error that Folio gave it is Folio's own again", async () => {
+  assert.equal((await played(() => { throw new Error("no"); })).failure.message, "no");
+  assert.equal((await played(undefined)).failure.message, "panel is not a function");
+  const own = (await played((_, folio) => folio.material())).failure;
+  assert.deepEqual([own.code, own.path], ["not-a-material", null]);
+  const other = (await played((_, folio) => folio.uses().then(() => folio.open("Game/U.uasset").material()))).failure;
+  assert.equal(other.path, "Game/U.uasset");
+  const forged = await played(() => { throw Object.assign(new Error("no"), { code: "not-a-material" }); });
+  assert.equal(forged.failure.code, undefined);
 });
 
 test("only items that Folio can draw go on, without what else they hold", () => {

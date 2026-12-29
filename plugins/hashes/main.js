@@ -91,22 +91,54 @@ function turned({ width, height, rgba }) {
   return { width, height, rgba: rows };
 }
 
-/** The game's hash, and what is said of it. The buffers have the names that importers give them. */
-const WORDS = {
-  en: ["Game hash", "One for each size that the game loads."],
-  de: ["Spiel-Hash", "Einer für jede Größe, die das Spiel lädt."],
-  es: ["Hash del juego", "Uno por cada tamaño que carga el juego."],
-  fr: ["Hachage du jeu", "Un pour chaque taille que le jeu charge."],
-  ja: ["ゲームのハッシュ", "ゲームが読み込むサイズごとに一つです。"],
-  ko: ["게임 해시", "게임이 불러오는 크기마다 하나입니다."],
-  uk: ["Хеш гри", "По одному на кожен розмір, який завантажує гра."],
-  "zh-CN": ["游戏哈希值", "游戏加载的每种尺寸各有一个。"],
+/** What the panel says. The buffers have the names that importers give them, in every language. */
+export const WORDS = {
+  en: {
+    game: "Game hash",
+    sizes: "One for each size that the game loads.",
+    more: "There are more than this panel can show.",
+  },
+  de: {
+    game: "Spiel-Hash",
+    sizes: "Einer für jede Größe, die das Spiel lädt.",
+    more: "Es gibt mehr, als hier angezeigt werden kann.",
+  },
+  es: {
+    game: "Hash del juego",
+    sizes: "Uno por cada tamaño que carga el juego.",
+    more: "Hay más de los que caben en este panel.",
+  },
+  fr: {
+    game: "Hachage du jeu",
+    sizes: "Un pour chaque taille que le jeu charge.",
+    more: "Il y en a plus que ce panneau ne peut en afficher.",
+  },
+  ja: {
+    game: "ゲームのハッシュ",
+    sizes: "ゲームが読み込むサイズごとに一つです。",
+    more: "ここに表示しきれないハッシュがあります。",
+  },
+  ko: {
+    game: "게임 해시",
+    sizes: "게임이 불러오는 크기마다 하나입니다.",
+    more: "여기에 다 표시할 수 없는 해시가 더 있습니다.",
+  },
+  uk: {
+    game: "Хеш гри",
+    sizes: "По одному на кожен розмір, який завантажує гра.",
+    more: "Їх більше, ніж може показати ця панель.",
+  },
+  "zh-CN": {
+    game: "游戏哈希值",
+    sizes: "游戏加载的每种尺寸各有一个。",
+    more: "还有更多哈希值无法在此显示。",
+  },
 };
 
 const heading = (text) => ({ type: "heading", text });
 const value = (label, value) => ({ type: "value", label, value });
 
-async function texture(file, folio, [game, sizes]) {
+async function texture(file, folio, words) {
   const first = await folio.level(0);
   const { width, height, count, resident, dxgi, srgb, converted, exact, bottomUp } = first;
   const hashes = [];
@@ -114,8 +146,8 @@ async function texture(file, folio, [game, sizes]) {
     const level = n ? await folio.level(n) : first;
     if (dxgi && level.bytes.length) hashes.push(value(`${level.width} × ${level.height}`, textureHash(level, n, file.engine)));
   }
-  const items = hashes.length ? [heading(game), ...hashes] : [];
-  if (hashes.length > 1) items.push({ type: "text", text: sizes });
+  const items = hashes.length ? [heading(words.game), ...hashes] : [];
+  if (hashes.length > 1) items.push({ type: "text", text: words.sizes });
   const small = [...Array(count).keys()].findLast((n) => Math.min(width, height) >> n >= SIDE) ?? 0;
   if (!exact || !(await folio.level(small)).bytes.length) return items;
   const picture = await folio.pixels(small);
@@ -125,13 +157,13 @@ async function texture(file, folio, [game, sizes]) {
 /** The most items that Folio draws. */
 const ITEMS = 1_000;
 
-async function mesh({ engine }, folio) {
+async function mesh({ engine }, folio, words) {
   const label = (holds) => (holds === "index" ? "ib" : holds);
   const items = (await folio.buffers()).flatMap(({ name, moved, buffers }) => [
     heading(name),
     ...buffers.map((buffer) => value(label(buffer.holds), bufferHash(buffer, moved, engine))),
   ]);
-  return items.slice(0, ITEMS);
+  return items.length > ITEMS ? [...items.slice(0, ITEMS - 1), { type: "text", text: words.more }] : items;
 }
 
 export const panel = (file, folio) => (file.kind === "texture" ? texture : mesh)(file, folio, WORDS[folio.language] ?? WORDS.en);

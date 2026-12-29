@@ -40,8 +40,9 @@
   max-width: min(600px, 100% - 40px);
   margin-inline: auto;
 }
-.problem .link + .link {
-  margin-left: 8px;
+/* After it, so that one on a line of its own starts where the text does. */
+.problem .link {
+  margin-right: 8px;
 }
 .problem .details {
   margin: 8px 0;

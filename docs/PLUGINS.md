@@ -44,7 +44,8 @@ and returns what to show. It needs no build step and no knowledge of how Folio i
 3. Open a texture, choose **Plugins** at the top right and then your plugin. After you change the plugin, come back to Folio's window and it runs again.
 
 Folio calls `panel` when a file opens, when you come back after changing the plugin, and for **Run
-again**. What an error that it throws says is behind **Details** in the panel, and in Folio's log.
+again**. What an error that it throws says is behind **Details** in the panel, and in Folio's log. If a call to `folio` fails and
+you do not catch it, the panel gives Folio's own reason, in the person's language.
 
 ## plugin.json
 
@@ -78,7 +79,8 @@ Folio refuses a file with any other field.
 | `folio.open(path)` | `uses` | The same calls for a file that `uses()` returned |
 | `folio.asset(name)` | nothing | One of the plugin's own files, such as a table or a `.wasm` module, or null |
 
-`folio.language` is the language that Folio is shown in, such as `en` or `zh-CN`, for the texts of your panel.
+`folio.language` is the language that Folio is shown in, such as `en` or `zh-CN`, for the texts of your panel. Fall back to
+English for one that you do not have, as Folio can get more.
 [`folio.d.ts`](../plugins/folio.d.ts) has every field and type. Copy it beside your `main.js` and add the two lines at its top, and
 an editor checks your code against it.
 

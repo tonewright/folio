@@ -4,7 +4,7 @@
 // Runs a plugin on a file, in a sandbox of its own that is gone once it has answered.
 
 import { notePlugin, readAbout, readPlugin, sandboxUrl } from "../backend/backend";
-import { failure } from "../faults";
+import { failure, isKnown } from "../faults";
 import { stemOf } from "../paths";
 import { answer } from "./answer";
 import { clock } from "./clock";
@@ -67,9 +67,11 @@ export async function runPlugin({ id, manifest }, file, engine, language, signal
         assets,
         busy: (is) => (is ? time.rest() : time.go()),
       };
-      stop = answer(port, given, (items, thrown) => {
+      stop = answer(port, given, (items, error) => {
+        // Not the plugin's mistake, and in the log already.
+        if (isKnown(error)) return reject(error);
         try {
-          if (thrown !== null) throw new Error(thrown);
+          if (error) throw error;
           resolve(itemsOf(items));
         } catch (error) {
           fail("plugin-failed", error.message);

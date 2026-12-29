@@ -17,8 +17,8 @@ import "./panel.css";
 const REST = 120;
 
 /**
- * Runs a plugin whenever `key` changes. Returns the last answer: the `key` and the `path` that it is of, with the `items` of
- * `runPlugin` or the fault as `error`.
+ * Runs a plugin whenever `key` changes. Returns the last answer: the `key` that it is of, with the `items` of `runPlugin`
+ * or the fault as `error`, and the `path` of the file that it is about.
  */
 function useRun(key, plugin, file, engine) {
   const [answer, setAnswer] = useState({ key: null });
@@ -28,10 +28,10 @@ function useRun(key, plugin, file, engine) {
     const { signal } = running;
     const timer = setTimeout(async () => {
       const next = await runPlugin(plugin, file, engine, locale, signal).then(
-        (items) => ({ items }),
-        (error) => ({ error: faultOf(error) }),
+        (items) => ({ items, path: file.path }),
+        (error) => ({ error: faultOf(error), path: error?.path ?? file.path }),
       );
-      if (!signal.aborted) setAnswer({ ...next, key, path: file.path });
+      if (!signal.aborted) setAnswer({ ...next, key });
     }, REST);
     return () => {
       clearTimeout(timer);

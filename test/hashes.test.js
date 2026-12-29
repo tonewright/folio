@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bufferHash, dhash, panel, textureHash } from "../plugins/hashes/main.js";
+import { bufferHash, dhash, panel, textureHash, WORDS } from "../plugins/hashes/main.js";
 import { itemsOf } from "../src/plugins/items.js";
 import { find, read } from "./sources.js";
 
@@ -76,14 +76,20 @@ test("a texture has a hash for each size that the game loads and is installed, a
   assert.deepEqual(rest.map(({ type }) => type), ["heading", "value"]);
 });
 
-test("the plugin speaks every language of Folio", async () => {
-  const languages = find("src/locales/*.json").map((path) => path.slice(12, -5));
-  const level = async () => ({ width: 8, height: 8, count: 1, resident: 0, dxgi: 99, exact: false, bytes: made(64, 1) });
-  for (const language of languages) {
-    const items = itemsOf(await panel({ kind: "texture", engine: "unreal" }, { language, level }));
-    assert.equal(items.length, 2);
-    if (language !== "en") assert.notEqual(items[0].text, "Game hash", language);
-  }
+test("a model with more hashes than a panel holds says so", async () => {
+  const buffers = [{ holds: "index", bytes: made(12, 1) }];
+  const meshes = Array(501).fill({ name: "Body", moved: true, buffers });
+  const items = itemsOf(await panel({ kind: "mesh", engine: "unity" }, { language: "en", buffers: async () => meshes }));
+  assert.deepEqual([items.length, items.at(-1).text], [1000, WORDS.en.more]);
+});
+
+test("the plugin speaks every language of Folio", () => {
+  const languages = find("src/locales/*.json").map((path) => path.slice(12, -5)).sort();
   const { translations } = JSON.parse(read("plugins/hashes/plugin.json"));
-  assert.deepEqual(["en", ...Object.keys(translations)].sort(), languages.sort());
+  assert.deepEqual(["en", ...Object.keys(translations)].sort(), languages);
+  assert.deepEqual(Object.keys(WORDS).sort(), languages);
+  for (const [language, words] of Object.entries(WORDS)) {
+    assert.deepEqual(Object.keys(words), Object.keys(WORDS.en), language);
+    if (language !== "en") for (const name in words) assert.notEqual(words[name], WORDS.en[name], language);
+  }
 });

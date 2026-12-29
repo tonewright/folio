@@ -19,6 +19,8 @@ const readsOf = (ask, path) => ({
 /** Runs the plugin whose `main.js` the function `load` imports on `file`, and tells `port` what comes of it. */
 export async function run(port, { file, language }, load) {
   const waiting = new Map();
+  /** The errors that Folio gave the plugin, each with the id of its read. */
+  const refused = new Map();
   let last = 0;
   const ask = (read, ...args) =>
     new Promise((resolve, reject) => {
@@ -28,8 +30,10 @@ export async function run(port, { file, language }, load) {
   port.onmessage = ({ data: { id, value, error } }) => {
     const { resolve, reject } = waiting.get(id);
     waiting.delete(id);
-    if (error === undefined) resolve(value);
-    else reject(new Error(error));
+    if (error === undefined) return resolve(value);
+    const given = new Error(error);
+    refused.set(given, id);
+    reject(given);
   };
   const folio = {
     ...readsOf(ask, null),
@@ -41,6 +45,6 @@ export async function run(port, { file, language }, load) {
     const { panel } = await load();
     port.postMessage({ items: await panel(file, folio) });
   } catch (error) {
-    port.postMessage({ failed: String(error?.message ?? error) });
+    port.postMessage({ failed: String(error?.message ?? error), of: refused.get(error) });
   }
 }
