@@ -28,4 +28,4 @@ jobs:
         with:
           node-version: "22.18"
       - run: node --test "test/*.test.js"
-      - run: rustfmt --check --edition 2021 src-tauri/src/main.rs src-tauri/build/main.rs
+      - run: rustfmt --check --edition 2021 src-tauri/src/main.rs src-tauri/build.rs src-tauri/examples/sample/main.rs
