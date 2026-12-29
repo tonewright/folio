@@ -1,100 +1,145 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! A mesh as the vertices and triangles of its most detailed level that is installed.
+//! A mesh as vertices and triangles, with the bones that move it.
 
-use anyhow::{bail, ensure, Context, Result};
+use super::place::Pose;
+use anyhow::{ensure, Result};
 use std::ops::Range;
-use urtext_unreal::assets::{Bone, Buffers, Lod, Slot};
-use urtext_unreal::{Loaded, ReadAt, SkeletalMesh, StaticMesh, Streams};
 
-const VERTICES: u32 = 3_000_000;
-const INDICES: usize = 12_000_000;
+pub const VERTICES: usize = 3_000_000;
+pub const INDICES: usize = 12_000_000;
 /// The most sets of texture coordinates that are read.
-const COORDINATES: u32 = 4;
+pub const COORDINATES: usize = 4;
+/// What a person is told of a model without any triangles.
+pub const ABSENT: &str = "This model’s geometry is not installed.";
+
+/// Which way up a model stands. Its axes are left-handed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Up {
+    Y,
+    Z,
+}
+
+/// The axis that a model looks along.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Front {
+    X,
+    Y,
+    Z,
+}
+
+/// What the numbers of a model mean.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Axes {
+    pub up: Up,
+    pub front: Front,
+    /// How many of its units make a metre.
+    pub metre: f32,
+    /// Whether texture coordinates count from the lowest row of a picture.
+    pub lowest_first: bool,
+}
+
+pub struct Slot {
+    pub name: String,
+    /// The name that the engine has for its material.
+    pub material: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Bone {
+    pub name: String,
+    /// The place of its parent in the list, which comes before it.
+    pub parent: Option<usize>,
+    /// Where it rests, relative to its parent.
+    pub pose: Pose,
+}
+
+/// The bones that move each vertex with their weights, heaviest first.
+#[derive(Default)]
+pub struct Influences {
+    /// Where those of each vertex end in `held`.
+    ends: Vec<usize>,
+    held: Vec<(u16, u16)>,
+}
+
+impl Influences {
+    /// Adds the next vertex, which `held` move.
+    pub fn push(&mut self, held: impl Iterator<Item = (u16, u16)>) {
+        let from = self.held.len();
+        self.held.extend(held);
+        self.held[from..].sort_by_key(|&(_, weight)| std::cmp::Reverse(weight));
+        self.ends.push(self.held.len());
+    }
+
+    /// The number of vertices.
+    pub fn len(&self) -> usize {
+        self.ends.len()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &[(u16, u16)]> {
+        let from = std::iter::once(0).chain(self.ends.iter().copied());
+        from.zip(&self.ends).map(|(from, &end)| &self.held[from..end])
+    }
+}
 
 pub struct Model {
+    pub axes: Axes,
     /// The material slots, by which `parts` names its materials.
     pub slots: Vec<Slot>,
-    /// The bones, parents before children. Empty for a static mesh.
+    /// The bones, parents before children. Empty if none moves the mesh.
     pub bones: Vec<Bone>,
+    /// Where each vertex is while every bone rests.
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     /// Each set of texture coordinates, with one for each vertex.
     pub coordinates: Vec<Vec<[f32; 2]>>,
-    /// The bones that move each vertex with their weights, heaviest first, if they were asked for.
-    pub influences: Vec<Vec<(u16, u16)>>,
+    /// What moves each vertex, or empty if there are no bones.
+    pub influences: Influences,
+    /// The corners of the triangles, counterclockwise as seen from their front, as Unreal Engine has them.
     pub indices: Vec<u32>,
     /// The material slot of each section, and its place in `indices`.
     pub parts: Vec<(u16, Range<usize>)>,
 }
 
 impl Model {
-    /// Reads the mesh of a package. `skinned` asks for the influences of a mesh with bones.
-    pub fn read<S: ReadAt>(loaded: &mut Loaded<'_, S>, skinned: bool) -> Result<Self> {
-        let (lods, slots, bones) = match loaded.package.find(SkeletalMesh::read)? {
-            Some(mesh) => (mesh.lods, mesh.slots, mesh.skeleton),
-            None => {
-                let mesh = loaded.package.find(StaticMesh::read)?.context("This model’s geometry is not installed.")?;
-                (mesh.lods, mesh.slots, Vec::new())
-            }
-        };
-        for lod in &lods {
-            if let Some(mut model) = level(lod, &mut loaded.streams, skinned && !bones.is_empty())? {
-                (model.slots, model.bones) = (slots, bones);
-                return Ok(model);
-            }
+    pub fn new(axes: Axes) -> Self {
+        Self {
+            axes,
+            slots: Vec::new(),
+            bones: Vec::new(),
+            positions: Vec::new(),
+            normals: Vec::new(),
+            coordinates: Vec::new(),
+            influences: Influences::default(),
+            indices: Vec::new(),
+            parts: Vec::new(),
         }
-        bail!("This model’s geometry is not installed.")
     }
-}
 
-/// Reads a level of detail, or returns `None` if it is not installed or draws nothing.
-fn level<S: ReadAt>(lod: &Lod, streams: &mut Streams<S>, skinned: bool) -> Result<Option<Model>> {
-    let Some(buffers) = streams.buffers(lod)? else { return Ok(None) };
-    let count = buffers.vertex_count();
-    ensure!(count <= VERTICES, "This model is too large.");
-    let (mut positions, mut normals) = (Vec::with_capacity(count as usize), Vec::with_capacity(count as usize));
-    for vertex in 0..count {
-        let position = buffers.position(vertex).context("This model has too few vertices")?;
-        ensure!(position.iter().all(|v| v.is_finite()), "This model has a vertex at an invalid position");
-        positions.push(position);
-        let [x, y, z, _] = buffers.normal(vertex).unwrap_or_default();
-        normals.push([x, y, z]);
+    /// Adds a vertex. `at` must be a place.
+    pub fn vertex(&mut self, at: [f32; 3], normal: [f32; 3]) -> Result<()> {
+        ensure!(self.positions.len() < VERTICES, "This model is too large.");
+        ensure!(at.iter().all(|v| v.is_finite()), "This model has a vertex at an invalid position");
+        self.positions.push(at);
+        self.normals.push(normal);
+        Ok(())
     }
-    let coordinate =
-        |vertex, set| buffers.uv(vertex, set).filter(|uv| uv.iter().all(|v| v.is_finite())).unwrap_or_default();
-    let sets = buffers.uv_channels().min(COORDINATES);
-    let coordinates = (0..sets).map(|set| (0..count).map(|vertex| coordinate(vertex, set)).collect()).collect();
-    let (mut indices, mut parts) = (Vec::new(), Vec::new());
-    for section in &lod.sections {
-        let first = indices.len();
-        for index in buffers.section_indices(section) {
-            ensure!(index < count && indices.len() < INDICES, "The triangles of this model are damaged or too many");
-            indices.push(index);
-        }
-        if indices.len() > first {
-            parts.push((section.slot, first..indices.len()));
-        }
-    }
-    if indices.is_empty() {
-        return Ok(None);
-    }
-    let influences = if skinned { influences(lod, &buffers) } else { Vec::new() };
-    let (slots, bones) = Default::default();
-    Ok(Some(Model { slots, bones, positions, normals, coordinates, influences, indices, parts }))
-}
 
-fn influences(lod: &Lod, buffers: &Buffers) -> Vec<Vec<(u16, u16)>> {
-    let mut held = vec![Vec::new(); buffers.vertex_count() as usize];
-    for section in &lod.sections {
-        let vertices = section.base_vertex..section.base_vertex.saturating_add(section.vertices);
-        let of = vertices.clone().zip(held.get_mut(vertices.start as usize..).unwrap_or_default());
-        // In a damaged file many sections can share a vertex.
-        for (vertex, held) in of.filter(|(_, held)| held.is_empty()) {
-            held.extend(buffers.influences(section, vertex).map(|held| (held.bone, held.weight)));
-            held.sort_by_key(|&(_, weight)| std::cmp::Reverse(weight));
+    /// Adds the triangles of a section, whose corners are vertices from `first` up to the last one added.
+    pub fn part(&mut self, slot: u16, first: usize, corners: impl Iterator<Item = u32>) -> Result<()> {
+        let from = self.indices.len();
+        for corner in corners {
+            let vertex = first + corner as usize;
+            let fits = vertex < self.positions.len() && self.indices.len() < INDICES;
+            ensure!(fits, "The triangles of this model are damaged or too many");
+            self.indices.push(vertex as u32);
         }
+        // A file may state part of a triangle.
+        self.indices.truncate(from + (self.indices.len() - from) / 3 * 3);
+        if self.indices.len() > from {
+            self.parts.push((slot, from..self.indices.len()));
+        }
+        Ok(())
     }
-    held
 }

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 use super::*;
+use crate::engine::Packages;
 use crate::kind::Kind;
-use urtext_unreal::files::Keep;
 
 /// Returns the listing of an archive that holds `paths`.
 fn listing(paths: &[&str]) -> Listing {
     let listing = Listing::default();
     for path in paths {
         let (folder, name) = path.split_at(path.rfind('/').map_or(0, |at| at + 1));
-        assert!(listing.folder(folder).unwrap()(name));
+        listing.folder(folder)(name);
     }
     listing
 }
@@ -27,7 +27,7 @@ fn catalogue() -> Catalogue {
         "Engine/Base.ini",
     ]);
     let patch = listing(&["game/art/t_b.UASSET", "Game/Art/T_A.ubulk", "Game/New/T_C.uasset"]);
-    Catalogue::new(vec![base, patch], |path| !path.contains("Gone"))
+    Catalogue::new(vec![base, patch], &Packages, |path| !path.contains("Gone"))
 }
 
 fn found(catalogue: &Catalogue, archive: Option<usize>, folder: &str, text: &str) -> Vec<String> {
@@ -41,7 +41,7 @@ fn the_files_of_a_folder_come_before_those_of_its_folders_and_the_parts_of_a_pac
     let art = ["Game/Art/T_A.uasset", "Game/Art/t_b.UASSET"];
     assert_eq!(found(&catalogue, None, "Game/Art/", ""), art);
     assert_eq!(found(&catalogue, None, "game/", "").first().unwrap(), "Game/Art.ini");
-    assert_eq!((catalogue.len(), catalogue.packages()), (6, 4));
+    assert_eq!((catalogue.len(), catalogue.assets()), (6, 4));
 }
 
 #[test]
@@ -97,14 +97,11 @@ fn a_path_matches_every_word_in_any_order_and_case_and_a_kept_result_never_chang
 
 /// The interface answers the same cases in `test/paths.test.js`.
 #[test]
-fn a_package_and_a_match_are_what_the_interface_says_they_are() {
+fn a_match_is_what_the_interface_says_it_is() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("../../../test/paths.json")).unwrap();
-    for case in cases["packages"].as_array().unwrap() {
-        assert_eq!(is_package(case[0].as_str().unwrap()), case[1], "{case}");
-    }
     for case in cases["matches"].as_array().unwrap() {
         let [path, text] = [0, 1].map(|at| case[at].as_str().unwrap());
-        let one = Catalogue::new(vec![listing(&[path])], |_| true);
+        let one = Catalogue::new(vec![listing(&[path])], &Packages, |_| true);
         assert_eq!(found(&one, None, "", text).len() == 1, case[2], "{case}");
     }
 }

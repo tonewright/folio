@@ -35,14 +35,3 @@
 .thumb[data-kind="image"] {
   color: var(--lm-series-1);
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thumb[data-late] canvas {
-    animation: none;
-  }
-}

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { readUses } from "../../backend/backend";
 import { Thumbnail, useThumbnails } from "../../files/thumbnail";
-import { count, t } from "../../i18n";
+import { t } from "../../i18n";
 import { Notice } from "../../parts/notice";
 import { Virtual } from "../../parts/virtual";
 import { linkedFile, shortName } from "../../paths";
@@ -21,7 +21,7 @@ function Uses({ session, uses, act }) {
     <>
       <div className="viewBar">
         <p>
-          {t("Packages")} {count(uses.length)}
+          {t("# files", uses.length)}
         </p>
       </div>
       <Virtual count={uses.length} height={ROW} onRange={(first, last) => setRange([first, last])} className="uses">
@@ -50,11 +50,11 @@ function Uses({ session, uses, act }) {
   );
 }
 
-/** The packages that a package needs. */
+/** The files that an asset needs. */
 export const UsesView = ({ session, file, act }) => (
   <Loaded session={session} file={file} load={readUses}>
     {(uses) =>
-      uses.length ? <Uses session={session} uses={uses} act={act} /> : <Notice title={t("Uses no other packages")} />
+      uses.length ? <Uses session={session} uses={uses} act={act} /> : <Notice title={t("Uses no other files")} />
     }
   </Loaded>
 );

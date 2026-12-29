@@ -5,16 +5,21 @@
 //!
 //! A command that returns a [packet](crate::packet) returns bytes, and any other returns JSON.
 
-use crate::advice::told;
+use crate::assets::document::Id;
+use crate::assets::material::Parameters;
+use crate::assets::Import;
 use crate::catalogue::{Page, Query, Subfolder};
+use crate::engine::{Preset, PRESETS};
 use crate::extract::{self, Jobs, Measured, Options, Pick, Progress, Summary};
 use crate::kind::Kind;
-use crate::library::{self, File, Library, Report};
+use crate::library::{self, File, Library, Partners, Report};
 use crate::lock::lock;
 use crate::packet::joined;
+use crate::plugins::{filetype, Installed, Offer, Store};
 use crate::profiles::{self, Profile};
-use crate::views::{About, Columns, Id, Import, Nodes, Parameters, Rows, Viewer};
+use crate::views::{About, Columns, Nodes, Rows, Viewer};
 use anyhow::Context;
+use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -29,7 +34,7 @@ type Reply<T> = Result<T, String>;
 type Game<'a> = State<'a, Active>;
 
 fn failure(error: impl Into<anyhow::Error>) -> String {
-    told(&error.into())
+    format!("{:#}", error.into())
 }
 
 fn opened(game: &Active) -> Reply<Arc<Viewer>> {
@@ -62,11 +67,18 @@ pub async fn games() -> Reply<Vec<Profile>> {
     task(|| Ok(profiles::detected())).await
 }
 
+/// Returns the ways to open a game that a profile can name.
+#[tauri::command]
+pub fn presets() -> &'static [Preset] {
+    &PRESETS
+}
+
 /// Closes the open game and opens `profile`.
 #[tauri::command]
-pub async fn mount(game: Game<'_>, profile: Profile) -> Reply<Report> {
+pub async fn mount(app: tauri::AppHandle, game: Game<'_>, profile: Profile) -> Reply<Report> {
     *lock(&game) = None;
-    let (library, report) = task(move || library::open(profile)).await?;
+    let kept = app.path().app_cache_dir().ok();
+    let (library, report) = task(move || library::open(profile, kept.as_deref())).await?;
     *lock(&game) = Some(Arc::new(Viewer::new(library)));
     Ok(report)
 }
@@ -85,7 +97,7 @@ pub async fn folders(game: Game<'_>, archive: Option<usize>, folder: String) -> 
 #[tauri::command]
 pub async fn search(game: Game<'_>, query: Query, offset: usize, limit: usize) -> Reply<Page> {
     match query.kind {
-        // Finding files of a kind may open packages.
+        // Finding files of a kind may open them.
         Some(_) => read(game, move |viewer| viewer.library.search(&query, offset, limit)).await,
         None => listed(game, move |library| library.search(&query, offset, limit)).await?.map_err(failure),
     }
@@ -114,16 +126,46 @@ pub async fn about(game: Game<'_>, file: File) -> Reply<About> {
     read(game, move |viewer| viewer.about(&file)).await
 }
 
-/// Returns a packet.
+/// Returns a packet with the pixels of a texture, or of one `level` of it.
 #[tauri::command]
-pub async fn picture(game: Game<'_>, file: File) -> Reply<Response> {
-    read(game, move |viewer| viewer.picture(&file).map(Response::new)).await
+pub async fn picture(game: Game<'_>, file: File, level: Option<usize>) -> Reply<Response> {
+    read(game, move |viewer| viewer.picture(&file, level).map(Response::new)).await
+}
+
+/// Returns a packet with a level of a texture as the game stores it.
+#[tauri::command]
+pub async fn level(game: Game<'_>, file: File, level: usize) -> Reply<Response> {
+    read(game, move |viewer| viewer.level(&file, level).map(Response::new)).await
 }
 
 /// Returns a packet.
 #[tauri::command]
 pub async fn model(game: Game<'_>, file: File) -> Reply<Response> {
     read(game, move |viewer| viewer.model(&file).map(Response::new)).await
+}
+
+/// Returns a packet with the numbers of a mesh.
+#[tauri::command]
+pub async fn geometry(game: Game<'_>, file: File) -> Reply<Response> {
+    read(game, move |viewer| viewer.geometry(&file).map(Response::new)).await
+}
+
+/// Returns a packet with the buffers of a model as the game hands them to the graphics card.
+#[tauri::command]
+pub async fn buffers(game: Game<'_>, file: File) -> Reply<Response> {
+    read(game, move |viewer| viewer.buffers(&file).map(Response::new)).await
+}
+
+/// Returns the animations that fit a model, or the models that an animation fits.
+#[tauri::command]
+pub async fn partners(game: Game<'_>, file: File) -> Reply<Partners> {
+    read(game, move |viewer| viewer.library.partners(&file)).await
+}
+
+/// Returns a packet of some samples of an animation, posed for a model.
+#[tauri::command]
+pub async fn motion(game: Game<'_>, model: File, animation: File, first: usize, count: usize) -> Reply<Response> {
+    read(game, move |viewer| viewer.motion(&model, &animation, first, count).map(Response::new)).await
 }
 
 #[tauri::command]
@@ -158,6 +200,12 @@ pub async fn nodes(
     limit: usize,
 ) -> Reply<Nodes> {
     read(game, move |viewer| viewer.nodes(&file, parent, &text, offset, limit)).await
+}
+
+/// Returns the properties of every object of an asset, as the text of a JSON file.
+#[tauri::command]
+pub async fn properties(game: Game<'_>, file: File) -> Reply<Response> {
+    read(game, move |viewer| viewer.json(&file).map(Response::new)).await
 }
 
 #[tauri::command]
@@ -218,4 +266,68 @@ pub fn stop(jobs: State<Jobs>) {
 #[tauri::command]
 pub async fn show(to: PathBuf) -> Reply<()> {
     task(move || extract::show(&to)).await
+}
+
+/// What the settings show of the plugins on this PC.
+#[derive(Serialize)]
+pub struct Plugins {
+    plugins: Vec<Installed>,
+    /// The folder that they lie in.
+    folder: PathBuf,
+    /// Whether Windows opens a packed plugin with this program.
+    opens: bool,
+}
+
+/// Runs `work` on the plugins, as [`task`] does.
+async fn kept<T: Send + 'static>(
+    app: tauri::AppHandle,
+    work: impl FnOnce(&Store) -> anyhow::Result<T> + Send + 'static,
+) -> Reply<T> {
+    task(move || work(&app.state::<Store>())).await
+}
+
+#[tauri::command]
+pub async fn plugins(app: tauri::AppHandle) -> Reply<Plugins> {
+    kept(app, |store| Ok(Plugins { plugins: store.list()?, folder: store.folder()?, opens: filetype::is_ours() })).await
+}
+
+/// Returns the packed plugin that Folio was started with, or null.
+#[tauri::command]
+pub fn plugin_asked() -> Option<PathBuf> {
+    std::env::args_os().nth(1).map(PathBuf::from).filter(|path| path.is_file())
+}
+
+/// Reads the packed plugin at `path`, for a person to decide on.
+#[tauri::command]
+pub async fn plugin_offer(app: tauri::AppHandle, path: PathBuf) -> Reply<Offer> {
+    kept(app, move |store| store.offer(&path)).await
+}
+
+/// Adds and allows the plugin that was offered with `sum`.
+#[tauri::command]
+pub async fn plugin_add(app: tauri::AppHandle, path: PathBuf, sum: String) -> Reply<()> {
+    kept(app, move |store| store.add(&path, &sum)).await
+}
+
+/// Lets a plugin run with the files of `sum`, or no longer if that is null.
+#[tauri::command]
+pub async fn plugin_allow(app: tauri::AppHandle, id: String, sum: Option<String>) -> Reply<()> {
+    kept(app, move |store| store.allow(&id, sum.as_deref())).await
+}
+
+#[tauri::command]
+pub async fn plugin_remove(app: tauri::AppHandle, id: String) -> Reply<()> {
+    kept(app, move |store| store.remove(&id)).await
+}
+
+/// Has Windows open packed plugins with this program, or no longer.
+#[tauri::command]
+pub async fn plugin_opens(ours: bool) -> Reply<()> {
+    task(move || filetype::set_ours(ours)).await
+}
+
+/// Returns a packet with the files of a plugin that is on.
+#[tauri::command]
+pub async fn plugin_files(app: tauri::AppHandle, id: String) -> Reply<Response> {
+    kept(app, move |store| store.files(&id).map(Response::new)).await
 }

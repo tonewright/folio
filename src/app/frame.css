@@ -61,9 +61,3 @@
   min-width: 0;
   min-height: 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .front {
-    transition: none;
-  }
-}

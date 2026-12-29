@@ -4,14 +4,12 @@
 //! What a person chose to extract, as a list of files.
 
 use crate::catalogue::{Query, Row};
+use crate::engine::size;
 use crate::hands::each;
 use crate::library::{File, Library};
-use crate::names::stored;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use urtext_unreal::files::{Ranges, Reader};
-use urtext_unreal::{Game, OnDisk};
 
 /// How many files one thread measures at a time.
 const MEASURED: usize = 4096;
@@ -43,7 +41,7 @@ pub struct Group {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Amount {
     pub files: usize,
-    /// The size of the original files, packages with all their parts.
+    /// The size of the original files, assets with all their parts.
     pub bytes: u64,
 }
 
@@ -97,16 +95,12 @@ pub fn measure(library: &Library, picks: &[Pick]) -> Result<Measured> {
         let source = library.source_of(group[0].0)?;
         let pieces: Vec<_> = group.chunks(MEASURED).collect();
         let measured = each(&pieces, |piece| {
-            let mut reader = Reader::default();
-            piece.iter().map(|&(_, row)| size(&source, &library.path(row), &mut reader)).collect::<Vec<_>>()
+            let mut reader = source.reader();
+            piece.iter().map(|&(_, row)| size(&*source, &library.path(row), &mut *reader)).collect::<Vec<_>>()
         });
         sizes.extend(group.iter().copied().zip(measured.into_iter().flatten()));
     }
     let amount = |files: &[Version]| Amount { files: files.len(), bytes: files.iter().map(|file| sizes[file]).sum() };
     let each = picks.iter().map(|files| amount(files)).collect();
     Ok(Measured { total: amount(&chosen(picks)), picks: each })
-}
-
-fn size(game: &Game<OnDisk>, path: &str, reader: &mut Reader) -> u64 {
-    stored(path).map(|(_, path)| game.files().member(&path, reader).ok().flatten().map_or(0, |held| held.len())).sum()
 }

@@ -4,28 +4,27 @@
 //! What the interface shows of a file. Each view reads only what it needs, when a person asks for it.
 
 mod bytes;
-mod document;
-mod material;
+mod geometry;
 mod model;
+mod motion;
 mod picture;
 mod properties;
 mod text;
 
-pub use document::Id;
-pub use material::Parameters;
 pub use properties::{Columns, Nodes, Rows};
 
-use crate::advice::told;
+use crate::assets::document::Document;
+use crate::assets::material::Parameters;
+use crate::assets::model::Bone;
+use crate::assets::Import;
+use crate::catalogue::Naming;
+use crate::engine::Reader;
 use crate::kept::Kept;
 use crate::kind::Kind;
-use crate::library::{opened, File, Library, Link, Source};
-use crate::names::{extension, is_package, stored};
+use crate::library::{File, Library, Source};
+use crate::names::file_name;
 use anyhow::Result;
-use document::Document;
 use serde::Serialize;
-use urtext_unreal::files::{Ranges, Reader};
-use urtext_unreal::names::package_stem;
-use urtext_unreal::{Export, Game, OnDisk, Reference, Worker};
 
 /// A way to look at a file. The interface has a tab for each, in `src/viewer/views.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -33,6 +32,7 @@ use urtext_unreal::{Export, Game, OnDisk, Reference, Worker};
 pub enum View {
     Picture,
     Model,
+    Animation,
     Material,
     Table,
     Image,
@@ -46,7 +46,7 @@ pub enum View {
 #[derive(Debug, Serialize)]
 pub struct About {
     pub kind: Kind,
-    /// The class of a package's main object.
+    /// The class of an asset's main object.
     pub class: Option<String>,
     /// The archive the file is read from.
     pub archive: usize,
@@ -54,7 +54,7 @@ pub struct About {
     pub holders: Vec<usize>,
     /// Whether this is the file as the game sees it, neither replaced nor removed by a patch.
     pub current: bool,
-    /// The files that hold it: itself, then the others of a package.
+    /// The files that hold it: itself, then the others of an asset.
     pub parts: Vec<Part>,
     pub views: Vec<View>,
     /// Why nothing but its bytes can be shown.
@@ -63,37 +63,32 @@ pub struct About {
 
 #[derive(Debug, Serialize)]
 pub struct Part {
-    /// The extension, with its dot.
+    /// The end of its name, with its dot.
     pub name: String,
     pub size: u64,
-}
-
-/// An object that a package imports.
-#[derive(Debug, Serialize)]
-pub struct Import {
-    pub class: Option<String>,
-    #[serde(flatten)]
-    pub link: Link,
 }
 
 /// Shows the files of an open game.
 pub struct Viewer {
     pub library: Library,
-    /// The package whose properties were last read, as they are asked for a page at a time.
+    /// The asset whose properties were last read, as they are asked for a page at a time.
     documents: Kept<File, Document>,
+    /// The bones of the model that was last posed.
+    bones: Kept<File, Vec<Bone>>,
 }
 
 impl Viewer {
     pub fn new(library: Library) -> Self {
-        Self { library, documents: Kept::default() }
+        Self { library, documents: Kept::default(), bones: Kept::default() }
     }
 
     pub fn about(&self, file: &File) -> Result<About> {
         let (holders, archive) = self.library.holders(file)?;
         let source = self.library.source(file)?;
-        let mut reader = Reader::default();
+        let mut reader = source.reader();
+        let naming = self.library.naming();
         let mut about = About {
-            kind: Kind::of_path(&file.path),
+            kind: naming.kind(&file.path).unwrap_or(Kind::Package),
             class: None,
             archive,
             current: matches!(source, Source::Game(_)),
@@ -102,69 +97,57 @@ impl Viewer {
             views: Vec::new(),
             problem: None,
         };
-        for (part, path) in stored(&file.path) {
-            if let Some(member) = source.files().member(&path, &mut reader)? {
-                let name = if part.is_empty() { format!(".{}", extension(&path)) } else { part.into() };
-                about.parts.push(Part { name, size: member.len() });
-            }
+        for (name, path) in stored(naming, &file.path) {
+            // One that cannot be read is told of below.
+            about.parts.extend(reader.size(&path).ok().flatten().map(|size| Part { name, size }));
         }
-        match is_package(&file.path) {
-            true => {
-                if let Err(why) = package(&source, &file.path, &mut about) {
-                    about.kind = Kind::Package;
-                    about.problem = Some(told(&why));
-                }
+        if naming.is_asset(&file.path) {
+            if let Err(why) = asset(&mut *reader, &file.path, &mut about) {
+                about.kind = Kind::Package;
+                about.problem = Some(format!("{why:#}"));
             }
-            false => {
-                about.kind = self.kind(file, about.kind)?;
-                about.views.extend(match about.kind {
-                    Kind::Image => Some(View::Image),
-                    Kind::Text => Some(View::Text),
-                    _ => None,
-                });
-            }
+        } else {
+            about.kind = self.kind(file, about.kind)?;
+            about.views.extend(match about.kind {
+                Kind::Image => Some(View::Image),
+                Kind::Text => Some(View::Text),
+                _ => None,
+            });
         }
         about.views.push(View::Bytes);
         Ok(about)
     }
 
-    /// Returns every package that a package imports from, but the engine's own classes, which no file holds.
+    /// Returns what an asset refers to in other files, by name.
     pub fn uses(&self, file: &File) -> Result<Vec<Import>> {
-        self.library.package(file, |loaded| {
-            let mut found: Vec<Import> = Vec::new();
-            for import in loaded.package.header().imports() {
-                let Reference::Imported { class, package, .. } = import else { continue };
-                // An import can also name a package itself, after which it names what is used of it.
-                let class = class.filter(|class| class != "Package").map(String::from);
-                if package.starts_with("/Script/") {
-                    continue;
-                }
-                match found.iter_mut().find(|held| held.link.name == package) {
-                    Some(held) => held.class = held.class.take().or(class),
-                    None => found.push(Import { class, link: self.library.link(&package) }),
-                }
-            }
-            found.sort_by(|a, b| a.link.name.cmp(&b.link.name));
-            Ok(found)
-        })
+        let mut found = self.library.asset(file, |reader, path| reader.uses(path))?;
+        found.sort_by(|a, b| a.link.name.cmp(&b.link.name));
+        Ok(found)
+    }
+
+    pub fn material(&self, file: &File) -> Result<Parameters> {
+        self.library.asset(file, |reader, path| reader.material(path))
     }
 }
 
-fn package(game: &Game<OnDisk>, path: &str, about: &mut About) -> Result<()> {
-    let mut worker = Worker::default();
-    let opened = opened(game, path, &mut worker)?;
-    let header = &opened.header;
-    about.kind = Kind::of_package(header);
-    let stem = package_stem(path).map(|stem| stem.rsplit('/').next().unwrap_or(stem)).unwrap_or_default();
-    let named = |export: &&Export| header.spelled(export.name).eq_ignore_ascii_case(stem);
-    let main = Kind::asset(header).map(|(_, export)| export).or_else(|| header.exports().iter().find(named));
-    let class = |export| header.class(export);
-    about.class = main.and_then(class).or_else(|| header.exports().iter().find_map(class)).map(str::to_owned);
+/// Returns the files that `path` is stored in, itself first, each with the name of its [`Part`] and its path.
+fn stored(naming: &dyn Naming, path: &str) -> Vec<(String, String)> {
+    let own = file_name(path);
+    let own = own.rfind('.').map_or("", |dot| &own[dot..]);
+    let named = |(end, path): (&str, String)| (if end.is_empty() { own } else { end }.to_owned(), path);
+    naming.stored(path).into_iter().map(named).collect()
+}
+
+fn asset(reader: &mut dyn Reader, path: &str, about: &mut About) -> Result<()> {
+    about.kind = reader.kind(path)?;
+    about.class = reader.class(path)?;
     about.views.extend(match about.kind {
         Kind::Texture => Some(View::Picture),
         Kind::Mesh => Some(View::Model),
+        Kind::Animation => Some(View::Animation),
         Kind::Material => Some(View::Material),
         Kind::Table => Some(View::Table),
+        Kind::Text => Some(View::Text),
         _ => None,
     });
     about.views.extend([View::Properties, View::Uses]);

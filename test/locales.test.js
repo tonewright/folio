@@ -35,12 +35,12 @@ test("a number takes the form that its language has for it", () => {
 test("every string the interface asks for exists", () => {
   for (const path of scripts) {
     // Also those of a table, which are looked up as they are shown.
-    for (const [, key] of read(path).matchAll(/(?:\bt\(|\b(?:label|many): )"([^"]+)"/g)) assert.ok(Object.hasOwn(english, key), path + " " + key);
+    for (const [, key] of read(path).matchAll(/(?:\bt\(|\b(?:label|many|hint): )"([^"]+)"/g)) assert.ok(Object.hasOwn(english, key), path + " " + key);
   }
 });
 
 test("every sentence Rust can show has a translation", () => {
-  const names = ["Wuthering Waves", "Neverness to Everness", "Silver Palace"];
+  const names = ["Wuthering Waves", "Neverness to Everness", "Silver Palace", "Zenless Zone Zero", "Unreal Engine 4.26 / 4.27"];
   const internal = ["Folio could not start", "UTF-16 LE", "UTF-16 BE"];
   const known = [...Object.keys(english), ...names, ...internal];
   for (const [, text] of rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)) {

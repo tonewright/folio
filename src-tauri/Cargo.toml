@@ -1,7 +1,7 @@
 [package]
 name = "folio"
 version = "0.1.0"
-description = "A read-only browser for the files of Unreal Engine games"
+description = "A read-only browser for the files of games"
 edition = "2021"
 rust-version = "1.95"
 license = "MIT"
@@ -17,19 +17,25 @@ tauri-plugin-dialog = "2.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 urtext-unreal = { path = "../../urtext/crates/unreal/unreal" }
+urtext-unity = { path = "../../urtext/crates/unity/unity" }
 tessitura = { path = "../../tessitura/crates/tessitura" }
 inlay = { path = "../../inlay", default-features = false }
 prelude-launch = { path = "../../prelude" }
 scena-wire = { path = "../../scena/crates/scena-wire" }
 anyhow = "1"
 png = "0.18"
+# Hashes the paths of bones as Unity does. Urtext and png use it too.
+crc32fast = "1.5"
+sha2 = "0.11"
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_Registry"] }
 
 [dev-dependencies]
 urtext-ids = { path = "../../urtext/crates/unreal/ids" }
 urtext-unreal-fixtures = { path = "../../urtext/crates/unreal/unreal-fixtures" }
+urtext-unity-fixtures = { path = "../../urtext/crates/unity/unity-fixtures" }
 tessitura-encode = { path = "../../tessitura/crates/tessitura-encode" }
 
 [profile.dev]

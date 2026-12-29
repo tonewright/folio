@@ -13,20 +13,20 @@ use tessitura::{Dds, Header};
 use urtext_unreal_fixtures::{skeletal_mesh, FixtureLod, FixtureSection, CLASSES};
 
 const ORIGINAL: Options = Options { format: Format::Original, textures: Picture::Png };
-const PNG: Options = Options { format: Format::Ready, textures: Picture::Png };
-const DDS: Options = Options { format: Format::Ready, textures: Picture::Dds };
+pub const PNG: Options = Options { format: Format::Ready, textures: Picture::Png };
+pub const DDS: Options = Options { format: Format::Ready, textures: Picture::Dds };
 
-fn below(folder: &str, archive: Option<usize>) -> Pick {
+pub fn below(folder: &str, archive: Option<usize>) -> Pick {
     let query = Query { folder: folder.into(), archive, ..Query::default() };
     Pick::Files { query, except: Vec::new() }
 }
 
-fn run(library: &Library, picks: &[Pick], to: &Path, options: Options) -> Summary {
+pub fn run(library: &Library, picks: &[Pick], to: &Path, options: Options) -> Summary {
     extract(library, picks, to, options, &Job::default(), |_| {}).unwrap()
 }
 
 /// Returns the path of every file below `folder`, sorted.
-fn held(folder: &Path) -> Vec<String> {
+pub fn held(folder: &Path) -> Vec<String> {
     let mut found = Vec::new();
     let mut left = vec![folder.to_owned()];
     while let Some(next) = left.pop() {
@@ -52,7 +52,7 @@ fn a_folder_is_extracted_as_the_game_has_it_with_every_part_of_its_packages() {
         ("Game/A/empty.bin", vec![]),
         ("Game/B/other.txt", b"other".to_vec()),
     ];
-    let library = open_files("extract-original", Engine::default(), packed.clone()).library;
+    let library = open_files("extract-original", "stock", packed.clone()).library;
     let (to, picks) =
         (folder("extract-original-to"), [below("Game/A/", None), Pick::File(File::seen("Game/A/T.uasset"))]);
     let amounts = measure(&library, &picks).unwrap();
@@ -72,7 +72,7 @@ fn a_folder_is_extracted_as_the_game_has_it_with_every_part_of_its_packages() {
 #[test]
 fn a_pick_leaves_out_the_files_it_excepts() {
     let packed = ["Game/a.txt", "Game/b.txt", "Game/c.txt"].map(|path| (path, path.as_bytes().to_vec())).to_vec();
-    let library = open_files("extract-except", Engine::default(), packed).library;
+    let library = open_files("extract-except", "stock", packed).library;
     let to = folder("extract-except-to");
     let picks =
         r#"[{"files":{"query":{"archive":null,"folder":"Game/","text":"","kind":null},"except":["Game/b.txt"]}}]"#;
@@ -130,7 +130,7 @@ fn extracted_body(test: &str, change: impl Fn(&mut Vec<u8>)) -> (Summary, PathBu
     let (uasset, uexp) = package(&[Export { class: -3, outer: 0, name: CLASSES[2], flags: 0, data }], 1, 522, None);
     let files = vec![("Game/Body.uasset", uasset), ("Game/Body.uexp", uexp)];
     let to = folder(&format!("{test}-to"));
-    let made = run(&open_files(test, Engine::Kuro, files).library, &[below("", None)], &to, PNG);
+    let made = run(&open_files(test, "kuro", files).library, &[below("", None)], &to, PNG);
     (made, to.join("Game/Body.glb"))
 }
 
@@ -168,7 +168,7 @@ fn a_converted_package_leaves_the_name_of_another_file_to_it() {
     for path in ["Client/Content/Art/T_Jade.uasset", "Client/Content/Art/T_Jade.uexp"] {
         packed.push((path, fs::read(parts.join(path)).unwrap()));
     }
-    let library = open_files("extract-names-game", Engine::default(), packed).library;
+    let library = open_files("extract-names-game", "stock", packed).library;
     let to = folder("extract-names-to");
     assert_eq!(run(&library, &[below("", None)], &to, PNG).progress.problems, 0);
     assert_eq!(held(&to), ["Client/Content/Art/T_Jade.uasset.png", "Client/Content/Art/t_jade.PNG"]);
@@ -183,7 +183,7 @@ fn nothing_is_extracted_among_the_files_of_the_game() {
     let packed = Packed { path: "Client/Content/a.txt", data: b"a".to_vec(), compressed: false, encrypted: None };
     fs::write(game.join("Game.pak"), pak(&[packed], false, None).bytes).unwrap();
     let profile = Profile { folders: vec![text(root.join("Client/Content"))], ..Profile::default() };
-    let (library, _) = library::open(profile).unwrap();
+    let (library, _) = library::open(profile, None).unwrap();
     let near = |to: &Path| extract(&library, &[below("", None)], to, ORIGINAL, &Job::default(), |_| {}).is_err();
     let beside = folder("extract-near-to");
     assert_eq!([&root, &game, &root.join("Client/Content"), &beside].map(|to| near(to)), [true, true, true, false]);
@@ -192,10 +192,14 @@ fn nothing_is_extracted_among_the_files_of_the_game() {
 }
 
 /// Returns the share of the triangles of a model that face where their normals point.
-fn front(file: &Parsed) -> f64 {
-    let (positions, indices) = (file.positions(0).unwrap(), file.triangle_indices(0, 0).unwrap());
-    let mut normals = vec![[0.; 3]; positions.len()];
-    file.attribute(0, 0, "NORMAL").unwrap().floats(0..positions.len(), &mut normals).unwrap();
+pub fn front(file: &Parsed) -> f64 {
+    let read = |name: &str| {
+        let held = file.attribute(0, 0, name).unwrap();
+        let mut rows = vec![[0f32; 3]; held.count()];
+        held.floats(0..held.count(), &mut rows).unwrap();
+        rows
+    };
+    let (positions, normals, indices) = (read("POSITION"), read("NORMAL"), file.triangle_indices(0, 0).unwrap());
     let indices: Vec<_> = indices.iter().map(|&index| index as usize).collect();
     let (mut whole, mut facing) = (0, 0);
     for corners in indices.chunks_exact(3) {
@@ -235,7 +239,7 @@ fn a_dds_file_holds_the_pixels_of_the_game_and_a_png_file_what_they_show() {
 #[test]
 fn a_package_that_cannot_be_read_is_noted_and_kept_as_it_is_while_the_others_go_on() {
     let files = vec![("Game/bad.uasset", b"broken".to_vec()), ("Game/nul.txt", vec![1]), ("Game/note.txt", vec![2])];
-    let library = open_files("extract-broken", Engine::default(), files).library;
+    let library = open_files("extract-broken", "stock", files).library;
     let to = folder("extract-broken-to");
     let made = run(&library, &[below("", None)], &to, PNG);
     assert_eq!((made.progress.done, made.progress.problems), (3, 2));
@@ -247,7 +251,7 @@ fn a_package_that_cannot_be_read_is_noted_and_kept_as_it_is_while_the_others_go_
 
 #[test]
 fn a_stopped_extraction_writes_no_more() {
-    let library = open_files("extract-stopped", Engine::default(), vec![("Game/a.bin", vec![7])]).library;
+    let library = open_files("extract-stopped", "stock", vec![("Game/a.bin", vec![7])]).library;
     let (to, job) = (folder("extract-stopped-to"), Job::default());
     job.stop();
     let made = extract(&library, &[below("", None)], &to, ORIGINAL, &job, |_| {}).unwrap();

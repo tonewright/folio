@@ -6,17 +6,22 @@ What a user of Folio notices in each version, newest first.
 
 Not released yet.
 
-- Browse `.pak` and IoStore archives by folder, as the game sees them or archive by archive, with thumbnails.
+- Open Unity games as well as those of Unreal Engine: asset bundles and serialized files, scrambled ones with the game's
+  tables.
+- Browse a game's archives by folder, as the game sees them or archive by archive, with thumbnails.
 - Find any file by its path, and show only one kind of file.
 - Views of textures, meshes, materials, data tables, properties, text and images, and of any file in hex.
-- See models with their colour textures.
+- See models with their colour textures, and play the animations that fit them.
 - Extract files, folders and whole archives, at once or from a queue: as the game has them, or as `.png`, `.dds`, `.glb` and
   `.json`.
+- Plugins that add a panel beside the open file, from `.folioplugin` files. They run in a sandbox and read only what you allow.
+  The first one shows the hashes by which mods name a texture or a model: those of Unreal Engine for WWMI, and the index,
+  position, texcoord and blend buffers of Unity.
 - Open a game's archives from every folder below the ones you choose.
 - See each archive's version of a file that a patch replaced.
-- Game profiles, with presets for stock Unreal Engine, Unreal Engine 4.26 and 4.27, and Wuthering Waves.
-- Wuthering Waves, Neverness to Everness and Silver Palace are looked for where Steam, Epic Games and Kuro's launcher say
-  they are, and in a `Games` folder.
+- Game profiles, with presets for stock Unreal Engine, Unreal Engine 4.26 and 4.27, Wuthering Waves, and Unity 2019 or later.
+- Wuthering Waves, Neverness to Everness, Silver Palace and Zenless Zone Zero are looked for where Steam, Epic Games and
+  Kuro's launcher say they are, and in a `Games` folder.
 - AES keys from a `.json` file as FModel's AES endpoints serve it, or from a text file.
 - Folio opens the last game again, and the lines between its panes can be dragged.
 - Eight languages.

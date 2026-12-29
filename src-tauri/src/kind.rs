@@ -5,17 +5,18 @@
 
 use crate::names::extension;
 use serde::{Deserialize, Serialize};
-use urtext_unreal::{DataTable, Export, Header, Material, SkeletalMesh, StaticMesh, Texture};
 
 /// What a file is. The interface names each in `src/files/kinds.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Texture,
+    /// A mesh, or a model of several.
     Mesh,
+    Animation,
     Material,
     Table,
-    /// Any other package.
+    /// Any other asset.
     Package,
     Image,
     Text,
@@ -35,28 +36,19 @@ const TEXTS: [&str; 15] =
     ["json", "ini", "txt", "csv", "tsv", "xml", "lua", "js", "yaml", "yml", "toml", "md", "log", "uplugin", "uproject"];
 
 impl Kind {
-    pub const ALL: [Kind; 8] =
-        [Kind::Texture, Kind::Mesh, Kind::Material, Kind::Table, Kind::Package, Kind::Image, Kind::Text, Kind::Other];
+    pub const ALL: [Kind; 9] = [
+        Kind::Texture,
+        Kind::Mesh,
+        Kind::Animation,
+        Kind::Material,
+        Kind::Table,
+        Kind::Package,
+        Kind::Image,
+        Kind::Text,
+        Kind::Other,
+    ];
 
-    /// The kind of a package by the classes of its objects. The first that fits is what a person opens the package for.
-    pub fn of_package(header: &Header) -> Self {
-        Self::asset(header).map_or(Self::Package, |(kind, _)| kind)
-    }
-
-    /// The object of a package that gives it its kind, unless that is [`Kind::Package`].
-    pub fn asset<'h>(header: &'h Header) -> Option<(Self, &'h Export)> {
-        [
-            (Self::Texture, Texture::CLASSES),
-            (Self::Mesh, SkeletalMesh::CLASSES),
-            (Self::Mesh, StaticMesh::CLASSES),
-            (Self::Material, Material::CLASSES),
-            (Self::Table, DataTable::CLASSES),
-        ]
-        .into_iter()
-        .find_map(|(kind, classes)| header.exported(classes).map(|export| (kind, export)))
-    }
-
-    /// The kind of a file that is not a package, by its extension.
+    /// The kind of a file that is no asset, by its extension.
     pub fn of_path(path: &str) -> Self {
         if image_type(path).is_some() {
             Self::Image

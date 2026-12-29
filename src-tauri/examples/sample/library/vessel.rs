@@ -6,8 +6,11 @@
 use urtext_ids::PackageId;
 use urtext_unreal_fixtures::{
     listing, nameless, package_of, scripts, shown, Bundle, Cooked, Engine, Export, Held, Import, StillBuffers,
-    StillMesh, FIVE_NAMES, STILL_CLASS,
+    StillMesh, STILL_CLASS,
 };
+
+/// The names that Urtext's mesh states by their places in this list.
+const NAMES: [&str; 8] = ["None", "MI_Hair", "MI_Face", "Root", "Head", "PF_BC7", "PF_DXT1", "Profile"];
 
 fn words(out: &mut Vec<u8>, values: &[u32]) {
     out.extend(values.iter().flat_map(|v| v.to_le_bytes()));
@@ -123,9 +126,8 @@ fn mesh(glazed: bool) -> Vec<u8> {
 
 /// Returns the two files of the package `/Game/Art/SM_Elixir`, which wears `MI_JadeGlass`.
 pub fn glazed() -> (Vec<u8>, Vec<u8>) {
-    // The fixture's mesh names its slots by their places in this list.
     let mut names = vec!["SM_Elixir"];
-    names.extend(FIVE_NAMES);
+    names.extend(NAMES);
     names[2] = "MI_JadeGlass";
     names.extend(["Package", "/Game/Art/MI_JadeGlass", "MaterialInstanceConstant", "Class", "StaticMesh"]);
     let imports = [
@@ -145,7 +147,7 @@ pub fn unglazed() -> Vec<Cooked> {
     let unglazed = Bundle {
         engine: Engine::Four,
         path,
-        names: FIVE_NAMES.to_vec(),
+        names: NAMES.to_vec(),
         flags: 0x2000,
         imports: vec![Held::Nothing],
         exports: vec![shown("SM_Bisque", STILL_CLASS, mesh(false))],

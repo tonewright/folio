@@ -24,42 +24,6 @@
   width: clamp(150px, 22vw, 270px);
 }
 
-/* A long path shortens the folders in its middle. */
-.crumbs {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.crumbs > span {
-  display: flex;
-  align-items: center;
-  flex: 0 1 auto;
-  min-width: 30px;
-}
-.crumbs > span:last-child {
-  flex-shrink: 0.2;
-}
-.crumbs button {
-  min-width: 0;
-  padding: 4px 7px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border-radius: var(--lm-radius-cut);
-  color: var(--lm-fg-muted);
-}
-.crumbs button:hover {
-  background: var(--lm-state-hover);
-}
-.crumbs button:hover,
-.crumbs > span:last-child button {
-  color: var(--lm-fg);
-}
-.crumbs i {
-  font-style: normal;
-  color: var(--lm-fg-faint);
-}
 .profilePicker {
   width: clamp(165px, 17vw, 224px);
 }

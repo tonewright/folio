@@ -11,6 +11,7 @@ import {
   IconFileText,
   IconImage,
   IconImages,
+  IconRun,
   IconTable,
 } from "../icons";
 
@@ -18,9 +19,10 @@ import {
 export const KINDS = {
   texture: { label: "Texture", many: "Textures", Icon: IconImage },
   mesh: { label: "Model", many: "Models", Icon: IconBox },
+  animation: { label: "Animation", many: "Animations", Icon: IconRun },
   material: { label: "Material", many: "Materials", Icon: IconCircleDot },
   table: { label: "Data table", many: "Data tables", Icon: IconTable },
-  package: { label: "Package", many: "Other packages", Icon: IconBraces },
+  package: { label: "Asset", many: "Other assets", Icon: IconBraces },
   image: { label: "Image", many: "Images", Icon: IconImages },
   text: { label: "Text", many: "Text files", Icon: IconFileText },
   other: { label: "File", many: "Other files", Icon: IconBinary },

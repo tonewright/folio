@@ -3,32 +3,27 @@
 
 //! An open game: its files, and the files of each of its archives.
 
-use crate::catalogue::{Catalogue, Page, Query, Row, Subfolder};
+use crate::assets::Link;
+use crate::catalogue::{Catalogue, Naming, Page, Query, Row, Subfolder};
+use crate::engine::{Bytes, Game, Reader, NOT_MOUNTED};
 use crate::kept::Kept;
+use crate::process;
 use crate::profiles::Profile;
-use crate::{keys, process};
 use anyhow::{ensure, Context, Result};
-use folders::archives_in;
 use kinds::Kinds;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::ops::Deref;
 use std::path::Path;
 use std::sync::Arc;
-use urtext_unreal::files::Keep;
-use urtext_unreal::{All, Game, Mounted, OnDisk, Reference};
 
-mod folders;
 mod kinds;
 mod open;
-mod read;
+mod partners;
 
 #[cfg(test)]
 pub use open::Status;
 pub use open::{open, Report};
-pub use read::opened;
-
-/// What a person is told of a file that no archive holds.
-pub const NOT_MOUNTED: &str = "This file is not in the open archives.";
+pub use partners::Partners;
 
 /// One file of the open game.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -45,40 +40,29 @@ impl File {
     }
 }
 
-/// A package that a file refers to.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Link {
-    /// The name that the engine has for the package.
-    pub name: String,
-    /// Where the package is mounted, if it is.
-    pub path: Option<String>,
-}
-
 /// An open game.
 pub struct Library {
-    game: Game<OnDisk>,
+    game: Box<dyn Game>,
     catalogue: Catalogue,
     kinds: Kinds,
-    /// The folder and the name of each mounted archive, in the order they were mounted.
-    places: Vec<(String, String)>,
     profile: Profile,
     /// The archive that a replaced file was last read from, opened alone.
-    replaced: Kept<usize, Game<OnDisk>>,
+    replaced: Kept<usize, Arc<dyn Game>>,
 }
 
 /// The files that one file is read among.
 pub enum Source<'a> {
-    Game(&'a Game<OnDisk>),
-    Alone(Arc<Game<OnDisk>>),
+    Game(&'a dyn Game),
+    Alone(Arc<Arc<dyn Game>>),
 }
 
-impl Deref for Source<'_> {
-    type Target = Game<OnDisk>;
+impl<'a> Deref for Source<'a> {
+    type Target = dyn Game + 'a;
 
     fn deref(&self) -> &Self::Target {
         match self {
-            Self::Game(game) => game,
-            Self::Alone(game) => game,
+            Self::Game(game) => *game,
+            Self::Alone(game) => &***game,
         }
     }
 }
@@ -90,27 +74,23 @@ impl Library {
     }
 
     /// The files that the game sees, ignoring those that an archive holds in vain.
-    pub fn game(&self) -> &Game<OnDisk> {
-        &self.game
+    pub fn game(&self) -> &dyn Game {
+        &*self.game
+    }
+
+    pub fn naming(&self) -> &'static dyn Naming {
+        self.game.naming()
     }
 
     pub fn link(&self, name: &str) -> Link {
-        Link { name: name.into(), path: self.game.files().package_named(name).map(str::to_owned) }
-    }
-
-    /// Returns the package that `reference` names, or `None` if it names an object of the package itself.
-    pub fn linked(&self, reference: &Reference) -> Option<Link> {
-        match reference {
-            Reference::Imported { package, .. } => Some(self.link(package)),
-            _ => None,
-        }
+        Link { name: name.into(), path: self.game.named(name) }
     }
 
     pub fn subfolders(&self, archive: Option<usize>, folder: &str) -> Vec<Subfolder> {
         self.catalogue.subfolders(archive, folder)
     }
 
-    /// Fails for a query by kind if that would mean opening too many packages.
+    /// Fails for a query by kind if that would mean opening too many files.
     pub fn search(&self, query: &Query, offset: usize, limit: usize) -> Result<Page> {
         Ok(self.catalogue.page(&self.matching(query)?, offset, limit))
     }
@@ -125,7 +105,7 @@ impl Library {
         Ok(self.every(query))
     }
 
-    /// Returns the rows that match `query`, however many packages that opens.
+    /// Returns the rows that match `query`, however many files that opens.
     pub fn every(&self, query: &Query) -> Arc<Vec<Row>> {
         self.catalogue.find(query, |rows| self.kinds_of(query.archive, rows))
     }
@@ -178,37 +158,31 @@ impl Library {
     /// Returns the files that `file` is read among. A file that the game sees in another version, or not at all, is read
     /// from its archive alone.
     pub fn source(&self, file: &File) -> Result<Source<'_>> {
-        let row = self.catalogue.row(&file.path).context(NOT_MOUNTED)?;
-        self.holders(file)?;
+        let row = self.row(file)?;
         self.source_of(self.apart(file.archive, row))
     }
 
     /// Returns the files of one archive alone, or of the game.
     pub fn source_of(&self, archive: Option<usize>) -> Result<Source<'_>> {
         match archive {
-            Some(archive) => self.replaced.get(&archive, || self.alone(archive)).map(Source::Alone),
-            None => Ok(Source::Game(&self.game)),
+            Some(archive) => self.replaced.get(&archive, || self.game.alone(archive)).map(Source::Alone),
+            None => Ok(Source::Game(self.game())),
         }
     }
 
-    /// Opens one archive by itself. The containers beside it are mounted without their files, as they name the engine's
-    /// objects and hold what a package imports.
-    fn alone(&self, wanted: usize) -> Result<Game<OnDisk>> {
-        let keys = keys::read(&self.profile.keyfile)?;
-        let mut mounted = Mounted::default();
-        for folder in &self.profile.folders {
-            for (folder, archive) in archives_in(folder, self.profile.engine)?.archives {
-                let wanted = self.places[wanted] == (folder, archive.name().to_owned());
-                if wanted || !archive.name().to_ascii_lowercase().ends_with(".pak") {
-                    let keep: &dyn Keep = if wanted { &All } else { &|_: &str| false };
-                    match archive.open(&keys, self.profile.engine.paks(), keep) {
-                        Ok(()) => mounted.mount(archive),
-                        Err(error) if wanted => return Err(error.into()),
-                        Err(_) => {}
-                    }
-                }
-            }
-        }
-        open::game(mounted, &self.profile)
+    /// Returns what `read` makes of an asset.
+    pub fn asset<T>(&self, file: &File, read: impl FnOnce(&mut dyn Reader, &str) -> Result<T>) -> Result<T> {
+        read(&mut *self.source(file)?.reader(), &file.path)
+    }
+
+    /// Returns what `read` makes of the bytes at `path`, which is that of `file` or of one that it is stored in.
+    pub fn bytes_at<T>(&self, file: &File, path: &str, read: impl FnOnce(&mut dyn Bytes) -> Result<T>) -> Result<T> {
+        let source = self.source(file)?;
+        let (mut read, mut made) = (Some(read), None);
+        source.reader().bytes(path, &mut |bytes| {
+            made = read.take().map(|read| read(bytes)).transpose()?;
+            Ok(())
+        })?;
+        made.context(NOT_MOUNTED)
     }
 }

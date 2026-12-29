@@ -27,7 +27,7 @@ const HOME = {
 };
 
 export const START = {
-  /** "browse", "recent", "queue", "settings" or "new" (settings of a new game). */
+  /** "browse", "recent", "queue", or the settings: "settings", "new" with a new game, or "plugins" at those. */
   screen: "browse",
   /** The screen that settings return to. */
   beforeSettings: "browse",
@@ -46,11 +46,14 @@ export const START = {
   archives: false,
   /** The branches of the tree that are open, by `branchKey`. */
   open: new Set(),
+  /** The id of the plugin whose panel is open beside the file, or null. There is one panel, so another plugin takes its place. */
+  plugin: null,
   /** Whether a folder shows thumbnails. */
   grid: true,
 };
 
-export const isEditing = ({ screen }) => screen === "settings" || screen === "new";
+const SETTINGS = ["settings", "new", "plugins"];
+export const isEditing = ({ screen }) => SETTINGS.includes(screen);
 
 /** The key of a folder in the tree. */
 export const branchKey = (archive, folder) => (archive ?? "") + ":" + folder;
@@ -68,6 +71,12 @@ export const queryOf = ({ archive, folder, text, kind }) => ({
   text: text.trim(),
   kind,
 });
+
+/** Returns the way to a place as `{ id, label }`: `root`, then each folder down to the one shown or to that of the open file. */
+export function trailOf({ folder, text, file }, root) {
+  const names = (file ? folderName(file.path) : text ? "" : folder).split("/").slice(0, -1);
+  return [root, ...names].map((label, i) => ({ label, id: names.slice(0, i).map((name) => name + "/").join("") }));
+}
 
 export const sameFile = (a, b) => a?.path === b?.path && a?.archive === b?.archive;
 
@@ -106,7 +115,7 @@ function go(state, place) {
 
 export const steps = {
   /** Forgets the last game. */
-  reset: ({ grid }) => ({ ...START, grid }),
+  reset: ({ grid, plugin }) => ({ ...START, grid, plugin }),
 
   /** Shows a game that has opened: its files, or its archives if they hold none. Settings stay in front. */
   start: (state, report, preferred) => ({
@@ -183,6 +192,8 @@ export const steps = {
     place: { ...place, kind: place.kind === kind ? null : kind },
     marks: NO_MARKS,
   }),
+  /** Opens the panel of a plugin in the place of any other, or closes it for null. It stands beside the files. */
+  showPlugin: (state, plugin) => ({ ...state, plugin, screen: plugin ? "browse" : state.screen }),
   setGrid: (state, grid) => ({ ...state, grid }),
 
   toggleMark: (state, path, at) => ({ ...state, marks: withToggled(state.marks, path, at) }),

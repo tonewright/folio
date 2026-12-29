@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "hostile",
+  "name": "Hostile",
+  "version": "1.0.0",
+  "author": "stringwright",
+  "description": "Tries to get out of its sandbox.",
+  "kinds": ["texture"],
+  "reads": ["bytes"]
+}

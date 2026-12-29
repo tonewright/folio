@@ -1,11 +1,12 @@
 <h1 align="center">Folio</h1>
 
-<p align="center">Découvrez ce que contient un jeu Unreal Engine : ses textures, modèles, matériaux et données. Puis récupérez ce qu’il vous faut.</p>
+<p align="center">Découvrez ce que contient un jeu Unreal Engine ou Unity : ses textures, modèles, matériaux et données. Puis récupérez ce qu’il vous faut.</p>
 
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Licence : MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 et 5">
+  <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 ou plus récent">
 </p>
 
 <p align="center">
@@ -23,7 +24,7 @@
 
 - Parcourez tous les fichiers d’un jeu par dossier, avec des vignettes, même s’il y en a des centaines de milliers.
 - Trouvez n’importe quel fichier au fil de la frappe.
-- Faites tourner un modèle avec ses textures, et lisez matériaux, tables de données et propriétés.
+- Faites tourner un modèle avec ses textures, jouez ses animations, et lisez matériaux, tables de données et propriétés.
 - Extrayez un fichier, un dossier ou tout le jeu : en images, `.glb` et `.json`, ou en fichiers d’origine.
 - Voyez quels fichiers un correctif a remplacés, et ce qu’ils étaient avant.
 
@@ -53,9 +54,10 @@ fichiers qu’un correctif a remplacés. Choisissez-y **Fermer les archives** av
 | :--- | :--- |
 | Texture | L’image, jusqu’à 4096 pixels de large, entière ou un canal à la fois |
 | Modèle | Sa forme à faire tourner : avec ses textures, unie, en fil de fer ou selon ses normales |
+| Animation | Elle se joue sur un modèle qui lui convient. Pour celles d’un modèle, choisissez **Chercher des animations** au-dessous. |
 | Matériau | Ses textures, couleurs, nombres et options, et son parent |
 | Table de données | Ses lignes, que vous pouvez filtrer |
-| Tout autre paquet | Ses propriétés, où vous pouvez chercher, et les paquets qu’il utilise |
+| Toute autre ressource | Ses propriétés, où vous pouvez chercher, et les fichiers qu’elle utilise |
 | Texte ou image | Le fichier entier : le texte jusqu’à 32 Mo, et les images comme `.png` |
 | N’importe quel fichier | Ses octets |
 
@@ -97,17 +99,35 @@ Les fichiers gardent leurs dossiers du jeu et remplacent ceux du même nom dans 
 les formes du visage ne sont pas convertis. Si un fichier ne peut pas être converti, vous recevez l’original et Folio vous dit
 pourquoi.
 
+## Plugins
+
+![Le panneau d’un plugin à côté d’une texture, avec ses hachages](../images/fr/plugin.webp)
+
+Un plugin ajoute un panneau à côté du fichier ouvert. [Hachages](../../plugins/hashes), le premier, montre les
+hachages par lesquels les mods désignent une texture ou un modèle.
+
+1. Déposez un fichier `.folioplugin` sur la fenêtre de Folio, ou choisissez **Ajouter un plugin** dans **Paramètres**.
+2. Regardez ce que le plugin peut lire, puis choisissez **Ajouter un plugin**.
+3. Ouvrez un fichier, choisissez **Plugins** en haut à droite, puis le plugin. Un seul panneau est visible à la fois.
+
+Un plugin ne lit que ce que vous avez accepté. Il ne peut ni aller sur Internet, ni modifier des fichiers, ni voir vos clés. Folio
+ne vérifie pas qui l’a créé.
+
+Vous pouvez [écrire le vôtre](../PLUGINS.md) en quelques lignes de JavaScript (en anglais).
+
 ## Ajouter un jeu
 
-Folio cherche Wuthering Waves, Neverness to Everness et Silver Palace là où Steam, Epic Games et le lanceur de Kuro disent
-qu’ils sont, et dans un dossier `Games` à la racine de chaque disque. Pour tout autre jeu, choisissez **Ajouter un jeu** :
+Folio cherche Wuthering Waves, Neverness to Everness, Silver Palace et Zenless Zone Zero là où Steam, Epic Games et le
+lanceur de Kuro disent qu’ils sont, et dans un dossier `Games` à la racine de chaque disque. Pour tout autre jeu, choisissez **Ajouter un jeu** :
 
 | Réglage | Ce qu’il faut indiquer |
 | :--- | :--- |
-| **Dossiers d’archives** | Le dossier des fichiers `.pak` ou `.utoc` du jeu, souvent `Content\Paks`. Ses sous-dossiers sont lus aussi. |
-| **Préréglage du moteur** | Gardez le premier, sauf si votre jeu est Wuthering Waves ou si ses paquets ne s’ouvrent pas. |
+| **Dossiers d’archives** | Le dossier des fichiers `.pak` ou `.utoc` du jeu, souvent `Content\Paks`. Pour un jeu Unity, le dossier dont le nom se termine par `_Data`. Ses sous-dossiers sont lus aussi. |
+| **Préréglage du moteur** | Gardez le premier pour un jeu Unreal Engine, sauf si le vôtre est Wuthering Waves ou si ses fichiers ne s’ouvrent pas. Pour un jeu Unity, choisissez **Unity 2019 ou plus récent**. |
 | **Fichier de clés AES** | Les clés du jeu, si ses fichiers sont chiffrés. |
 | **Mappage des propriétés** | Un fichier `.usmap` pour cette version du jeu. La plupart des jeux Unreal Engine 5 en ont besoin. |
+| **Fichier de clés** | Unity seulement : un fichier `.txt` avec les tables en hexadécimal d’un jeu qui brouille ses archives, comme Zenless Zone Zero. |
+| **Structure des types** | Unity seulement : un fichier `.txt` avec les champs de chaque type, pour les rares jeux qui ne les contiennent pas. |
 | **Processus du jeu** | Le nom du fichier `.exe` du jeu, pour que Folio sache quand il est lancé. |
 
 Pour Wuthering Waves, ajoutez deux dossiers, `Client\Content` et `Client\Saved\Resources`, dans cet ordre. Le second contient
@@ -151,5 +171,5 @@ est construit, et le [CHANGELOG](../../CHANGELOG.md) ce qui est nouveau. Chacun 
 Le code propre à Folio est sous [licence MIT](../../LICENSE). Un `Folio.exe` compilé contient des bibliothèques sous
 GPL-3.0-or-later : le transmettre suit donc la GPL. Les détails sont dans les [NOTICES](../../NOTICES.md).
 
-Unreal Engine est une marque d’Epic Games. Folio n’est lié ni à Epic Games ni aux studios dont il lit les jeux. Utilisez-le
-seulement avec des fichiers que vous avez le droit d’ouvrir.
+Unreal Engine est une marque d’Epic Games, et Unity une marque d’Unity Technologies. Folio n’est lié ni à ces sociétés ni aux
+studios dont il lit les jeux. Utilisez-le seulement avec des fichiers que vous avez le droit d’ouvrir.

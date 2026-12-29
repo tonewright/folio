@@ -35,6 +35,15 @@
 .stage[data-of="picture"][data-small] > img {
   image-rendering: pixelated;
 }
+.stageNote {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--lm-surface-overlay);
+  color: var(--lm-fg-muted);
+}
+.partners {
+  max-width: 260px;
+}
 .stageTools {
   position: absolute;
   z-index: 1;

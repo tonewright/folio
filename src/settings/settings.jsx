@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Select, Setting } from "@lumen/core";
+import { findPresets } from "../backend/backend";
 import { languages, t } from "../i18n";
 import { IconTrash } from "../icons";
 import { usePick } from "../parts/pick";
+import { PluginList } from "../plugins/plugin-list";
 import { blankGame, isComplete } from "../state/games";
 import { ProfileFields } from "./profile-fields";
 import { Profiles } from "./profiles";
@@ -13,17 +15,22 @@ import "./settings.css";
 
 const blank = () => blankGame(crypto.randomUUID());
 
-/** Folio's settings and the game profiles. `adding` starts with an empty profile in place of a game's. */
-export function Settings({ language, onLanguage, adding, games, active, save, remove, exit }) {
+/**
+ * Folio's settings and the game profiles. `adding` starts with an empty profile in place of a game's, and
+ * `toPlugins` at the plugins.
+ */
+export function Settings({ language, onLanguage, adding, toPlugins, games, active, save, remove, plugins, exit }) {
   const [profile, setProfile] = useState(() => (adding ? blank() : (games.find((game) => game.id === active?.id) ?? games[0] ?? blank())));
   const [confirming, setConfirming] = useState(false);
+  const [presets, setPresets] = useState([]);
   const { pick, error, forget } = usePick();
+  useEffect(() => void findPresets().then(setPresets), []);
   const choose = (next) => {
     setProfile(next);
     forget();
     setConfirming(false);
   };
-  const update = (key, value) => choose({ ...profile, [key]: value });
+  const update = (fields) => choose({ ...profile, ...fields });
   return (
     <div className="settings">
       <Profiles games={games} shown={profile} active={active} choose={choose} add={() => choose(blank())} />
@@ -32,7 +39,7 @@ export function Settings({ language, onLanguage, adding, games, active, save, re
           <div className="section">
             <h1>{profile.name || t("New game")}</h1>
             <p>{t("Quit the game before opening its files.")}</p>
-            <ProfileFields profile={profile} update={update} pick={pick} />
+            <ProfileFields presets={presets} profile={profile} update={update} pick={pick} />
             <h4>Folio</h4>
             <Setting
               label={t("Language")}
@@ -46,6 +53,7 @@ export function Settings({ language, onLanguage, adding, games, active, save, re
                 />
               }
             />
+            <PluginList plugins={plugins} pick={pick} sought={toPlugins} />
           </div>
         </div>
         <footer className="actions">

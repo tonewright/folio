@@ -21,7 +21,7 @@ import {
   IconSettings,
 } from "../icons";
 import { Modal } from "../parts/modal";
-import { fileName, folderName, isPackage, matches } from "../paths";
+import { fileName, folderName, matches } from "../paths";
 import "./palette.css";
 
 // Files listed before "Show all".
@@ -41,7 +41,7 @@ export function Palette({ session, recents, act, close }) {
 
   const fileOption = (group) => (file) => ({
     group,
-    Icon: isPackage(file.path) ? IconBox : IconFileText,
+    Icon: IconFileText,
     label: fileName(file.path),
     hint: folderName(file.path),
     run: () => act.open(file),

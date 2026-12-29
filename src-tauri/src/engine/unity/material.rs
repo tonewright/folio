@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: 2026 stringwright
+// SPDX-License-Identifier: MIT
+
+//! The material of an asset.
+
+use super::document::shown;
+use super::hand::Hand;
+use crate::assets::look::{rank, Coverage, Look};
+use crate::assets::material::{Amount, Bound, Choice, Parameters, Tint};
+use anyhow::{Context, Result};
+use urtext_unity::Material;
+
+/// The first place in the queue of materials that cover what is behind them only where their texture does.
+const CUT: u32 = 2450;
+/// The first of those that can be seen through.
+const SEEN_THROUGH: u32 = 3000;
+const NOT_ONE: &str = "This file is not a material.";
+
+impl Hand<'_> {
+    pub fn parameters(&mut self, path: &str) -> Result<Parameters> {
+        let object = self.object(path)?;
+        let fields = object.loaded.fields()?;
+        let material = Material::read(&fields)?.context(NOT_ONE)?;
+        let tint = |&(name, colour): &(&str, [f32; 4])| Tint {
+            name: name.into(),
+            colour: shown(colour),
+            stated: colour.map(|n| n.to_string()).to_vec(),
+        };
+        let whole = material.integers.iter().map(|(name, n)| (*name, n.to_string()));
+        let numbers = material.floats.iter().map(|(name, n)| (*name, n.to_string())).chain(whole);
+        let mut textures = Vec::with_capacity(material.textures.len());
+        for held in &material.textures {
+            let texture = held.texture.and_then(|to| self.link(&object.file, to));
+            textures.push(Bound { name: held.name.into(), texture });
+        }
+        Ok(Parameters {
+            parent: None,
+            textures,
+            colours: material.colours.iter().map(tint).collect(),
+            numbers: numbers.map(|(name, value)| Amount { name: name.into(), value }).collect(),
+            switches: material.keywords.iter().map(|&name| Choice { name: name.into(), on: true }).collect(),
+        })
+    }
+
+    /// Returns the look of the material at `path`.
+    pub fn look_of(&mut self, path: &str) -> Result<Look> {
+        let object = self.object(path)?;
+        let fields = object.loaded.fields()?;
+        let material = Material::read(&fields)?.context(NOT_ONE)?;
+        let set = |keyword: &str| material.keywords.contains(&keyword);
+        let coverage = match material.queue {
+            Some(SEEN_THROUGH..) => Coverage::Blend,
+            Some(CUT..) => Coverage::Cutout,
+            _ if set("_ALPHABLEND_ON") || set("_SURFACE_TYPE_TRANSPARENT") => Coverage::Blend,
+            _ if set("_ALPHATEST_ON") => Coverage::Cutout,
+            _ => Coverage::Solid,
+        };
+        let known = material.textures.iter().filter_map(|held| Some((rank(held.name)?, held.texture?)));
+        let texture = known.min_by_key(|(order, _)| *order).and_then(|(_, to)| self.path(&object.file, to));
+        let texture = texture.filter(|path| path.ends_with(".Texture2D"));
+        Ok(Look { texture, coverage })
+    }
+}

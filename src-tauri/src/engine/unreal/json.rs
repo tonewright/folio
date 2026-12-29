@@ -3,29 +3,22 @@
 
 //! The objects of a package as JSON.
 
-use crate::assets::properties::{name, referred};
-use anyhow::{bail, Result};
+use super::properties::{name, referred};
+use crate::assets::json::{Hex, Unread};
+use anyhow::Result;
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
-use urtext_unreal::{DataTable, Header, Numbers, Object, Package, Property, Value};
-
-/// What a value is written as that cannot be read: an object with this one key, which says why.
-const UNREAD: &str = "$unread";
+use urtext_unreal::{DataTable, Header, Numbers, Object, Package, Property, Refused, Value};
 
 /// Returns a list of the package's objects, each with its name, its class, its properties and a data table's rows. Fails if
 /// no object can be read.
 pub fn written(package: &Package) -> Result<Vec<u8>> {
-    let (mut held, mut failure) = (Vec::new(), None);
-    for object in package.objects() {
-        let one = Held::read(object);
-        if let (Err(why), None) = (&one.properties, &one.table) {
-            failure.get_or_insert(why.clone());
-        }
-        held.push(one);
+    let held: Vec<_> = package.objects().map(Held::read).collect();
+    if held.iter().any(|one| one.properties.is_ok() || one.table.is_some()) {
+        return Ok(serde_json::to_vec_pretty(&held)?);
     }
-    let read = held.iter().any(|one| one.properties.is_ok() || one.table.is_some());
-    match failure {
-        Some(why) if !read => bail!(why),
-        _ => Ok(serde_json::to_vec_pretty(&held)?),
+    match held.into_iter().find_map(|one| one.properties.err()) {
+        Some(why) => Err(why.into()),
+        None => Ok(b"[]".to_vec()),
     }
 }
 
@@ -33,8 +26,8 @@ struct Held<'p> {
     header: &'p Header<'p>,
     name: String,
     class: Option<String>,
-    properties: Result<Vec<Property<'p>>, String>,
-    table: Option<Result<DataTable<'p>, String>>,
+    properties: Result<Vec<Property<'p>>, Refused>,
+    table: Option<Result<DataTable<'p>, Refused>>,
 }
 
 impl<'p> Held<'p> {
@@ -43,18 +36,9 @@ impl<'p> Held<'p> {
             header: object.header(),
             name: object.name().into_owned(),
             class: object.class().map(str::to_owned),
-            properties: object.properties().map_err(|why| why.to_string()),
-            table: DataTable::read(object).map_err(|why| why.to_string()).transpose(),
+            properties: object.properties(),
+            table: DataTable::read(object).transpose(),
         }
-    }
-}
-
-/// Writes that a value cannot be read, and why.
-struct Unread<'a>(&'a str);
-
-impl Serialize for Unread<'_> {
-    fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
-        to.collect_map([(UNREAD, self.0)])
     }
 }
 
@@ -65,11 +49,11 @@ impl Serialize for Held<'_> {
         map.serialize_entry("class", &self.class)?;
         match &self.properties {
             Ok(held) => map.serialize_entry("properties", &Properties(self.header, held))?,
-            Err(why) => map.serialize_entry("properties", &Unread(why))?,
+            Err(why) => map.serialize_entry("properties", &Unread(&why.to_string()))?,
         }
         match &self.table {
             Some(Ok(table)) => map.serialize_entry("rows", &Rows(self.header, table))?,
-            Some(Err(why)) => map.serialize_entry("rows", &Unread(why))?,
+            Some(Err(why)) => map.serialize_entry("rows", &Unread(&why.to_string()))?,
             None => {}
         }
         map.end()
@@ -116,9 +100,7 @@ impl Serialize for Written<'_> {
             Value::Guid(guid) => to.collect_str(guid),
             Value::Struct(held) => Properties(header, held).serialize(to),
             Value::Array(held) => to.collect_seq(held.iter().map(|value| Written(header, value))),
-            Value::Bytes(bytes) => {
-                to.serialize_str(&bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>())
-            }
+            Value::Bytes(bytes) => Hex(bytes).serialize(to),
             Value::Map(held) => map(header, held, to),
             Value::Unread(kind) => Unread(kind).serialize(to),
             other => Unread(&format!("{other:?}")).serialize(to),

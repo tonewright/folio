@@ -13,6 +13,19 @@
   color: var(--lm-fg);
   box-shadow: 0 16px 44px var(--lm-shade-strong);
 }
+.menu[data-under] {
+  animation: slide-down 0.18s var(--lm-ease);
+}
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+    transform: translateY(-8px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
 .menu p {
   overflow: hidden;
   padding: 5px 10px 7px;
@@ -33,6 +46,19 @@
 .menu button:focus-visible {
   outline: none;
   background: var(--lm-state-hover);
+}
+.menu button[data-apart] {
+  margin-top: 5px;
+  border-top: 1px solid var(--lm-line-subtle);
+}
+.menu button[aria-checked="true"],
+.menu button[aria-checked="true"] svg {
+  color: var(--lm-accent);
+}
+.menu button > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .menu svg {
   color: var(--lm-fg-muted);

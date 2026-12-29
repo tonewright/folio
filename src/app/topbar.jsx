@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-import { BarButton, Kbd, Select } from "@lumen/core";
+import { BarButton, Kbd, Select, Trail } from "@lumen/core";
 import { t } from "../i18n";
 import { IconArrowLeft, IconArrowRight, IconGrid, IconList } from "../icons";
 import { FindField } from "../parts/find-field";
-import { folderName } from "../paths";
-import { isEditing } from "../state/browser";
+import { isEditing, trailOf } from "../state/browser";
 import { store } from "../storage";
 import "./topbar.css";
 
@@ -17,24 +16,11 @@ const BackButton = ({ onClick, disabled }) => (
 );
 
 /** The game or the archive, then each folder down to the one shown or to that of the open file. */
-function Crumbs({ place, session, act }) {
-  const { archive, file } = place;
+function Folders({ place, session, act }) {
+  const { archive } = place;
   const root =
     archive === null ? session.active.name : session.report.archives.find((row) => row.archive === archive)?.name;
-  const parts = (file ? folderName(file.path) : place.text ? "" : place.folder).split("/").slice(0, -1);
-  const crumbs = [root, ...parts].map((name, i) => ({ name, folder: parts.slice(0, i).map((part) => part + "/").join("") }));
-  return (
-    <nav className="crumbs" aria-label={t("Folder")}>
-      {crumbs.map(({ name, folder }, i) => (
-        <span key={i}>
-          {i > 0 && <i>/</i>}
-          <button type="button" title={folder || name} onClick={() => act.enter(archive, folder)}>
-            {name}
-          </button>
-        </span>
-      ))}
-    </nav>
-  );
+  return <Trail parts={trailOf(place, root)} onSelect={(folder) => act.enter(archive, folder)} ariaLabel={t("Folder")} moreLabel={t("More folders")} />;
 }
 
 function LayoutButton({ grid, act }) {
@@ -52,8 +38,8 @@ function LayoutButton({ grid, act }) {
 /** The names of the screens that have no trail. */
 const titleOf = (screen) => ({ recent: t("Recent files"), queue: t("Queue") })[screen] ?? t("Browse");
 
-/** The bar over every screen. */
-export function TopBar({ view, act, session, field }) {
+/** The bar over every screen. `children` stand at its end while a game is open. */
+export function TopBar({ view, act, session, field, children }) {
   const { report, games, active, busy } = session;
   const { screen, place } = view;
   const editing = isEditing(view);
@@ -71,7 +57,7 @@ export function TopBar({ view, act, session, field }) {
           >
             <IconArrowRight />
           </BarButton>
-          <Crumbs place={place} session={session} act={act} />
+          <Folders place={place} session={session} act={act} />
         </>
       ) : (
         <>
@@ -100,6 +86,7 @@ export function TopBar({ view, act, session, field }) {
           onChange={(id) => session.mount(games.find((game) => game.id === id))}
         />
       )}
+      {report && !editing && children}
     </header>
   );
 }

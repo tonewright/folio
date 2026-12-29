@@ -60,6 +60,10 @@ export function duration(seconds) {
   return Math.max(1, Math.round(value)).toLocaleString(locale, { style: "unit", unit, unitDisplay: "short" });
 }
 
+/** A place in an animation, such as "1.25 s". */
+export const seconds = (n) =>
+  n.toLocaleString(locale, { style: "unit", unit: "second", unitDisplay: "narrow", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const UNITS = {
   en: ["B", "KB", "MB", "GB", "TB"],
   fr: ["o", "Ko", "Mo", "Go", "To"],

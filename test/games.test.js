@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blankGame, isComplete, withFolder, withFolders, withFound, withGame, withoutGame } from "../src/state/games.js";
+import { blankGame, isComplete, withFolder, withFolders, withPreset, withFound, withGame, withoutGame } from "../src/state/games.js";
 
 const games = [{ id: "other" }, { id: "a", name: "A" }];
 
@@ -24,6 +24,13 @@ test("a folder is added or replaced, and never listed twice", () => {
   assert.deepEqual(withFolder(["a", "b"], "c"), ["a", "b", "c"]);
   assert.deepEqual(withFolder(["a", "b"], "c", 0), ["c", "b"]);
   assert.deepEqual(withFolder(["a", "b"], "a", 1), ["a"]);
+});
+
+test("another preset keeps the files of a profile only for the same engine", () => {
+  const presets = [{ id: "stock", engine: "unreal" }, { id: "ue4", engine: "unreal" }, { id: "unity", engine: "unity" }];
+  const game = { ...blankGame("x"), keyfile: "keys.txt" };
+  assert.deepEqual(withPreset(game, "ue4", presets), { engine: "ue4" });
+  assert.deepEqual(withPreset(game, "unity", presets), { engine: "unity", keyfile: "", mappings: "" });
 });
 
 test("a found game is added unless its profile is there already", () => {

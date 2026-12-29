@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelPixels, readPacket, readPackets } from "../src/backend/packet.js";
+import { channelPixels, cutter, readPacket, readPackets, readJson } from "../src/backend/packet.js";
 
 function write(header, body) {
   const json = Buffer.from(JSON.stringify(header));
@@ -13,6 +13,14 @@ function write(header, body) {
 }
 /** Returns `bytes` as a view that does not start its buffer. */
 const view = (bytes) => new Uint8Array([9, 9, 9, ...bytes]).subarray(3);
+
+test("bytes are cut one piece after the other, each as a copy", () => {
+  const bytes = view([1, 2, 3]);
+  const next = cutter(bytes);
+  const [first, second] = [next(1), next(2)];
+  bytes.fill(0);
+  assert.deepEqual([[...first], [...second], second.buffer.byteLength], [[1], [2, 3], 2]);
+});
 
 test("a packet gives its header and the bytes after it", () => {
   const item = readPacket(view(write({ kind: "Texture", name: "Élan" }, [1, 2, 3])));
@@ -41,4 +49,10 @@ test("a texture shows its colours, or one channel as grey, and is always opaque"
   ])
     assert.deepEqual([...channelPixels(bytes, channel)], pixel, channel);
   assert.deepEqual([...bytes], [10, 20, 30, 40]);
+});
+
+test("a whole number too large for JavaScript keeps its digits", () => {
+  const text = '{ "id": -4611686018427387905, "small": 7, "large": 1e300, "half": 0.5 }';
+  const read = readJson(new TextEncoder().encode(text));
+  assert.deepEqual(read, { id: "-4611686018427387905", small: 7, large: 1e300, half: 0.5 });
 });

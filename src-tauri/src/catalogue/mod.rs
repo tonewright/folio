@@ -4,17 +4,18 @@
 //! Every file of a game, by folder and by archive.
 
 mod listing;
+mod naming;
 mod query;
 
 pub use listing::Listing;
+pub use naming::Naming;
 pub use query::{Page, Query};
 
-use crate::names::{is_package, stored};
+use crate::kind::Kind;
 use query::Recent;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::ops::Range;
-use urtext_unreal::names::{part_stem, PACKAGES};
 
 /// A file's number in the [`Catalogue`].
 pub type Row = u32;
@@ -32,6 +33,7 @@ pub struct Catalogue {
     /// The rows of each archive, in the order the archives were mounted.
     archives: Vec<Vec<Row>>,
     recent: Recent,
+    naming: &'static dyn Naming,
 }
 
 struct Folder {
@@ -43,6 +45,8 @@ struct Folder {
 
 struct File {
     folder: u32,
+    /// Its kind, or `None` if it has to be opened to tell.
+    kind: Option<Kind>,
     name: Box<str>,
 }
 
@@ -70,13 +74,13 @@ fn by_name(a: &str, b: &str) -> std::cmp::Ordering {
 impl Catalogue {
     /// Makes the catalogue of `listings`, one for each archive in the order they were mounted. `sees` says whether the game
     /// has a file at a path, which a patch can remove.
-    pub fn new(listings: Vec<Listing>, sees: impl Fn(&str) -> bool) -> Self {
+    pub fn new(listings: Vec<Listing>, naming: &'static dyn Naming, sees: impl Fn(&str) -> bool) -> Self {
         let mut archives = vec![Vec::new(); listings.len()];
         let mut places = HashMap::new();
         let mut paths: Vec<(String, String)> = Vec::new();
         let mut entries = Vec::new();
         for (archive, listing) in listings.into_iter().enumerate() {
-            for (path, held) in listing.into_folders().filter(|(_, held)| !held.is_empty()) {
+            for (path, held) in listing.into_folders(naming).filter(|(_, held)| !held.is_empty()) {
                 let key = path.to_ascii_lowercase();
                 let folder = *places.entry(key.clone()).or_insert_with(|| {
                     paths.push((key, path));
@@ -111,7 +115,7 @@ impl Catalogue {
                     if last.is_none_or(|last| last.folder != folder) {
                         folders[folder as usize].first = files.len() as Row;
                     }
-                    files.push(File { folder, name });
+                    files.push(File { folder, kind: naming.kind(&name), name });
                 }
             }
             let rows: &mut Vec<Row> = &mut archives[archive as usize];
@@ -120,12 +124,9 @@ impl Catalogue {
                 rows.push(row);
             }
         }
-        let mut catalogue = Self { folders, files, game: Vec::new(), archives, recent: Recent::default() };
-        // A patch can hold a part of a package alone. In the game it belongs to the package, which another archive holds.
-        let part = |path: &str| {
-            part_stem(path)
-                .is_some_and(|stem| PACKAGES.iter().any(|package| catalogue.row(&format!("{stem}{package}")).is_some()))
-        };
+        let mut catalogue = Self { folders, files, game: Vec::new(), archives, recent: Recent::default(), naming };
+        // A patch can hold a part of an asset alone. In the game it belongs to the asset, which another archive holds.
+        let part = |path: &str| naming.wholes(path).iter().any(|whole| catalogue.row(whole).is_some());
         let seen = |&row: &Row| Some(catalogue.path(row)).is_some_and(|path| !part(&path) && sees(&path));
         catalogue.game = (0..catalogue.files.len() as Row).filter(seen).collect();
         catalogue
@@ -149,13 +150,14 @@ impl Catalogue {
         self.files.len()
     }
 
-    /// The number of packages the game sees.
-    pub fn packages(&self) -> usize {
-        self.game.iter().filter(|&&row| self.is_package(row)).count()
+    /// The number of assets the game sees.
+    pub fn assets(&self) -> usize {
+        self.game.iter().filter(|&&row| self.naming.is_asset(&self.files[row as usize].name)).count()
     }
 
-    pub fn is_package(&self, row: Row) -> bool {
-        is_package(&self.files[row as usize].name)
+    /// The kind of a file, or `None` if it has to be opened to tell.
+    pub fn kind(&self, row: Row) -> Option<Kind> {
+        self.files[row as usize].kind
     }
 
     pub fn path(&self, row: Row) -> String {
@@ -178,11 +180,11 @@ impl Catalogue {
         (0..self.archives.len()).filter(|&archive| self.archives[archive].binary_search(&row).is_ok()).collect()
     }
 
-    /// Whether a later archive than `archive` holds the file of a row, or for a package any of its parts.
+    /// Whether a later archive than `archive` holds the file of a row, or for an asset any of its parts.
     pub fn replaced(&self, archive: usize, row: Row) -> bool {
         let path = self.path(row);
         let later = self.archives.get(archive + 1..).unwrap_or_default();
-        let mut rows = stored(&path).filter_map(|(_, path)| self.row(&path));
+        let mut rows = self.naming.stored(&path).into_iter().filter_map(|(_, path)| self.row(&path));
         rows.any(|row| later.iter().any(|held| held.binary_search(&row).is_ok()))
     }
 

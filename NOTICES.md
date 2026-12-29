@@ -8,8 +8,8 @@ Folio links these libraries, all GPL-3.0-or-later, Copyright 2026 stringwright:
 
 | Library | For |
 | :--- | :--- |
-| [Urtext](https://github.com/tonewright/urtext) | reading archives and packages |
-| [Portamento](https://github.com/tonewright/portamento), through Urtext | decoding animations, which Folio does not show yet |
+| [Urtext](https://github.com/tonewright/urtext) | reading archives and what is in them |
+| [Portamento](https://github.com/tonewright/portamento), through Urtext | decoding animations |
 | [Tessitura](https://github.com/tonewright/tessitura) | decoding textures |
 | [Prelude](https://github.com/tonewright/prelude) | finding games, and whether one runs |
 | [Inlay](https://github.com/tonewright/inlay) | writing `.glb` files |
@@ -32,10 +32,16 @@ Scena have notices of their own.
 | React | MIT |
 | Lucide | ISC |
 | React Aria, through Lumen | Apache-2.0 |
-| serde, serde_json, anyhow, windows-sys | MIT or Apache-2.0 |
+| serde, serde_json, anyhow, crc32fast, sha2, windows-sys | MIT or Apache-2.0 |
+| zip | MIT |
 
 They bring libraries of their own, a few of them under MPL-2.0, BSD, Zlib or Unicode-3.0. To list what a build contains,
 run `cargo tree -e normal --format "{p} {l}"` in `src-tauri`.
+
+## The Hashes plugin
+
+[`plugins/hashes`](plugins/hashes) is Folio's own code. The rules by which it hashes are those of
+[Libretto](https://github.com/tonewright/libretto), GPL-3.0-or-later, Copyright 2026 stringwright, which follows 3DMigoto.
 
 ## The sample
 

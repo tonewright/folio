@@ -3,29 +3,26 @@
 
 //! Opens a game's archives and reports how each one went.
 
-use super::folders::archives_in;
 use super::kinds::Kinds;
 use super::Library;
-use crate::catalogue::{Catalogue, Listing};
-use crate::hands::each;
+use crate::catalogue::Catalogue;
+use crate::engine::{preset, Archive, Closed, Given};
+use crate::process;
 use crate::profiles::Profile;
-use crate::{input, keys, process};
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use serde::Serialize;
-use std::fs;
 use std::path::Path;
-use urtext_unreal::{Game, Mappings, Mounted, OnDisk, Refused};
-
-/// The largest mappings file Folio reads.
-const MAPPINGS_BYTES: u64 = 256 << 20;
 
 /// What opening a game found.
 #[derive(Default, Serialize)]
 pub struct Report {
+    /// The name that the preset gives its engine.
+    pub engine: &'static str,
     pub locked: usize,
     pub archives: Vec<Row>,
     pub files: usize,
-    pub packages: usize,
+    /// How many of the files are assets.
+    pub assets: usize,
 }
 
 /// One archive of a [`Report`].
@@ -49,67 +46,36 @@ pub enum Status {
     Failed,
 }
 
-impl Row {
-    fn new(folder: &str, name: &str, opened: Result<usize, Refused>) -> Self {
-        let bytes = fs::metadata(Path::new(folder).join(name)).ok().map(|file| file.len());
-        let (status, error) = match &opened {
-            Ok(_) => (Status::Mounted, None),
-            Err(Refused::NoKey(_)) => (Status::Locked, None),
-            Err(error) => (Status::Failed, Some(error.to_string())),
-        };
-        Self { name: name.into(), folder: folder.into(), bytes, status, error, archive: opened.ok() }
-    }
-}
-
-/// Opens the archives in a profile's folders. An archive that cannot be opened is reported and left out.
-pub fn open(profile: Profile) -> Result<(Library, Report)> {
+/// Opens the archives in a profile's folders. An archive that cannot be opened is reported and left out. The engine may keep
+/// in the folder `kept` what it takes long to find out.
+pub fn open(profile: Profile, kept: Option<&Path>) -> Result<(Library, Report)> {
     process::ensure_closed(&profile.process)?;
-    ensure!(!profile.folders.is_empty(), "Add a folder with .pak or .utoc files.");
-    let keys = keys::read(&profile.keyfile)?;
+    ensure!(!profile.folders.is_empty(), "Add the folder with the game’s files.");
+    let Profile { folders, keyfile, mappings, .. } = &profile;
+    let preset = preset(&profile.engine)?;
+    let opened = preset.opens.open(&Given { folders, keyfile, mappings, kept })?;
 
-    let (mut rows, mut listings, mut places) = (Vec::new(), Vec::new(), Vec::new());
-    let mut mounted = Mounted::default();
-    for folder in &profile.folders {
-        let found = archives_in(folder, profile.engine)?;
-        rows.extend(found.failed.into_iter().map(|(folder, name, error)| Row::new(&folder, &name, Err(error))));
-        let opened = each(&found.archives, |(_, archive)| {
-            let listing = Listing::default();
-            archive.open(&keys, profile.engine.paks(), &listing).map(|()| listing)
-        });
-        for ((folder, archive), opened) in found.archives.into_iter().zip(opened) {
-            let (listing, opened) =
-                opened.map_or_else(|error| (None, Err(error)), |held| (Some(held), Ok(places.len())));
-            rows.push(Row::new(&folder, archive.name(), opened));
-            if let Some(listing) = listing {
-                places.push((folder, archive.name().to_owned()));
+    let (mut rows, mut listings) = (Vec::with_capacity(opened.archives.len()), Vec::new());
+    for Archive { folder, name, bytes, held } in opened.archives {
+        let (status, error, archive) = match held {
+            Ok(listing) => {
                 listings.push(listing);
-                mounted.mount(archive);
+                (Status::Mounted, None, Some(listings.len() - 1))
             }
-        }
+            Err(Closed::Locked) => (Status::Locked, None, None),
+            Err(Closed::Failed(error)) => (Status::Failed, Some(error), None),
+        };
+        rows.push(Row { name, folder, bytes, status, error, archive });
     }
-    ensure!(!rows.is_empty(), "No .pak or .utoc files found.");
-
-    let game = game(mounted, &profile)?;
-    let catalogue = Catalogue::new(listings, |path| game.files().holds(path));
+    let game = opened.game;
+    let catalogue = Catalogue::new(listings, game.naming(), |path| game.holds(path));
     let report = Report {
+        engine: preset.engine,
         locked: rows.iter().filter(|row| row.status == Status::Locked).count(),
         files: catalogue.len(),
-        packages: catalogue.packages(),
+        assets: catalogue.assets(),
         archives: rows,
     };
     let kinds = Kinds::new(catalogue.rows_held());
-    Ok((Library { game, catalogue, kinds, places, profile, replaced: Default::default() }, report))
-}
-
-/// Returns the game of `mounted` files, read as `profile` says.
-pub fn game(mounted: Mounted<OnDisk>, profile: &Profile) -> Result<Game<OnDisk>> {
-    let game = Game::new(mounted, profile.engine.packages());
-    Ok(if profile.mappings.is_empty() { game } else { game.with_mappings(mappings(&profile.mappings)?) })
-}
-
-fn mappings(path: &str) -> Result<Mappings> {
-    ensure!(path.to_ascii_lowercase().ends_with(".usmap"), "The property mappings must be a .usmap file.");
-    let bytes =
-        input::read(path, MAPPINGS_BYTES, "Cannot read the .usmap file", "The .usmap file is larger than 256 MB.")?;
-    Mappings::read(&bytes).context("Cannot read the .usmap file")
+    Ok((Library { game, catalogue, kinds, profile, replaced: Default::default() }, report))
 }

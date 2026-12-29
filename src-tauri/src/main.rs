@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! Folio, a read-only browser for the files of Unreal Engine games. This is the Tauri side: it opens archives, lists
+//! Folio, a read-only browser for the files of games. This is the Tauri side: it opens archives, lists
 //! their files and reads what the interface in `src/` shows.
 //!
-//! [`commands`] is the only module that knows Tauri. Each of the others does one thing and can be tested alone.
+//! Besides this file, only [`commands`] and the page of [`plugins::sandbox`] know Tauri. Each of the others does one thing and
+//! can be tested alone.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod advice;
 mod assets;
 mod catalogue;
 mod commands;
@@ -17,18 +17,21 @@ mod extract;
 mod hands;
 mod input;
 mod kept;
-mod keys;
 mod kind;
 mod library;
 mod lock;
 mod names;
 mod packet;
+mod plugins;
 mod process;
 mod profiles;
 #[cfg(test)]
 mod tests;
 mod views;
+mod whole;
 
+use plugins::Store;
+use std::path::PathBuf;
 use tauri::{Manager, RunEvent};
 
 fn main() {
@@ -36,8 +39,16 @@ fn main() {
         .manage(commands::Active::default())
         .manage(extract::Jobs::default())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let named = |name| std::env::var_os(name).map(PathBuf::from);
+            let home = named("FOLIO_DATA").map_or_else(|| app.path().app_data_dir(), Ok)?;
+            app.manage(Store::new(home, named("FOLIO_PLUGINS")));
+            Ok(())
+        })
+        .register_uri_scheme_protocol(plugins::sandbox::SCHEME, |_, request| plugins::sandbox::serve(&request))
         .invoke_handler(tauri::generate_handler![
             commands::games,
+            commands::presets,
             commands::mount,
             commands::close,
             commands::folders,
@@ -48,11 +59,17 @@ fn main() {
             commands::about,
             commands::picture,
             commands::model,
+            commands::geometry,
+            commands::buffers,
+            commands::level,
+            commands::partners,
+            commands::motion,
             commands::material,
             commands::text,
             commands::image,
             commands::uses,
             commands::nodes,
+            commands::properties,
             commands::table,
             commands::rows,
             commands::bytes,
@@ -61,6 +78,14 @@ fn main() {
             commands::extract,
             commands::stop,
             commands::show,
+            commands::plugins,
+            commands::plugin_asked,
+            commands::plugin_offer,
+            commands::plugin_add,
+            commands::plugin_allow,
+            commands::plugin_remove,
+            commands::plugin_opens,
+            commands::plugin_files,
         ])
         .build(tauri::generate_context!())
         .expect("Folio could not start")

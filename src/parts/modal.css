@@ -12,6 +12,19 @@
   box-shadow: 0 40px 80px -30px var(--lm-shade-strong);
   overflow: hidden;
 }
+.question {
+  margin: auto;
+}
+.question > section {
+  padding: 20px 22px 18px;
+}
+.question > section > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
 .modal::backdrop {
   background: rgba(0, 0, 0, 0.42);
 }

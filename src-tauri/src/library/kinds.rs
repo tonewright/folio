@@ -3,27 +3,25 @@
 
 //! The kind of each file, found when it is first asked for.
 
-use super::{opened, File, Library};
+use super::Library;
 use crate::catalogue::{Query, Row};
 use crate::hands::each_with;
 use crate::kind::Kind;
 use crate::lock::lock;
-use crate::names::is_package;
 use std::collections::{BTreeMap, HashMap};
 use std::iter;
 use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
 use std::sync::Mutex;
-use urtext_unreal::Worker;
 
-/// The most packages opened to sort the files of a folder by kind.
-const SORTED: usize = 5_000;
+/// The most files opened to sort those of a folder by kind.
+pub const SORTED: usize = 5_000;
 const UNKNOWN: u8 = u8::MAX;
 
 /// The kinds that were found.
 pub struct Kinds {
     /// The [`Kind`] of each row as its place in [`Kind::ALL`], or [`UNKNOWN`].
     seen: Vec<AtomicU8>,
-    /// The kinds of packages that the game does not see as an archive holds them, by that archive.
+    /// The kinds of assets that the game does not see as an archive holds them, by that archive.
     older: Mutex<HashMap<(usize, Row), Kind>>,
 }
 
@@ -51,7 +49,7 @@ impl Kinds {
 }
 
 impl Library {
-    /// Returns how many files below a folder are of each kind, or `None` if that would mean opening too many packages.
+    /// Returns how many files below a folder are of each kind, or `None` if that would mean opening too many files.
     pub fn kinds(&self, query: &Query) -> Option<BTreeMap<Kind, usize>> {
         if !self.can_sort(query) {
             return None;
@@ -62,34 +60,33 @@ impl Library {
         Some(counts)
     }
 
-    /// Whether few enough files below a folder are packages that were not opened yet.
+    /// Whether few enough files below a folder have to be opened to tell their kind.
     pub(super) fn can_sort(&self, query: &Query) -> bool {
-        let packages = self.catalogue.under(query).iter().copied().filter(|&row| self.catalogue.is_package(row));
-        let unknown = packages.filter(|&row| self.kinds.get(self.sorted_in(query.archive, row), row).is_none());
-        unknown.take(SORTED + 1).count() <= SORTED
+        let rows = self.catalogue.under(query).iter();
+        rows.filter(|&&row| self.known(query.archive, row).is_none()).take(SORTED + 1).count() <= SORTED
     }
 
-    /// Returns the archive to find a row's kind in, or `None` for the game. Only a package's kind depends on its content.
-    fn sorted_in(&self, archive: Option<usize>, row: Row) -> Option<usize> {
-        self.apart(archive.filter(|_| self.catalogue.is_package(row)), row)
+    /// Returns the kind of a row of an archive or of the game, if its path tells it or the file was opened before.
+    fn known(&self, archive: Option<usize>, row: Row) -> Option<Kind> {
+        self.catalogue.kind(row).or_else(|| self.kinds.get(self.apart(archive, row), row))
     }
 
-    /// Returns the kind of each row of an archive or of the game. Packages not asked for before are opened on every core.
+    /// Returns the kind of each row of an archive or of the game. Files not opened before are opened on every core.
     pub(super) fn kinds_of(&self, archive: Option<usize>, rows: &[Row]) -> Vec<Kind> {
-        let kind = |row: Row| self.kinds.get(self.sorted_in(archive, row), row);
-        let unknown: Vec<_> = rows.iter().copied().filter(|&row| kind(row).is_none()).collect();
-        each_with(&unknown, |worker, &row| {
-            let apart = self.sorted_in(archive, row);
-            self.kinds.set(apart, row, self.kind(&File { path: self.catalogue.path(row), archive: apart }, worker));
-        });
-        rows.iter().map(|&row| kind(row).unwrap_or(Kind::Other)).collect()
-    }
-
-    fn kind(&self, file: &File, worker: &mut Worker) -> Kind {
-        if !is_package(&file.path) {
-            return Kind::of_path(&file.path);
-        }
-        let Ok(source) = self.source(file) else { return Kind::Package };
-        opened(&source, &file.path, worker).map_or(Kind::Package, |opened| Kind::of_package(&opened.header))
+        let unknown: Vec<_> = rows.iter().copied().filter(|&row| self.known(archive, row).is_none()).collect();
+        each_with(
+            &unknown,
+            || self.game.reader(),
+            |reader, &row| {
+                // An archive can hold another version of the file, of another kind.
+                let (apart, path) = (self.apart(archive, row), self.catalogue.path(row));
+                let kind = match apart {
+                    None => reader.kind(&path),
+                    Some(_) => self.source_of(apart).and_then(|source| source.reader().kind(&path)),
+                };
+                self.kinds.set(apart, row, kind.unwrap_or(Kind::Package));
+            },
+        );
+        rows.iter().map(|&row| self.known(archive, row).unwrap_or(Kind::Other)).collect()
     }
 }

@@ -1,36 +1,43 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! A mesh as a binary glTF file: its triangles by material, its bones and the pictures it shows.
+//! A mesh as a binary glTF file: its triangles by material and its bones. The pictures it shows lie beside it.
 
-use super::space::{columns, inverses, metres, rotation, turned};
-use super::task::Task;
+use super::space::{columns, inverses, metres, posed, turned};
 use crate::assets::look::Coverage;
-use crate::assets::model::Model;
+use crate::assets::model::{Axes, Bone, Influences, Model};
+use crate::assets::place::DAMAGED;
+use crate::names::stem;
 use anyhow::{Context, Result};
 use inlay::bin::JointWidth;
 use inlay::{Bin, Dimensions, Glb};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
-use urtext_unreal::assets::Bone;
 
 /// The bones of one set of weights. A vertex with more has further sets.
 const SET: usize = 4;
 
-/// Returns the file of the mesh at `path`. The pictures of its materials are written beside it, each where its own package
-/// lies, and named by the way there.
-pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
+/// What a material of a mesh is drawn with.
+#[derive(Default)]
+pub struct Surface {
+    /// The path of the picture of its colours.
+    pub picture: Option<String>,
+    pub coverage: Coverage,
+}
+
+/// Returns the file that is to lie at `path` for a mesh, whose `surfaces` are by the number of their slot. It names each
+/// picture by the way there from its own folder.
+pub fn made(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Result<Glb<'static>> {
     let (mut file, attributes, corners) = drawn(model).context("This model is too large.")?;
-    let mut materials = Materials::default();
-    let part = |(&(slot, _), indices)| json!({ "attributes": attributes, "indices": indices, "material": materials.of(task, path, model, slot) });
+    let materials = Materials::of(path, model, surfaces);
+    let part = |(&(slot, _), indices)| json!({ "attributes": attributes, "indices": indices, "material": materials.slots.get(&slot) });
     let primitives: Vec<_> = model.parts.iter().zip(corners).map(part).collect();
 
-    let name = task.named(path, "glb");
-    let name = name.rsplit('/').next().and_then(|name| name.strip_suffix(".glb")).unwrap_or_default();
-    let mut nodes: Vec<Value> = model.bones.iter().map(node).collect();
+    let name = stem(path);
+    let mut nodes: Vec<Value> = model.bones.iter().map(|bone| node(model.axes, bone)).collect();
     for (at, bone) in model.bones.iter().enumerate() {
         if let Some(parent) = bone.parent {
-            let parent = nodes.get_mut(usize::from(parent)).context("The skeleton of this model is damaged")?;
+            let parent = nodes.get_mut(parent).context(DAMAGED)?;
             match parent["children"].as_array_mut() {
                 Some(children) => children.push(at.into()),
                 None => parent["children"] = json!([at]),
@@ -48,9 +55,10 @@ pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
         "materials": materials.held,
     });
     if !model.bones.is_empty() {
-        let inverse: Vec<_> = inverses(&model.bones)?.iter().map(columns).collect();
+        let inverse: Vec<_> = inverses(model.axes, &model.bones)?.iter().map(columns).collect();
         let joints: Vec<_> = (0..model.bones.len()).collect();
-        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context("The skeleton of this model is damaged")? }]);
+        document["skins"] =
+            json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context(DAMAGED)? }]);
         nodes[model.bones.len()]["skin"] = json!(0);
     }
     if !materials.images.is_empty() {
@@ -68,18 +76,21 @@ pub fn made(task: &Task, path: &str, model: &Model) -> Result<Glb<'static>> {
 /// model is read, so this fails only if they do not fit in a file.
 fn drawn(model: &Model) -> Result<(Bin<'static>, Map<String, Value>, Vec<usize>)> {
     let count = model.positions.len();
-    let width = model.influences.iter().map(Vec::len).max().unwrap_or(0).next_multiple_of(SET);
+    let width = model.influences.iter().map(<[_]>::len).max().unwrap_or(0).next_multiple_of(SET);
     let vertex = 24 + 8 * model.coordinates.len() + 6 * width;
     let bytes = count.saturating_mul(vertex).saturating_add(4 * model.indices.len());
     let (mut file, mut attributes) = (Bin::with_capacity(bytes)?, Map::new());
 
-    let place = vectors(&mut file, &model.positions, metres)?;
+    let place = vectors(&mut file, &model.positions, |at| metres(model.axes, at))?;
     let (low, high) = inlay::bounds(&model.positions)?;
-    file.bound(place, &metres(low), &metres(high))?;
+    let (one, other) = (metres(model.axes, low), metres(model.axes, high));
+    let of = |pick: fn(f32, f32) -> f32| -> [f32; 3] { std::array::from_fn(|axis| pick(one[axis], other[axis])) };
+    file.bound(place, &of(f32::min), &of(f32::max))?;
     attributes.insert("POSITION".into(), place.into());
-    attributes.insert("NORMAL".into(), vectors(&mut file, &model.normals, |normal| unit(turned(normal)))?.into());
+    attributes
+        .insert("NORMAL".into(), vectors(&mut file, &model.normals, |normal| unit(turned(model.axes, normal)))?.into());
     for (set, held) in model.coordinates.iter().enumerate() {
-        let place = file.floats(Dimensions::Vec2, count, |out| out.copy_from_slice(held.as_flattened()))?;
+        let place = file.floats(Dimensions::Vec2, count, |out| fill(out, held, model.axes))?;
         attributes.insert(format!("TEXCOORD_{set}"), place.into());
     }
     if width > 0 {
@@ -91,61 +102,53 @@ fn drawn(model: &Model) -> Result<(Bin<'static>, Map<String, Value>, Vec<usize>)
     Ok((file, attributes, parts))
 }
 
+/// Writes texture coordinates, which glTF counts from the highest row.
+fn fill(out: &mut [f32], held: &[[f32; 2]], axes: Axes) {
+    out.copy_from_slice(held.as_flattened());
+    if axes.lowest_first {
+        out.iter_mut().skip(1).step_by(2).for_each(|v| *v = 1. - *v);
+    }
+}
+
 /// Adds what `make` returns for each of `held`.
 fn vectors(file: &mut Bin, held: &[[f32; 3]], make: impl Fn([f32; 3]) -> [f32; 3]) -> Result<usize> {
     let fill = |out: &mut [f32]| out.as_chunks_mut().0.iter_mut().zip(held).for_each(|(out, &held)| *out = make(held));
     Ok(file.floats(Dimensions::Vec3, held.len(), fill)?)
 }
 
-/// The materials of a mesh, each slot once, and the pictures they show, each once.
+/// The materials of a mesh, and the pictures they show, each once.
 #[derive(Default)]
 struct Materials {
+    /// The place of the material of each slot.
     slots: BTreeMap<u16, usize>,
     held: Vec<Value>,
     images: Vec<Value>,
-    places: BTreeMap<String, Option<usize>>,
 }
 
 impl Materials {
-    fn of(&mut self, task: &Task, path: &str, model: &Model, slot: u16) -> usize {
-        if let Some(&held) = self.slots.get(&slot) {
-            return held;
+    fn of(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Self {
+        let (mut all, mut places) = (Self::default(), BTreeMap::new());
+        for (&slot, surface) in surfaces {
+            let mut drawn = json!({ "metallicFactor": 0, "roughnessFactor": 0.8 });
+            if let Some(picture) = &surface.picture {
+                let place = *places.entry(picture).or_insert_with(|| {
+                    all.images.push(json!({ "name": stem(picture), "uri": way(path, picture) }));
+                    all.images.len() - 1
+                });
+                drawn["baseColorTexture"] = json!({ "index": place });
+            }
+            let name = model.slots.get(usize::from(slot)).map_or("", |slot| &slot.name);
+            let mode = match surface.coverage {
+                Coverage::Solid => "OPAQUE",
+                Coverage::Cutout => "MASK",
+                Coverage::Blend => "BLEND",
+            };
+            all.slots.insert(slot, all.held.len());
+            all.held
+                .push(json!({ "name": name, "pbrMetallicRoughness": drawn, "alphaMode": mode, "doubleSided": true }));
         }
-        let slot_of = model.slots.get(usize::from(slot));
-        let look = slot_of.and_then(|slot| slot.material.as_deref()).map(|name| task.look(name)).unwrap_or_default();
-        let mut surface = json!({ "metallicFactor": 0, "roughnessFactor": 0.8 });
-        if let Some(texture) = look.texture.as_deref().and_then(|texture| self.image(task, path, texture)) {
-            surface["baseColorTexture"] = json!({ "index": texture });
-        }
-        let name = slot_of.map_or("", |slot| &slot.name);
-        let mode = match look.coverage {
-            Coverage::Solid => "OPAQUE",
-            Coverage::Cutout => "MASK",
-            Coverage::Blend => "BLEND",
-        };
-        self.held
-            .push(json!({ "name": name, "pbrMetallicRoughness": surface, "alphaMode": mode, "doubleSided": true }));
-        self.slots.insert(slot, self.held.len() - 1);
-        self.held.len() - 1
+        all
     }
-
-    fn image(&mut self, task: &Task, path: &str, texture: &str) -> Option<usize> {
-        if let Some(&held) = self.places.get(texture) {
-            return held;
-        }
-        let held = task.shown(texture).then(|| {
-            let file = task.named(texture, "png");
-            self.images.push(json!({ "name": stem(&file), "uri": way(path, &file) }));
-            self.images.len() - 1
-        });
-        self.places.insert(texture.to_owned(), held);
-        held
-    }
-}
-
-fn stem(path: &str) -> &str {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    name.rsplit_once('.').map_or(name, |(stem, _)| stem)
 }
 
 /// Returns the way from the file at `from` to the one at `to`, as a relative address.
@@ -174,7 +177,7 @@ fn unit(v: [f32; 3]) -> [f32; 3] {
 }
 
 /// Returns `width` bones for each vertex and their weights, which make up a whole. A vertex without any follows the first.
-fn weighed(influences: &[Vec<(u16, u16)>], width: usize) -> (Vec<u16>, Vec<f32>) {
+fn weighed(influences: &Influences, width: usize) -> (Vec<u16>, Vec<f32>) {
     let (mut joints, mut weights) = (vec![0; influences.len() * width], vec![0.; influences.len() * width]);
     let vertices = joints.chunks_exact_mut(width).zip(weights.chunks_exact_mut(width));
     for (held, (joints, weights)) in influences.iter().zip(vertices) {
@@ -190,13 +193,9 @@ fn weighed(influences: &[Vec<(u16, u16)>], width: usize) -> (Vec<u16>, Vec<f32>)
     (joints, weights)
 }
 
-fn node(bone: &Bone) -> Value {
-    json!({
-        "name": bone.name,
-        "rotation": rotation(&bone.pose).map(|v| v as f32),
-        "translation": metres(bone.pose.translation),
-        "scale": turned(bone.pose.scale),
-    })
+fn node(axes: Axes, bone: &Bone) -> Value {
+    let pose = posed(axes, &bone.pose);
+    json!({ "name": bone.name, "rotation": pose.rotation, "translation": pose.translation, "scale": pose.scale })
 }
 
 #[cfg(test)]
@@ -217,7 +216,10 @@ mod tests {
 
     #[test]
     fn weights_make_up_a_whole_and_keep_their_order() {
-        let held = [vec![(3, 40_000), (9, 25_000)], vec![(1, 1), (2, 1), (3, 1)], vec![], vec![(7, 0)]];
+        let mut held = Influences::default();
+        for bones in [&[(3, 40_000), (9, 25_000)][..], &[(1, 1), (2, 1), (3, 1)], &[], &[(7, 0)]] {
+            held.push(bones.iter().copied());
+        }
         let (joints, weights) = weighed(&held, 4);
         assert_eq!(joints, [3, 9, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         assert!(weights.chunks(4).all(|held| (held.iter().sum::<f32>() - 1.).abs() < 1e-6), "{weights:?}");

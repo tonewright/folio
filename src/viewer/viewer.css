@@ -46,15 +46,6 @@
 .facts .replaced {
   color: var(--lm-warn);
 }
-.link {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--lm-accent);
-}
-.link:hover {
-  text-decoration: underline;
-}
 .pane {
   position: relative;
   display: flex;

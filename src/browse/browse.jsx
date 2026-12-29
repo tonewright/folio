@@ -9,6 +9,7 @@ import { KINDS } from "../files/kinds";
 import { count, diagnostic, t } from "../i18n";
 import { Divider } from "../parts/divider";
 import { Notice } from "../parts/notice";
+import { PluginPanel } from "../plugins/panel";
 import { isMarked, marked } from "../state/marks";
 import { fileEntry, listEntry, markedEntries } from "../state/queue";
 import { Viewer } from "../viewer/viewer";
@@ -51,8 +52,8 @@ function NoFiles({ place, error, act }) {
   );
 }
 
-/** The folders, the files of one of them, and the file that is open. */
-export function Browse({ session, view, act, extraction, menu, files, at, scroller }) {
+/** The folders, the files of one of them, the file that is open, and the panel of a `plugin` if one shows. */
+export function Browse({ session, view, act, extraction, plugin, menu, files, at, scroller }) {
   const { place, marks } = view;
   const { file } = place;
   // The list held now may still be of the last place.
@@ -78,7 +79,7 @@ export function Browse({ session, view, act, extraction, menu, files, at, scroll
   };
   const whole = listed && listed.folder && !listed.text && !listed.kind;
   return (
-    <div className="browse" data-file={file ? "" : undefined}>
+    <div className="browse" data-file={file ? "" : undefined} data-plugin={plugin ? "" : undefined}>
       <Folders session={session} view={view} act={act} menu={menu} />
       <Divider pane="folders" label={t("Folders")} fills={file ? ".viewer" : ".list"} />
       <section className="list" aria-label={t("Files")} aria-busy={files.pending}>
@@ -126,6 +127,12 @@ export function Browse({ session, view, act, extraction, menu, files, at, scroll
         <>
           <Divider pane="files" label={t("Files")} fills=".viewer" />
           <Viewer session={session} file={file} view={view.view} act={act} extraction={extraction} />
+        </>
+      )}
+      {plugin && (
+        <>
+          <Divider pane="plugin" label={t("Plugin")} fills={file ? ".viewer" : ".list"} after />
+          <PluginPanel session={session} file={file} plugin={plugin} act={act} />
         </>
       )}
     </div>

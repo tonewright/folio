@@ -4,8 +4,7 @@
 //! Each view of a file.
 
 use super::*;
-use crate::advice::told;
-use crate::assets::look::{look, Coverage, Look};
+use crate::assets::look::{Coverage, Look};
 use serde_json::{json, Value};
 
 fn json(value: impl serde::Serialize) -> Value {
@@ -36,7 +35,7 @@ fn a_file_has_the_views_that_its_kind_and_content_allow() {
 
 #[test]
 fn a_package_that_cannot_be_read_still_shows_its_bytes_and_says_why() {
-    let viewer = open_files("damaged", Engine::Stock, vec![("Game/A.uasset", vec![1; 64])]);
+    let viewer = open_files("damaged", "stock", vec![("Game/A.uasset", vec![1; 64])]);
     let about = viewer.about(&File::seen("Game/A.uasset")).unwrap();
     assert_eq!((about.kind, about.views), (Kind::Package, vec![View::Bytes]));
     assert!(about.problem.is_some());
@@ -48,9 +47,9 @@ fn a_texture_shows_its_largest_level_that_fits() {
     let data = texture(false, None, &levels, false, header_len(1));
     let export = Export { class: -1, outer: 0, name: "T_Skin", flags: 0, data };
     let (uasset, uexp) = package(&[export], 1, 522, None);
-    let viewer = open_files("levels", Engine::Ue4, vec![("Game/T.uasset", uasset), ("Game/T.uexp", uexp)]);
+    let viewer = open_files("levels", "ue4", vec![("Game/T.uasset", uasset), ("Game/T.uexp", uexp)]);
     let file = File::seen("Game/T.uasset");
-    let (packet, small) = (viewer.picture(&file).unwrap(), viewer.thumbnail(&file).unwrap());
+    let (packet, small) = (viewer.picture(&file, None).unwrap(), viewer.thumbnail(&file).unwrap());
     let ((header, pixels), (small, _)) = (unpack(&packet), unpack(&small));
     assert_eq!((&header["width"], &header["full"], pixels.len()), (&json!(512), &json!([512, 512]), 512 * 512 * 4));
     assert_eq!((&small["width"], &small["kind"]), (&json!(128), &json!("texture")));
@@ -86,17 +85,56 @@ fn a_file_that_needs_mappings_asks_for_them() {
     let mut profile = sample_profile("unmapped");
     profile.mappings.clear();
     let (viewer, _) = opened(profile);
-    let error = viewer.model(&File::seen("Client/Content/Art/SM_Bisque.uasset")).unwrap_err();
+    let file = File::seen("Client/Content/Art/SM_Bisque.uasset");
     let wanted = "Choose the property mappings (.usmap) for this version in the game’s settings";
-    assert_eq!(told(&error), wanted);
+    assert_eq!(viewer.model(&file).unwrap_err().to_string(), wanted);
+    let json = viewer.library.asset(&file, |reader, path| reader.json(path));
+    assert_eq!(json.unwrap_err().to_string(), wanted);
+}
+
+#[test]
+fn a_plugin_gets_the_numbers_of_a_mesh_behind_their_counts() {
+    let (viewer, _) = open_sample("geometry");
+    let file = File::seen("Client/Content/Art/SM_Elixir.uasset");
+    let model = viewer.library.asset(&file, |reader, path| reader.model(path)).unwrap();
+    let packet = viewer.geometry(&file).unwrap();
+    let (header, body) = unpack(&packet);
+    let count = |name: &str| header[name].as_u64().unwrap() as usize;
+    assert_eq!((count("vertices"), count("corners")), (model.positions.len(), model.indices.len()));
+    let floats = count("vertices") * (6 + 2 * count("coordinates"));
+    assert_eq!(body.len(), 4 * (floats + count("corners")));
+    let last = model.indices[model.indices.len() - 1].to_le_bytes();
+    assert_eq!((&body[..4], &body[body.len() - 4..]), (&model.positions[0][0].to_le_bytes()[..], &last[..]));
+    assert_eq!(header["parts"][0]["first"], 0);
+    let packet = viewer.buffers(&file).unwrap();
+    let (header, places) = unpack(&packet);
+    assert_eq!(header["meshes"][0]["name"], "SM_Elixir");
+    assert_eq!(places, &body[..places.len()]);
+}
+
+#[test]
+fn a_level_of_a_texture_is_as_the_game_stores_it() {
+    let levels = [16, 8].map(|side: usize| (side as u32, Bulk::Inline(vec![side as u8; side * side])));
+    let data = texture(false, None, &levels, false, header_len(1));
+    let (uasset, uexp) = package(&[Export { class: -1, outer: 0, name: "T_Skin", flags: 0, data }], 1, 522, None);
+    let viewer = open_files("level", "ue4", vec![("Game/T.uasset", uasset), ("Game/T.uexp", uexp)]);
+    let file = File::seen("Game/T.uasset");
+    let packet = viewer.level(&file, 1).unwrap();
+    let (header, bytes) = unpack(&packet);
+    assert_eq!((&header["width"], &header["count"], &header["resident"]), (&json!(8), &json!(2), &json!(0)));
+    assert_eq!((bytes, header["bottomUp"].as_bool()), (&[8; 64][..], Some(false)));
+    let picture = viewer.picture(&file, Some(1)).unwrap();
+    assert_eq!(unpack(&picture).0["width"], 8);
+    assert!(viewer.level(&file, 2).is_err() && viewer.picture(&file, Some(2)).is_err());
 }
 
 #[test]
 fn a_model_wears_the_colour_texture_that_its_material_names() {
     let (viewer, _) = open_sample("look");
-    let jade = look(&viewer.library, "/Game/Art/MI_JadeGlass");
+    let look = |name| viewer.library.game().reader().look(name);
+    let jade = look("/Game/Art/MI_JadeGlass");
     assert_eq!((jade.texture.as_deref(), jade.coverage), (Some("Client/Content/Art/T_Jade.uasset"), Coverage::Solid));
-    assert_eq!(look(&viewer.library, "/Game/Art/M_Glass"), Look::default());
+    assert_eq!(look("/Game/Art/M_Glass"), Look::default());
 }
 
 #[test]
@@ -191,7 +229,7 @@ fn bytes_are_found_as_text_in_either_width_and_as_digits_across_ranges() {
     let mut held = vec![0; (1 << 20) - 3];
     held.extend(b"Across");
     held.extend("Wide".encode_utf16().flat_map(u16::to_le_bytes));
-    let viewer = open_files("find", Engine::Stock, vec![("Game/A.bin", held)]);
+    let viewer = open_files("find", "stock", vec![("Game/A.bin", held)]);
     let find = |text, from| viewer.find(&File::seen("Game/A.bin"), "", text, from).map_err(|error| error.to_string());
     let across = (1 << 20) - 3;
     assert_eq!(find("aCROSS", 0), Ok(Some((across, 6))));

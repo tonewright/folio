@@ -1,11 +1,12 @@
 <h1 align="center">Folio</h1>
 
-<p align="center">See what is inside an Unreal Engine game: its textures, models, materials and data. Then take out what you need.</p>
+<p align="center">See what is inside an Unreal Engine or Unity game: its textures, models, materials and data. Then take out what you need.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Licence: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 and 5">
+  <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 or later">
 </p>
 
 <p align="center">
@@ -23,7 +24,7 @@
 
 - Browse every file of a game by folder, with thumbnails, even when there are hundreds of thousands.
 - Find any file as you type.
-- Turn a model with its textures on, and read materials, data tables and properties.
+- Turn a model with its textures on, play its animations, and read materials, data tables and properties.
 - Extract a file, a folder or the whole game, as pictures, `.glb` and `.json` or as the original files.
 - See which files a patch replaced, and what they were before.
 
@@ -53,9 +54,10 @@ has replaced. Choose **Close archives** there before you play.
 | :--- | :--- |
 | Texture | The picture, up to 4096 pixels wide, whole or one channel at a time |
 | Model | Its shape to turn, with its textures, plain, as a wireframe or by its normals |
+| Animation | It plays on a model that it fits. To see those of a model, choose **Find animations** under it. |
 | Material | Its textures, colours, numbers and switches, and its parent |
 | Data table | Its rows, which you can filter |
-| Any other package | Its properties, which you can search, and the packages it uses |
+| Any other asset | Its properties, which you can search, and the files it uses |
 | Text or image | The whole file: text up to 32 MB, and pictures such as `.png` |
 | Any file | Its bytes |
 
@@ -96,17 +98,34 @@ A name in gold opens the file it stands for.
 Files keep the folders they have in the game, and replace files of the same name in the folder you chose. Sounds, animations
 and face shapes are not converted. If a file cannot be converted, you get its original, and Folio tells you why.
 
+## Plugins
+
+![The panel of a plugin beside a texture, with its hashes](docs/images/en/plugin.webp)
+
+A plugin adds a panel beside the open file. [Hashes](plugins/hashes), the first one, shows the hashes by which
+mods name a texture or a model.
+
+1. Drop a `.folioplugin` file on Folio's window, or choose **Add plugin** in **Settings**.
+2. See what the plugin can read, then choose **Add plugin**.
+3. Open a file, choose **Plugins** at the top right and then the plugin. One panel shows at a time.
+
+A plugin reads only what you agreed to. It cannot go online, change files or see your keys. Folio does not check who made it.
+
+You can [write your own](docs/PLUGINS.md) in a few lines of JavaScript.
+
 ## Add a game
 
-Folio looks for Wuthering Waves, Neverness to Everness and Silver Palace where Steam, Epic Games and Kuro's launcher say
-they are, and in a `Games` folder at the top of each drive. For any other game, choose **Add game**:
+Folio looks for Wuthering Waves, Neverness to Everness, Silver Palace and Zenless Zone Zero where Steam, Epic Games and
+Kuro's launcher say they are, and in a `Games` folder at the top of each drive. For any other game, choose **Add game**:
 
 | Setting | What to enter |
 | :--- | :--- |
-| **Archive folders** | The folder with the game's `.pak` or `.utoc` files, often `Content\Paks`. Folders inside it are read too. |
-| **Engine preset** | Leave the first one unless your game is Wuthering Waves, or its packages do not open. |
+| **Archive folders** | The folder with the game's `.pak` or `.utoc` files, often `Content\Paks`. For a Unity game, the folder whose name ends in `_Data`. Folders inside it are read too. |
+| **Engine preset** | Leave the first one for an Unreal Engine game, unless yours is Wuthering Waves or its files do not open. For a Unity game, choose **Unity 2019 or later**. |
 | **AES key file** | The game's keys, if its files are encrypted. |
 | **Property mappings** | A `.usmap` file for this version of the game. Most Unreal Engine 5 games need one. |
+| **Key file** | Unity only: a `.txt` file with the scramble tables, in hexadecimal digits, of a game that scrambles its archives. Zenless Zone Zero is one. |
+| **Type layouts** | Unity only: a `.txt` file with the fields of each type, for the few games that leave them out. |
 | **Game process** | The name of the game's `.exe`, so that Folio can tell when it runs. |
 
 For Wuthering Waves add two folders, `Client\Content` and `Client\Saved\Resources`, in that order. The second holds the
@@ -148,5 +167,5 @@ the [CHANGELOG](CHANGELOG.md) what is new. Everyone follows the [code of conduct
 Folio's own code is under the [MIT licence](LICENSE). A built `Folio.exe` contains libraries under GPL-3.0-or-later, so
 passing it on follows the GPL. The [NOTICES](NOTICES.md) have the details.
 
-Unreal Engine is a trademark of Epic Games. Folio has no part in Epic Games or in the studios whose games it reads. Use it
-only with files you have the right to open.
+Unreal Engine is a trademark of Epic Games, and Unity is one of Unity Technologies. Folio has no part in either, or in the
+studios whose games it reads. Use it only with files you have the right to open.

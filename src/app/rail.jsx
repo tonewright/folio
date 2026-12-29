@@ -20,12 +20,12 @@ function QueueMark({ waiting, run, running }) {
 /** The screens, down the left edge. */
 export function Rail({ screen, session, extraction, act }) {
   const { report, busy } = session;
-  const button = (label, Icon, name, enabled, onClick, mark) => (
+  const button = (label, Icon, names, enabled, onClick, mark) => (
     <button
       className="lm-bed railbtn"
       title={label}
       aria-label={label}
-      aria-pressed={screen === name}
+      aria-pressed={names.split(" ").includes(screen)}
       disabled={!enabled || busy}
       onClick={onClick}
     >
@@ -40,7 +40,7 @@ export function Rail({ screen, session, extraction, act }) {
       {button(t("Queue"), IconExtract, "queue", report, () => act.show("queue"), <QueueMark {...extraction} />)}
       <span className="space" />
       {button(t("Add game"), IconPlus, "new", true, () => act.showSettings("new"))}
-      {button(t("Settings"), IconSettings, "settings", true, () => act.showSettings())}
+      {button(t("Settings"), IconSettings, "settings plugins", true, () => act.showSettings())}
     </nav>
   );
 }

@@ -41,6 +41,12 @@ export const withFolders = (games, found) =>
 
 export const withoutGame = (games, id) => games.filter((game) => game.id !== id);
 
+/** Returns the fields that change in `game` for another preset. The files that one engine needs say nothing to another. */
+export function withPreset(game, id, presets) {
+  const engineOf = (id) => presets.find((preset) => preset.id === id)?.engine;
+  return engineOf(id) === engineOf(game.engine) ? { engine: id } : { engine: id, keyfile: "", mappings: "" };
+}
+
 /** Returns `folders` with `path` at `index`, or at the end, and no folder twice. */
 export function withFolder(folders, path, index = folders.length) {
   const next = folders.slice();

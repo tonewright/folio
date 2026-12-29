@@ -10,7 +10,6 @@ mod budget;
 mod glb;
 mod image;
 mod job;
-mod json;
 mod output;
 mod picks;
 mod space;
@@ -40,7 +39,7 @@ const LOOKED: Duration = Duration::from_secs(1);
 pub enum Format {
     /// The files as the game has them.
     Original,
-    /// Textures as pictures, meshes as `.glb` and other packages as `.json`.
+    /// Textures as pictures, models as `.glb` and other assets as `.json`.
     Ready,
 }
 
@@ -82,7 +81,7 @@ pub fn extract(
     }
     for group in &groups {
         let source = library.source_of(group.archive)?;
-        let task = Task::new(library, &source, to, options, job);
+        let task = Task::new(library, &*source, to, options, job);
         let next = AtomicUsize::new(0);
         let teller = thread::current();
         let work = || {

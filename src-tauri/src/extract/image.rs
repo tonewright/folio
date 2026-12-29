@@ -5,33 +5,37 @@
 
 use super::budget::{Budget, Lent};
 use super::Picture;
-use crate::assets::texture::{self, Levels, NO_LEVELS};
-use crate::library::opened;
+use crate::assets::texture::{Stored, NO_LEVELS};
+use crate::engine::Reader;
 use anyhow::{Context, Result};
 use png::{BitDepth, ColorType, Compression, Encoder};
 use tessitura::{write_dds, Image};
-use urtext_unreal::{Game, OnDisk, Worker};
 
 /// Returns the bytes of the texture at `path` as a file of `format`, with the memory that making them was lent.
-pub fn made<'m>(game: &Game<OnDisk>, path: &str, format: Picture, memory: &'m Budget) -> Result<(Vec<u8>, Lent<'m>)> {
-    let mut worker = Worker::default();
-    let mut loaded = opened(game, path, &mut worker)?.load()?;
-    let texture = texture::read(&loaded.package)?;
-    let pixels = texture.levels.first().map_or(0, |level| level.width as usize * level.height as usize);
-    match format {
-        Picture::Png => {
-            // Four bytes a pixel, and as much again at worst for the file.
-            let lent = memory.lend(pixels.saturating_mul(8));
-            let image = texture::decode(&texture, &mut loaded.streams, u32::MAX)?.context(NO_LEVELS)?;
-            Ok((encoded(image)?, lent))
-        }
-        Picture::Dds => {
-            let lent = memory.lend(pixels.saturating_mul(3));
-            let format = texture.dxgi().context("Folio cannot read this texture’s format")?;
-            let Levels { width, height, pixels } = texture::levels(&texture, &mut loaded.streams, u32::MAX)?;
-            Ok((write_dds(format, width, height, &pixels.iter().map(Vec::as_slice).collect::<Vec<_>>())?, lent))
-        }
-    }
+pub fn made<'m>(
+    reader: &mut dyn Reader,
+    path: &str,
+    format: Picture,
+    memory: &'m Budget,
+) -> Result<(Vec<u8>, Lent<'m>)> {
+    let mut made = None;
+    reader.texture(path, &mut |texture, held| {
+        made = Some(match format {
+            Picture::Png => {
+                // Four bytes a pixel, and as much again at worst for the file.
+                let lent = memory.lend(texture.area().saturating_mul(8));
+                (encoded(texture.decode(held, u32::MAX)?.context(NO_LEVELS)?)?, lent)
+            }
+            Picture::Dds => {
+                let lent = memory.lend(texture.area().saturating_mul(3));
+                let number = texture.numbered()?;
+                let Stored { width, height, pixels } = texture.stored(held, u32::MAX)?;
+                (write_dds(number, width, height, &pixels.iter().map(Vec::as_slice).collect::<Vec<_>>())?, lent)
+            }
+        });
+        Ok(())
+    })?;
+    made.context(NO_LEVELS)
 }
 
 fn encoded(mut image: Image) -> Result<Vec<u8>> {

@@ -27,3 +27,14 @@ export function Modal({ label, className, focus, close, children }) {
     </dialog>
   );
 }
+
+/** A dialog that asks something under its `title`, with its `answers` at the end. */
+export const Question = ({ title, className, focus, close, answers, children }) => (
+  <Modal label={title} className={"question " + className} focus={focus} close={close}>
+    <section>
+      <h2>{title}</h2>
+      {children}
+      <footer>{answers}</footer>
+    </section>
+  </Modal>
+);

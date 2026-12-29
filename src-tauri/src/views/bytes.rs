@@ -3,18 +3,17 @@
 
 //! A file's bytes, a range at a time.
 
-use super::Viewer;
+use super::{stored, Viewer};
+use crate::engine::Bytes;
 use crate::library::File;
-use crate::names::stored;
 use anyhow::{ensure, Context, Result};
-use urtext_unreal::files::Ranges;
 
 /// The most bytes given by one call.
 const MOST: u64 = 1 << 20;
 
 impl Viewer {
-    /// Returns the bytes from `offset`, at most `length` of them. `part` is the extension of one of a package's files, or
-    /// empty for the file itself.
+    /// Returns the bytes from `offset`, at most `length` of them. `part` is the name of one of the file's
+    /// [parts](super::Part), or empty for the file itself.
     pub fn bytes(&self, file: &File, part: &str, offset: u64, length: u64) -> Result<Vec<u8>> {
         self.member(file, part, |member| {
             let mut bytes = Vec::new();
@@ -50,9 +49,10 @@ impl Viewer {
         })
     }
 
-    fn member<T>(&self, file: &File, part: &str, read: impl FnOnce(&mut dyn Ranges) -> Result<T>) -> Result<T> {
-        let path =
-            stored(&file.path).find(|(held, _)| *held == part).map_or_else(|| file.path.clone(), |(_, path)| path);
+    fn member<T>(&self, file: &File, part: &str, read: impl FnOnce(&mut dyn Bytes) -> Result<T>) -> Result<T> {
+        let mut stored = stored(self.library.naming(), &file.path).into_iter();
+        let wanted = stored.find(|(name, _)| part.is_empty() || name == part);
+        let (_, path) = wanted.context("This file has no such part.")?;
         self.library.bytes_at(file, &path, read)
     }
 }

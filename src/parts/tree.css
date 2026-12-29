@@ -33,9 +33,3 @@
 [aria-expanded="true"] > .twist svg {
   transform: rotate(90deg);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .twist svg {
-    transition: none;
-  }
-}

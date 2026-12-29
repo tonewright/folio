@@ -13,8 +13,8 @@ change, and find the code and tests that already cover it.
 - **Never show a key** or a line of a key file: not in an error, log, test, commit or message.
 - **Check every length and count** before using it. A damaged file gives a clear error, never a crash, a hang or unbounded
   memory.
-- **Support any game.** What is specific to one game is a preset in `engine.rs` or a row in `profiles.rs`. No other code
-  depends on which game is open.
+- **Support any game.** What is specific to one game is a row in `engine/presets.rs` or `profiles.rs`, and what is specific to
+  one engine is in its folder in `engine`. No other code depends on which game is open.
 - **Fix it in the right repository.** Urtext reads formats, Tessitura decodes textures, Scena draws models, Lumen has the
   controls. Do not work around them here.
 - **Require no other tool.** Folio reads the forms FModel uses, but no step needs FModel.

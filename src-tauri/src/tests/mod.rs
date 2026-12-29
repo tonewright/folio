@@ -5,7 +5,6 @@
 //! named.
 
 use crate::catalogue::Query;
-use crate::engine::Engine;
 use crate::kind::Kind;
 use crate::library::{self, File, Report, Status};
 use crate::packet::unpack;
@@ -17,8 +16,10 @@ use std::sync::LazyLock;
 use urtext_unreal_fixtures::{header_len, package, pak, texture, Bulk, Export, File as Packed, KEY, OTHER};
 
 mod extract;
+mod motion;
 #[path = "../../examples/sample/library/mod.rs"]
 mod sample;
+mod unity;
 mod views;
 
 /// Returns an empty folder. Each test has its own, as they run side by side.
@@ -42,22 +43,22 @@ fn note(note: &str, key: Option<&[u8; 32]>) -> Vec<u8> {
 type Files = Vec<(&'static str, Vec<u8>)>;
 
 /// Opens a game of one pak that holds `files`.
-fn open_files(test: &str, engine: Engine, files: Files) -> Viewer {
+fn open_files(test: &str, engine: &str, files: Files) -> Viewer {
     open_paks(test, engine, vec![("Game.pak", files)])
 }
 
-fn open_paks(test: &str, engine: Engine, paks: Vec<(&str, Files)>) -> Viewer {
+fn open_paks(test: &str, engine: &str, paks: Vec<(&str, Files)>) -> Viewer {
     let dir = folder(test);
     for (name, files) in paks {
         let file = |(path, data)| Packed { path, data, compressed: false, encrypted: None };
         let files: Vec<_> = files.into_iter().map(file).collect();
-        fs::write(dir.join(name), pak(&files, engine == Engine::Kuro, None).bytes).unwrap();
+        fs::write(dir.join(name), pak(&files, engine == "kuro", None).bytes).unwrap();
     }
-    opened(Profile { folders: vec![text(dir)], engine, ..Profile::default() }).0
+    opened(Profile { folders: vec![text(dir)], engine: engine.into(), ..Profile::default() }).0
 }
 
 fn opened(profile: Profile) -> (Viewer, Report) {
-    let (library, report) = library::open(profile).unwrap();
+    let (library, report) = library::open(profile, None).unwrap();
     (Viewer::new(library), report)
 }
 
@@ -76,7 +77,7 @@ fn sample_profile(test: &str) -> Profile {
         fs::write(dir.join(name), bytes).unwrap();
     }
     let mappings = text(dir.join("Study.usmap"));
-    Profile { folders: vec![text(dir)], engine: Engine::Ue4, mappings, ..Profile::default() }
+    Profile { folders: vec![text(dir)], engine: "ue4".into(), mappings, ..Profile::default() }
 }
 
 #[test]
@@ -84,7 +85,7 @@ fn the_sample_mounts_whole_and_a_patch_removes_a_file() {
     let (viewer, report) = open_sample("mounts");
     let names = ["Art.pak", "Study.utoc", "Art_P.pak"];
     assert_eq!(statuses(&report), names.map(|name| (name, Status::Mounted)));
-    assert_eq!((report.files, report.packages), (23, 20));
+    assert_eq!((report.files, report.assets), (23, 20));
     let draft = |archive| viewer.about(&File { path: "Client/Config/Draft.ini".into(), archive });
     assert_eq!(draft(None).unwrap_err().to_string(), "This file is not in the open archives.");
     assert_eq!(draft(Some(0)).unwrap().holders, [0]);
@@ -95,7 +96,7 @@ fn a_replaced_file_can_still_be_read_from_its_own_archive() {
     let (viewer, _) = open_sample("replaced");
     let read = |archive| {
         let file = File { path: "Client/Content/Art/T_Jade.uasset".into(), archive };
-        (viewer.about(&file).unwrap(), unpack(&viewer.picture(&file).unwrap()).1.to_vec())
+        (viewer.about(&file).unwrap(), unpack(&viewer.picture(&file, None).unwrap()).1.to_vec())
     };
     let (new, old) = (read(None), read(Some(0)));
     assert_eq!((new.0.archive, new.0.holders, new.0.current), (2, vec![0, 2], true));
@@ -103,7 +104,7 @@ fn a_replaced_file_can_still_be_read_from_its_own_archive() {
     assert_ne!(new.1, old.1);
     assert_eq!(read(Some(2)).1, new.1);
     let elsewhere = File { path: "Client/Content/Art/T_Amber.uasset".into(), archive: Some(2) };
-    assert_eq!(viewer.picture(&elsewhere).unwrap_err().to_string(), "This file is not in the open archives.");
+    assert_eq!(viewer.picture(&elsewhere, None).unwrap_err().to_string(), "This file is not in the open archives.");
 }
 
 #[test]
@@ -130,7 +131,7 @@ fn the_files_of_a_folder_are_counted_and_found_by_kind() {
 fn a_package_whose_parts_a_patch_replaces_is_read_whole_from_its_own_archive() {
     let base = vec![("Game/T.uasset", b"head".to_vec()), ("Game/T.uexp", b"old".to_vec())];
     let paks = vec![("Game.pak", base), ("Game_P.pak", vec![("Game/T.uexp", b"new".to_vec())])];
-    let viewer = open_paks("parts", Engine::Stock, paks);
+    let viewer = open_paks("parts", "stock", paks);
     let read = |archive| {
         let file = File { path: "Game/T.uasset".into(), archive };
         (viewer.about(&file).unwrap().current, viewer.bytes(&file, ".uexp", 0, 9).unwrap())
@@ -145,7 +146,7 @@ fn a_package_that_a_patch_replaces_keeps_its_kind_in_its_own_archive() {
     let (uasset, uexp) = package(&[export(data)], 1, 522, None);
     let base = vec![("Game/T.uasset", uasset), ("Game/T.uexp", uexp)];
     let paks = vec![("Game.pak", base), ("Game_P.pak", vec![("Game/T.uasset", vec![1; 64])])];
-    let viewer = open_paks("older", Engine::Ue4, paks);
+    let viewer = open_paks("older", "ue4", paks);
     let kinds = |archive| viewer.library.kinds(&Query { archive, ..Query::default() }).unwrap();
     assert_eq!(kinds(None), [(Kind::Package, 1)].into());
     assert_eq!(kinds(Some(0)), [(Kind::Texture, 1)].into());
@@ -196,12 +197,17 @@ fn a_profile_that_cannot_open_says_why() {
         ..Profile::default()
     };
     for (profile, message) in [
-        (profile(&[]), "Add a folder with .pak or .utoc files.".to_owned()),
+        (profile(&[]), "Add the folder with the game’s files.".to_owned()),
         (profile(&[&dir]), "No .pak or .utoc files found.".into()),
         (profile(&[&missing]), "Cannot open this folder".into()),
         (Profile { keyfile: missing.clone(), ..profile(&[&dir]) }, "Cannot read the key file".into()),
+        (Profile { engine: "unity".into(), ..profile(&[&dir]) }, "No files of a Unity game found.".into()),
+        (
+            Profile { engine: "later".into(), ..profile(&[&dir]) },
+            "This version of Folio does not have the game’s engine preset. Choose another in its settings.".into(),
+        ),
     ] {
-        assert_eq!(library::open(profile).err().unwrap().to_string(), message);
+        assert_eq!(library::open(profile, None).err().unwrap().to_string(), message);
     }
 }
 
@@ -211,14 +217,9 @@ fn a_profile_that_cannot_open_says_why() {
 #[ignore = "needs an installed game, closed, and FOLIO_PAKS"]
 fn an_installed_game_mounts() {
     let var = |name| std::env::var(name).unwrap_or_default();
-    let engine = match var("FOLIO_ENGINE").as_str() {
-        "kuro" => Engine::Kuro,
-        "ue4" => Engine::Ue4,
-        _ => Engine::Stock,
-    };
     let profile = Profile {
         folders: vec![std::env::var("FOLIO_PAKS").unwrap()],
-        engine,
+        engine: Some(var("FOLIO_ENGINE")).filter(|id| !id.is_empty()).unwrap_or(Profile::default().engine),
         process: var("FOLIO_PROCESS"),
         keyfile: var("FOLIO_KEYS"),
         mappings: var("FOLIO_MAPPINGS"),
@@ -227,7 +228,7 @@ fn an_installed_game_mounts() {
     let (viewer, report) = timed("open", || opened(profile));
     let mounted = statuses(&report).iter().filter(|(_, status)| *status == Status::Mounted).count();
     println!("{mounted} of {} archives mounted, {} locked", report.archives.len(), report.locked);
-    println!("{} files, {} packages", report.files, report.packages);
+    println!("{} files, {} assets", report.files, report.assets);
 
     let mut folder = String::new();
     while let Some(next) =
@@ -290,10 +291,10 @@ fn the_smaller_of_two_sets_of_textures_is_passed_over_where_the_game_has_both() 
         fs::write(dir.join(set).join(format!("{set}.pak")), vec![0; 300]).unwrap();
     }
     let names = |engine| {
-        let profile = Profile { folders: vec![text(dir.clone())], engine, ..Profile::default() };
+        let profile = Profile { folders: vec![text(dir.clone())], engine: String::from(engine), ..Profile::default() };
         let (_, report) = opened(profile);
         report.archives.into_iter().map(|row| row.name).collect::<Vec<_>>()
     };
-    assert_eq!(names(Engine::Kuro), ["Lone_HD.pak", "Pack_UHD.pak", "UHD.pak"]);
-    assert_eq!(names(Engine::Stock).len(), 5);
+    assert_eq!(names("kuro"), ["Lone_HD.pak", "Pack_UHD.pak", "UHD.pak"]);
+    assert_eq!(names("stock").len(), 5);
 }

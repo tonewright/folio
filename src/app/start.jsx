@@ -11,7 +11,7 @@ import "./start.css";
 export function Start({ games, choose, add }) {
   if (!games.length)
     return (
-      <Notice title={t("No games yet")} hint={t("Add yours by choosing the folder with its .pak or .utoc files.")}>
+      <Notice title={t("No games yet")} hint={t("Add yours by choosing the folder with its files.")}>
         <Button variant="accent" leading={<IconPlus />} onClick={add}>
           {t("Add game")}
         </Button>

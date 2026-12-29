@@ -109,7 +109,7 @@ export function BytesView({ session, file, about }) {
       items={parts.map(({ name }) => ({ id: name, label: name }))}
       active={parts[at].name}
       onSelect={setPart}
-      ariaLabel={t("Part of the package")}
+      ariaLabel={t("Part of the asset")}
     />
   );
   return (

@@ -13,23 +13,23 @@ const INTERFACE = [
   ["main"],
   ["app"],
   ["browse", "palette", "settings"],
-  ["viewer", "extract"],
+  ["viewer", "extract", "plugins"],
   ["files"],
   ["parts"],
   ["state"],
   ["backend"],
   ["i18n", "icons", "paths"],
-  ["plural", "storage"],
+  ["calm", "plural", "storage"],
 ];
 const RUST = [
   ["main"],
   ["commands"],
-  ["extract", "views"],
-  ["assets"],
+  ["extract", "views", "plugins"],
   ["library"],
-  ["catalogue", "keys", "process", "profiles"],
-  ["engine", "input", "kind"],
-  ["advice", "hands", "kept", "names", "packet"],
+  ["engine"],
+  ["assets", "catalogue", "input", "process", "profiles"],
+  ["kind"],
+  ["hands", "kept", "names", "packet", "whole"],
   ["lock"],
 ];
 
@@ -68,4 +68,14 @@ test("each module of Rust uses only what lies below it", () => {
     });
   assert.ok(uses.length > 50);
   holds(RUST, uses);
+});
+
+test("only the folder of an engine names the library that reads its files", () => {
+  const engines = "src-tauri/src/engine/";
+  for (const path of find("src-tauri/src/**/*.rs").filter((path) => !/(^|\/)tests(\/|\.rs$)/.test(path))) {
+    const code = read(path).split("#[cfg(test)]\nmod tests")[0].replace(/^\s*\/\/.*$/gm, "");
+    const allowed = path.startsWith(engines) ? partOf(path, engines) : null;
+    if (!allowed && !path.endsWith("/profiles.rs")) assert.doesNotMatch(code, /\b(Unreal|Unity)\b(?!")/, path);
+    for (const [, name] of code.matchAll(/\burtext_(\w+)::(?!files::safe_path)/g)) assert.equal(name, allowed, path);
+  }
 });

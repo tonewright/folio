@@ -3,10 +3,7 @@
 
 // Helpers for the paths of mounted files, which always use forward slashes.
 
-// `isPackage` and `matches` are also in src-tauri/src/names.rs. test/paths.json holds both sides to the same answers.
-
-/** Whether a path is a package, by its extension. */
-export const isPackage = (path) => /\.(uasset|umap)$/i.test(path);
+// `matches` is also in src-tauri/src/catalogue/query.rs. test/paths.json holds both sides to the same answers.
 
 /** The last part of a path. */
 export const fileName = (path) => path.slice(path.lastIndexOf("/") + 1);
@@ -20,7 +17,10 @@ export const folderName = (path) => path.slice(0, path.lastIndexOf("/") + 1);
 /** The last part of an engine's name for a package, or for an object in it, which mostly has the package's own name. */
 export const shortName = (name) => fileName(name).replace(/^([^.]+)\.\1$/, "$1");
 
-/** The file name as a title: an asset without its extension. */
+/** The file name without its extension. */
+export const stemOf = (path) => fileName(path).replace(/(?<=.)\.[^.]*$/, "");
+
+/** The file name as a title: an asset of Unreal Engine without its extension. That of Unity's says what an asset is. */
 export const assetName = (path) => fileName(path).replace(/\.uasset$/i, "");
 
 /** Whether `text` holds every word of `query`, in any order and either case. A backslash counts as a slash. */

@@ -30,10 +30,22 @@
   color: var(--lm-accent);
 }
 
-/* With a file open there is no room for all three. The trail above still leads to every folder. */
+/* Beside a file the panel of a plugin takes the room of the folders, and in a narrow window also that of the files. */
+@media (max-width: 1380px) {
+  .browse[data-file][data-plugin] .folders,
+  .browse[data-file][data-plugin] .folders + .divider {
+    display: none;
+  }
+}
 @media (max-width: 1040px) {
-  .browse[data-file] .folders,
-  .browse[data-file] .folders + .divider {
+  .browse[data-file][data-plugin] .list,
+  .browse[data-file][data-plugin] .list + .divider {
+    display: none;
+  }
+
+  /* With a file or a panel open there is no room for all three. The trail above still leads to every folder. */
+  .browse:is([data-file], [data-plugin]) .folders,
+  .browse:is([data-file], [data-plugin]) .folders + .divider {
     display: none;
   }
 }

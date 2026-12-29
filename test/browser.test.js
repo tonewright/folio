@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isMarked } from "../src/state/marks.js";
-import { branchKey, branchOf, queryOf, START, steps } from "../src/state/browser.js";
+import { branchKey, branchOf, queryOf, START, steps, trailOf } from "../src/state/browser.js";
 
 /** Returns the state after each step, given as its name and what it takes. */
 const after = (...taken) => taken.reduce((state, [name, ...args]) => steps[name](state, ...args), START);
@@ -110,6 +110,13 @@ test("files asked for in a place are marked only while the person is there", () 
   assert.equal(steps.mark(state, START.place, [a.path]), state);
 });
 
+test("the trail leads to the folder that shows, or to that of the open file", () => {
+  const trail = (...taken) => trailOf(after(...taken).place, "Game").map(({ id, label }) => id + " " + label);
+  assert.deepEqual(trail(["enter", null, "A/B/"]), [" Game", "A/ A", "A/B/ B"]);
+  assert.deepEqual(trail(["enter", null, "A/"], ["find", "a"]), [" Game"]);
+  assert.deepEqual(trail(["open", a]), [" Game", "Game/ Game", "Game/Art/ Art"]);
+});
+
 test("settings return to the screen they were opened from, however often they switch", () => {
   const state = after(["show", "recent"], ["showSettings"], ["showSettings", "new"]);
   assert.deepEqual([state.screen, steps.leaveSettings(state).screen], ["new", "recent"]);
@@ -127,4 +134,13 @@ test("a file asked for in a place opens only while the person is there", () => {
   assert.equal(after(["pickFrom", asked, a]).place.file, a);
   assert.equal(after(["enter", null, "Game/"], ["pickFrom", asked, a]).place.file, null);
   assert.equal(after(["show", "recent"], ["pickFrom", asked, a]).screen, "recent");
+});
+
+test("one plugin shows at a time, beside the files, and stays as they change", () => {
+  let state = steps.showPlugin({ ...START, screen: "queue" }, "hashes");
+  assert.deepEqual([state.plugin, state.screen], ["hashes", "browse"]);
+  state = steps.pick(steps.showPlugin(state, "parts"), { path: "a.uasset", archive: null });
+  assert.equal(state.plugin, "parts");
+  state = steps.showPlugin({ ...state, screen: "recent" }, null);
+  assert.deepEqual([state.plugin, state.screen], [null, "recent"]);
 });

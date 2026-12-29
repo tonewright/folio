@@ -3,7 +3,6 @@
 
 //! Finds the archives of a game's folders.
 
-use crate::engine::Engine;
 use anyhow::{Context, Result};
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
@@ -18,8 +17,8 @@ pub struct Found {
     pub failed: Vec<(String, String, Refused)>,
 }
 
-/// Finds the archives in `folder` and in every folder below it. As in the engine, patches mount after all others.
-pub fn archives_in(folder: &str, engine: Engine) -> Result<Found> {
+/// Finds the archives in `folder` and in every folder below it but those to pass over. As in the engine, patches mount after all others.
+pub fn archives_in(folder: &str, passes_over: fn(&Path) -> bool) -> Result<Found> {
     let mut found = Found::default();
     let list = |folder: &Path| folder.read_dir().with_context(|| folder.display().to_string());
     list(Path::new(folder)).context("Cannot open this folder")?;
@@ -31,7 +30,7 @@ pub fn archives_in(folder: &str, engine: Engine) -> Result<Found> {
             let entry = entry?;
             let (path, kind) = (entry.path(), entry.file_type()?);
             let name = entry.file_name().to_string_lossy().into_owned();
-            if kind.is_dir() && !engine.passes_over(&path) {
+            if kind.is_dir() && !passes_over(&path) {
                 below.push(path);
             } else if kind.is_file() && is_archive(&name) {
                 match OnDisk::open(&path) {

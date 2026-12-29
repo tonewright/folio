@@ -138,8 +138,8 @@
 }
 
 /* The hover surface reaches into the gutter while labels and fields stay aligned. */
-.section > .lm-settinglist,
-.section > .lm-setting {
+.section > .lm-setting,
+.section .lm-settinglist {
   margin-inline: calc(-1 * var(--lm-gutter));
 }
 .section .lm-settinglist {

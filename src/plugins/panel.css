@@ -1,0 +1,102 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+/* Beside the viewer, and the only one there is. Its head stands on the line of the file's name. */
+.pluginPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  width: var(--pane-plugin, 280px);
+  min-width: 240px;
+  min-height: 0;
+  border: 1px solid var(--lm-line-subtle);
+  border-width: 1px 0 0 1px;
+  animation: slide-in 0.2s var(--lm-ease);
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    margin-right: calc(-1 * var(--pane-plugin, 280px));
+  }
+}
+.pluginPanel > header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  height: 42px;
+  padding: 14px 14px 0 20px;
+}
+.pluginPanel h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pluginItems {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 20px 20px;
+  font-size: 12.5px;
+}
+.pluginPending {
+  display: grid;
+  gap: 10px;
+}
+.pluginItem {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.pluginItem + .pluginItem {
+  margin-top: 10px;
+}
+.pluginItem + .pluginItem[data-type="heading"] {
+  margin-top: 22px;
+}
+.pluginItem h4 {
+  margin: 0;
+}
+.pluginValue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+}
+.pluginValue > :nth-child(2) {
+  grid-area: 2 / 1;
+  text-align: left;
+}
+.pluginValue > :last-child {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.pluginValue code {
+  font: 12px var(--lm-font-mono);
+}
+.pluginValue > :first-child,
+.pluginItem figcaption {
+  font-size: 11.5px;
+  color: var(--lm-fg-muted);
+}
+.pluginTable {
+  overflow-x: auto;
+}
+.pluginTable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pluginTable :is(th, td) {
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid var(--lm-line-subtle);
+  text-align: left;
+  font-weight: 400;
+}
+.pluginTable th {
+  color: var(--lm-fg-muted);
+}
+.pluginItem canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
+}

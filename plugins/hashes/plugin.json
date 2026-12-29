@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "id": "hashes",
+  "name": "Hashes",
+  "version": "1.0.0",
+  "author": "stringwright",
+  "description": "Hashes of textures and models",
+  "translations": {
+    "de": { "name": "Hashes", "description": "Hashes von Texturen und Modellen" },
+    "es": { "name": "Hashes", "description": "Hashes de texturas y modelos" },
+    "fr": { "name": "Hachages", "description": "Hachages de textures et de modèles" },
+    "ja": { "name": "ハッシュ", "description": "テクスチャとモデルのハッシュ" },
+    "ko": { "name": "해시", "description": "텍스처와 모델의 해시" },
+    "uk": { "name": "Хеші", "description": "Хеші текстур і моделей" },
+    "zh-CN": { "name": "哈希值", "description": "纹理和模型的哈希值" }
+  },
+  "kinds": ["texture", "mesh"],
+  "reads": ["pixels", "level", "buffers"]
+}

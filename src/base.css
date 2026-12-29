@@ -72,3 +72,21 @@ button svg {
   color: var(--lm-warn);
   user-select: text;
 }
+
+/* What opens another file. */
+.link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--lm-accent);
+}
+.link:hover {
+  text-decoration: underline;
+}
+
+/* How what comes late shows itself. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

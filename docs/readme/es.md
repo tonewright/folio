@@ -1,11 +1,12 @@
 <h1 align="center">Folio</h1>
 
-<p align="center">Mira qué hay dentro de un juego de Unreal Engine: sus texturas, modelos, materiales y datos. Y saca lo que necesites.</p>
+<p align="center">Mira qué hay dentro de un juego de Unreal Engine o Unity: sus texturas, modelos, materiales y datos. Y saca lo que necesites.</p>
 
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Licencia: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 y 11">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 y 5">
+  <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 o posterior">
 </p>
 
 <p align="center">
@@ -23,7 +24,7 @@
 
 - Recorre todos los archivos de un juego por carpetas, con miniaturas, aunque sean cientos de miles.
 - Encuentra cualquier archivo mientras escribes.
-- Gira un modelo con sus texturas y lee materiales, tablas de datos y propiedades.
+- Gira un modelo con sus texturas, reproduce sus animaciones y lee materiales, tablas de datos y propiedades.
 - Extrae un archivo, una carpeta o el juego entero: como imágenes, `.glb` y `.json`, o como archivos originales.
 - Mira qué archivos sustituyó un parche y cómo eran antes.
 
@@ -54,9 +55,10 @@ de los grandes archivos en los que el juego guarda los demás, también lo que u
 | :--- | :--- |
 | Textura | La imagen, de hasta 4096 píxeles de ancho, entera o canal por canal |
 | Modelo | Su forma para girarla: con sus texturas, lisa, en malla de alambre o por sus normales |
+| Animación | Se reproduce en un modelo al que le va. Para ver las de un modelo, elige **Buscar animaciones** debajo de él. |
 | Material | Sus texturas, colores, números y opciones, y su material padre |
 | Tabla de datos | Sus filas, que puedes filtrar |
-| Cualquier otro paquete | Sus propiedades, en las que puedes buscar, y los paquetes que usa |
+| Cualquier otro recurso | Sus propiedades, en las que puedes buscar, y los archivos que usa |
 | Texto o imagen | El archivo completo: texto de hasta 32 MB, e imágenes como `.png` |
 | Cualquier archivo | Sus bytes |
 
@@ -98,17 +100,35 @@ Los archivos conservan las carpetas que tienen en el juego y sustituyen a los de
 sonidos, las animaciones y las formas de la cara no se convierten. Si un archivo no se puede convertir, recibes el original y
 Folio te dice por qué.
 
+## Plugins
+
+![El panel de un plugin junto a una textura, con sus hashes](../images/es/plugin.webp)
+
+Un plugin añade un panel junto al archivo abierto. [Hashes](../../plugins/hashes), el primero, muestra los hashes
+con los que los mods identifican una textura o un modelo.
+
+1. Suelta un archivo `.folioplugin` en la ventana de Folio, o elige **Añadir plugin** en **Ajustes**.
+2. Mira qué puede leer el plugin y elige **Añadir plugin**.
+3. Abre un archivo, elige **Plugins** arriba a la derecha y luego el plugin. Solo se ve un panel a la vez.
+
+Un plugin solo lee lo que has permitido. No puede conectarse a Internet, cambiar archivos ni ver tus claves. Folio no comprueba
+quién lo hizo.
+
+Puedes [escribir el tuyo](../PLUGINS.md) con unas pocas líneas de JavaScript (en inglés).
+
 ## Añadir un juego
 
-Folio busca Wuthering Waves, Neverness to Everness y Silver Palace donde Steam, Epic Games y el lanzador de Kuro dicen que
-están, y en una carpeta `Games` en la raíz de cada unidad. Para cualquier otro juego, elige **Añadir juego**:
+Folio busca Wuthering Waves, Neverness to Everness, Silver Palace y Zenless Zone Zero donde Steam, Epic Games y el
+lanzador de Kuro dicen que están, y en una carpeta `Games` en la raíz de cada unidad. Para cualquier otro juego, elige **Añadir juego**:
 
 | Ajuste | Qué poner |
 | :--- | :--- |
-| **Carpetas de archivos de juego** | La carpeta con los archivos `.pak` o `.utoc` del juego, a menudo `Content\Paks`. También se leen sus subcarpetas. |
-| **Preajuste del motor** | Deja el primero, salvo que tu juego sea Wuthering Waves o sus paquetes no se abran. |
+| **Carpetas de archivos de juego** | La carpeta con los archivos `.pak` o `.utoc` del juego, a menudo `Content\Paks`. En un juego de Unity, la carpeta cuyo nombre termina en `_Data`. También se leen sus subcarpetas. |
+| **Preajuste del motor** | En un juego de Unreal Engine deja el primero, salvo que sea Wuthering Waves o sus archivos no se abran. En uno de Unity, elige **Unity 2019 o posterior**. |
 | **Archivo de claves AES** | Las claves del juego, si sus archivos están cifrados. |
 | **Mapeo de propiedades** | Un archivo `.usmap` para esta versión del juego. Casi todos los juegos de Unreal Engine 5 lo necesitan. |
+| **Archivo de claves** | Solo Unity: un archivo `.txt` con las tablas en hexadecimal de un juego que codifica sus archivos, como Zenless Zone Zero. |
+| **Estructura de los tipos** | Solo Unity: un archivo `.txt` con los campos de cada tipo, para los pocos juegos que no los incluyen. |
 | **Proceso del juego** | El nombre del `.exe` del juego, para que Folio sepa cuándo se ejecuta. |
 
 Para Wuthering Waves añade dos carpetas, `Client\Content` y `Client\Saved\Resources`, en ese orden. La segunda contiene las
@@ -151,5 +171,5 @@ hecho, y el [CHANGELOG](../../CHANGELOG.md) qué hay de nuevo. Todos seguimos el
 El código propio de Folio está bajo la [licencia MIT](../../LICENSE). Un `Folio.exe` compilado contiene bibliotecas bajo
 GPL-3.0-or-later, así que distribuirlo se rige por la GPL. Los detalles están en [NOTICES](../../NOTICES.md).
 
-Unreal Engine es una marca de Epic Games. Folio no tiene relación con Epic Games ni con los estudios cuyos juegos lee. Úsalo
-solo con archivos que tengas derecho a abrir.
+Unreal Engine es una marca de Epic Games, y Unity lo es de Unity Technologies. Folio no tiene relación con ellas ni con los
+estudios cuyos juegos lee. Úsalo solo con archivos que tengas derecho a abrir.

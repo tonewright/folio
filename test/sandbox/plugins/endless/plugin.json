@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "id": "endless",
+  "name": "Endless",
+  "version": "1.0.0",
+  "author": "stringwright",
+  "description": "Never returns.",
+  "kinds": ["texture"]
+}

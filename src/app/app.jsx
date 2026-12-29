@@ -16,6 +16,9 @@ import { Queue } from "../extract/queue";
 import { changeLanguage, diagnostic, locale, t } from "../i18n";
 import { Palette } from "../palette/palette";
 import { Notice } from "../parts/notice";
+import { Offer } from "../plugins/offer";
+import { PluginMenu } from "../plugins/plugin-menu";
+import { usePlugins } from "../plugins/use-plugins";
 import { Settings } from "../settings/settings";
 import { isEditing, queryOf } from "../state/browser";
 import { useBrowser } from "../state/browsing";
@@ -35,6 +38,7 @@ export function App() {
   // What was right-clicked, as `EntryMenu` has it, or null.
   const [clicked, setClicked] = useState(null);
   const extracted = useExtraction();
+  const plugins = usePlugins();
   const extraction = {
     ...extracted,
     start(entries) {
@@ -56,6 +60,7 @@ export function App() {
   const { report, active, busy, finding, games, error } = session;
   const { place } = view;
   const browsing = view.screen === "browse";
+  const plugin = plugins.running.find(({ id }) => id === view.plugin);
   const query = queryOf(place);
   const files = usePages(
     session.id,
@@ -73,7 +78,7 @@ export function App() {
     field,
     scroller,
     opened: !!report,
-    blocked: palette || clicked || extraction.asked || busy,
+    blocked: palette || plugins.offered || extraction.asked || busy,
     togglePalette: () => setPalette((shown) => !shown),
   });
 
@@ -93,6 +98,7 @@ export function App() {
             setLanguage(id);
           }}
           adding={view.screen === "new"}
+          toPlugins={view.screen === "plugins"}
           games={games}
           active={active}
           save={session.save}
@@ -100,6 +106,7 @@ export function App() {
             act.leaveSettings();
             session.remove(id);
           }}
+          plugins={plugins}
           exit={act.leaveSettings}
         />
       );
@@ -119,12 +126,13 @@ export function App() {
       );
     if (view.screen === "queue") return <Queue session={session} extraction={extraction} act={act} />;
     const shown = { session, view, act, scroller, extraction, menu };
-    return browsing ? <Browse {...shown} files={files} at={at} /> : <Recent {...shown} />;
+    return browsing ? <Browse {...shown} plugin={plugin} files={files} at={at} /> : <Recent {...shown} />;
   }
 
   return (
     <Frame>
       {palette && <Palette session={session} recents={view.recents} act={act} close={() => setPalette(false)} />}
+      {plugins.offered && <Offer offered={plugins.offered} accept={plugins.accept} decline={plugins.decline} />}
       {report && extraction.asked && <Ask session={session} extraction={extraction} />}
       {report && clicked && (
         <EntryMenu
@@ -147,7 +155,14 @@ export function App() {
       )}
       <Rail screen={view.screen} session={session} extraction={extraction} act={act} />
       <div className="column">
-        <TopBar view={view} act={act} session={session} field={field} />
+        <TopBar view={view} act={act} session={session} field={field}>
+          <PluginMenu
+            running={plugins.running}
+            open={browsing && plugin ? plugin.id : null}
+            show={act.showPlugin}
+            manage={() => act.showSettings("plugins")}
+          />
+        </TopBar>
         {content()}
       </div>
     </Frame>

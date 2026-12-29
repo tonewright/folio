@@ -1,11 +1,12 @@
 <h1 align="center">Folio</h1>
 
-<p align="center">Sieh nach, was in einem Unreal-Engine-Spiel steckt: Texturen, Modelle, Materialien und Daten. Und hol heraus, was du brauchst.</p>
+<p align="center">Sieh nach, was in einem Spiel mit Unreal Engine oder Unity steckt: Texturen, Modelle, Materialien und Daten. Und hol heraus, was du brauchst.</p>
 
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="Lizenz: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 und 11">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 und 5">
+  <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 oder neuer">
 </p>
 
 <p align="center">
@@ -23,7 +24,7 @@
 
 - Durchsuche alle Dateien eines Spiels nach Ordnern, mit Vorschaubildern, auch wenn es Hunderttausende sind.
 - Finde jede Datei schon beim Tippen.
-- Drehe Modelle mit ihren Texturen und lies Materialien, Datentabellen und Eigenschaften.
+- Drehe Modelle mit ihren Texturen, spiel ihre Animationen ab und lies Materialien, Datentabellen und Eigenschaften.
 - Extrahiere eine Datei, einen Ordner oder das ganze Spiel: als Bilder, `.glb` und `.json` oder als Originaldateien.
 - Sieh, welche Dateien ein Patch ersetzt hat und wie sie vorher waren.
 
@@ -53,9 +54,10 @@ ein Patch ersetzt hat. Wähle dort **Archive schließen**, bevor du spielst.
 | :--- | :--- |
 | Textur | Das Bild, bis 4096 Pixel breit, ganz oder ein Kanal für sich |
 | Modell | Seine Form zum Drehen: mit Texturen, einfarbig, als Drahtgitter oder nach Normalen |
+| Animation | Sie läuft auf einem Modell, zu dem sie passt. Für die eines Modells wähle darunter **Animationen suchen**. |
 | Material | Seine Texturen, Farben, Zahlen und Schalter und sein übergeordnetes Material |
 | Datentabelle | Ihre Zeilen, die du filtern kannst |
-| Jedes andere Paket | Seine Eigenschaften, die du durchsuchen kannst, und die Pakete, die es nutzt |
+| Jedes andere Asset | Seine Eigenschaften, die du durchsuchen kannst, und die Dateien, die es nutzt |
 | Text oder Bild | Die ganze Datei: Text bis 32 MB und Bilder wie `.png` |
 | Jede Datei | Ihre Bytes |
 
@@ -97,17 +99,35 @@ Dateien behalten ihre Ordner aus dem Spiel und ersetzen im gewählten Ordner Dat
 Gesichtsformen werden nicht umgewandelt. Lässt sich eine Datei nicht umwandeln, bekommst du das Original, und Folio nennt den
 Grund.
 
+## Plugins
+
+![Der Bereich eines Plugins neben einer Textur, mit ihren Hashes](../images/de/plugin.webp)
+
+Ein Plugin fügt neben der geöffneten Datei einen Bereich hinzu. [Hashes](../../plugins/hashes), das erste, zeigt die Hashes,
+mit denen Mods eine Textur oder ein Modell benennen.
+
+1. Zieh eine `.folioplugin`-Datei auf das Fenster von Folio, oder wähle **Plugin hinzufügen** in **Einstellungen**.
+2. Sieh nach, was das Plugin lesen kann, und wähle dann **Plugin hinzufügen**.
+3. Öffne eine Datei, wähle oben rechts **Plugins** und dann das Plugin. Es ist immer nur ein Bereich zu sehen.
+
+Ein Plugin liest nur, was du erlaubt hast. Es kann nicht ins Internet, keine Dateien ändern und deine Schlüssel nicht sehen.
+Folio prüft nicht, von wem es stammt.
+
+Mit ein paar Zeilen JavaScript kannst du [ein eigenes schreiben](../PLUGINS.md) (auf Englisch).
+
 ## Ein Spiel hinzufügen
 
-Folio sucht Wuthering Waves, Neverness to Everness und Silver Palace dort, wo sie laut Steam, Epic Games und Kuros Launcher
-liegen, und in einem Ordner `Games` direkt auf jedem Laufwerk. Für jedes andere Spiel wähle **Spiel hinzufügen**:
+Folio sucht Wuthering Waves, Neverness to Everness, Silver Palace und Zenless Zone Zero dort, wo sie laut Steam,
+Epic Games und Kuros Launcher liegen, und in einem Ordner `Games` direkt auf jedem Laufwerk. Für jedes andere Spiel wähle **Spiel hinzufügen**:
 
 | Einstellung | Was du einträgst |
 | :--- | :--- |
-| **Archivordner** | Den Ordner mit den `.pak`- oder `.utoc`-Dateien des Spiels, oft `Content\Paks`. Unterordner werden mitgelesen. |
-| **Engine-Voreinstellung** | Lass die erste stehen, außer dein Spiel ist Wuthering Waves oder seine Pakete öffnen sich nicht. |
+| **Archivordner** | Den Ordner mit den `.pak`- oder `.utoc`-Dateien des Spiels, oft `Content\Paks`. Bei einem Unity-Spiel den Ordner, dessen Name auf `_Data` endet. Unterordner werden mitgelesen. |
+| **Engine-Voreinstellung** | Lass bei einem Unreal-Engine-Spiel die erste stehen, außer deines ist Wuthering Waves oder seine Dateien öffnen sich nicht. Wähle bei einem Unity-Spiel **Unity 2019 oder neuer**. |
 | **AES-Schlüsseldatei** | Die Schlüssel des Spiels, falls seine Dateien verschlüsselt sind. |
 | **Eigenschaftszuordnungen** | Eine `.usmap`-Datei für diese Version des Spiels. Die meisten Spiele mit Unreal Engine 5 brauchen eine. |
+| **Schlüsseldatei** | Nur Unity: eine `.txt`-Datei mit den Tabellen in Hex-Ziffern, falls das Spiel seine Archive verwürfelt, wie Zenless Zone Zero. |
+| **Typbeschreibungen** | Nur Unity: eine `.txt`-Datei mit den Feldern jedes Typs, für die wenigen Spiele, denen sie fehlen. |
 | **Spielprozess** | Der Name der `.exe` des Spiels, damit Folio merkt, wann es läuft. |
 
 Für Wuthering Waves füge zwei Ordner hinzu, `Client\Content` und `Client\Saved\Resources`, in dieser Reihenfolge. Im zweiten
@@ -151,5 +171,5 @@ aufgebaut ist, und das [CHANGELOG](../../CHANGELOG.md), was neu ist. Für alle g
 Folios eigener Code steht unter der [MIT-Lizenz](../../LICENSE). Eine gebaute `Folio.exe` enthält Bibliotheken unter
 GPL-3.0-or-later, deshalb gilt für ihre Weitergabe die GPL. Einzelheiten stehen in den [NOTICES](../../NOTICES.md).
 
-Unreal Engine ist eine Marke von Epic Games. Folio gehört weder zu Epic Games noch zu den Studios, deren Spiele es liest.
-Nutze es nur mit Dateien, die du öffnen darfst.
+Unreal Engine ist eine Marke von Epic Games, Unity eine von Unity Technologies. Folio gehört weder zu diesen Firmen noch zu
+den Studios, deren Spiele es liest. Nutze es nur mit Dateien, die du öffnen darfst.

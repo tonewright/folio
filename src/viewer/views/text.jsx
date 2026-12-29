@@ -6,7 +6,8 @@ import { BarButton } from "@lumen/core";
 import { keyOf } from "../../backend/answer";
 import { readText } from "../../backend/backend";
 import { count, t } from "../../i18n";
-import { IconCheck, IconChevronDown, IconChevronUp, IconCopy } from "../../icons";
+import { IconChevronDown, IconChevronUp } from "../../icons";
+import { Copy } from "../../parts/copy";
 import { FindField } from "../../parts/find-field";
 import { Virtual } from "../../parts/virtual";
 import { extensionOf } from "../../paths";
@@ -45,7 +46,6 @@ function Text({ text, encoding, language }) {
   const [typed, setTyped] = useState("");
   const words = useDeferredValue(typed);
   const [turn, setTurn] = useState(0);
-  const [copied, setCopied] = useState(false);
   const found = useMemo(() => findIn(lines, words), [lines, words]);
   const index = found.length ? ((turn % found.length) + found.length) % found.length : -1;
   const marks = useMemo(() => marksOf(found, words.length), [found, words]);
@@ -88,13 +88,7 @@ function Text({ text, encoding, language }) {
         <p>
           {encoding} · {t("Lines")} {count(lines.findLast((line) => line.number).number)}
         </p>
-        <BarButton
-          small
-          label={t("Copy all")}
-          onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
-        >
-          {copied ? <IconCheck /> : <IconCopy />}
-        </BarButton>
+        <Copy label={t("Copy all")} text={text} />
       </div>
       <Virtual count={lines.length} height={ROW} reveal={found[index]?.line} className="textLines">
         {(i) => (

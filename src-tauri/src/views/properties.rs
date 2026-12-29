@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
-//! The properties of a package, a page at a time.
+//! Asset properties, a page at a time.
 
-use super::document::{Document, Id, Sort, Table, TableRow};
 use super::Viewer;
-use crate::library::{File, Link};
+use crate::assets::document::{Document, Id, Sort, Table, TableRow};
+use crate::library::File;
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::sync::Arc;
@@ -25,7 +25,7 @@ pub struct Shown {
     pub value: String,
     pub sort: Sort,
     pub nested: bool,
-    /// Where the package that the value names is mounted, if it is.
+    /// The path of the file that the value names, if the game has it.
     pub path: Option<String>,
     /// For a search, the names of the nodes it lies in.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -54,25 +54,30 @@ pub struct Cells {
 }
 
 impl Viewer {
+    /// Returns every object of an asset with its properties, as JSON.
+    pub fn json(&self, file: &File) -> Result<Vec<u8>> {
+        self.library.asset(file, |reader, path| reader.json(path))
+    }
+
     fn document(&self, file: &File) -> Result<Arc<Document>> {
-        self.documents.get(file, || self.library.package(file, |loaded| Document::read(&loaded.package)))
+        self.documents.get(file, || self.library.asset(file, |reader, path| reader.document(path)))
     }
 
     fn shown(&self, document: &Document, id: Id) -> Shown {
         let node = document.node(id);
-        let link = (node.sort == Sort::Link).then(|| self.library.link(&node.value));
+        let path = (node.sort == Sort::Link).then(|| self.library.link(&node.value).path);
         Shown {
             id,
             name: node.name.to_string(),
             value: node.value.to_string(),
             sort: node.sort,
             nested: document.nested(id),
-            path: link.and_then(|Link { path, .. }| path),
+            path: path.flatten(),
             trail: Vec::new(),
         }
     }
 
-    /// Returns the nodes inside `parent`, or the objects of the package. If `text` is not empty, it returns every node
+    /// Returns the nodes inside `parent`, or the objects of the file. If `text` is not empty, it returns every node
     /// whose name or value holds it instead.
     pub fn nodes(&self, file: &File, parent: Option<Id>, text: &str, offset: usize, limit: usize) -> Result<Nodes> {
         let document = self.document(file)?;

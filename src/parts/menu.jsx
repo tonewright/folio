@@ -2,21 +2,24 @@
 // SPDX-License-Identifier: MIT
 
 import { useLayoutEffect, useRef } from "react";
+import { IconCheck } from "../icons";
 import "./menu.css";
 
 const MOVES = { ArrowDown: 1, ArrowUp: -1 };
 
 /**
- * A menu at a point of the window. `items` are `{ Icon, label, run }`, and `title` says what they act on. It calls `close`
- * once one is chosen, and for Escape or a click elsewhere.
+ * A menu at a point of the window, or `under` the box of a button, from which it slides out. `items` are
+ * `{ Icon, label, run }`, and `title` says what they act on. One that is `on` has a tick, and one that is `apart` a line above
+ * it. The menu calls `close` once one is chosen, and for Escape or a click elsewhere.
  */
-export function Menu({ x, y, label, title, items, close }) {
+export function Menu({ x, y, under, label, title, items, close }) {
   const box = useRef();
   useLayoutEffect(() => {
     const element = box.current;
     element.showPopover();
-    element.style.left = Math.max(0, Math.min(x, innerWidth - element.offsetWidth - 8)) + "px";
-    element.style.top = Math.max(0, Math.min(y, innerHeight - element.offsetHeight - 8)) + "px";
+    const [left, top] = under ? [under.right - element.offsetWidth, under.bottom + 6] : [x, y];
+    element.style.left = Math.max(0, Math.min(left, innerWidth - element.offsetWidth - 8)) + "px";
+    element.style.top = Math.max(0, Math.min(top, innerHeight - element.offsetHeight - 8)) + "px";
     element.querySelector("button").focus();
   }, []);
   function press(e) {
@@ -34,16 +37,19 @@ export function Menu({ x, y, label, title, items, close }) {
       role="menu"
       aria-label={label}
       className="menu"
+      data-under={under ? "" : undefined}
       onKeyDown={press}
       onContextMenu={(e) => e.preventDefault()}
       onToggle={(e) => e.newState === "closed" && close()}
     >
       <p>{title}</p>
-      {items.map(({ Icon, label, run }) => (
+      {items.map(({ Icon, label, run, on, apart, key = label }) => (
         <button
-          key={label}
+          key={key}
           type="button"
-          role="menuitem"
+          role={on === undefined ? "menuitem" : "menuitemcheckbox"}
+          aria-checked={on}
+          data-apart={apart || undefined}
           tabIndex={-1}
           onClick={() => {
             close();
@@ -51,7 +57,8 @@ export function Menu({ x, y, label, title, items, close }) {
           }}
         >
           <Icon size={16} />
-          {label}
+          <span>{label}</span>
+          {on && <IconCheck size={16} />}
         </button>
       ))}
     </div>

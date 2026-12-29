@@ -48,6 +48,7 @@ export function useAnswer(session, key, load, delay) {
     ready,
     pending: key !== null && !ready,
     whenReady: (act) => latest.whenReady(act),
+    retry: () => latest.retry(),
   };
 }
 

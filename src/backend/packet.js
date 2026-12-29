@@ -13,6 +13,12 @@ export function readPacket(packet) {
   return { ...header, bytes: packet.subarray(start) };
 }
 
+/** Returns a function that gives the next `size` of `bytes` each time, as a copy. */
+export function cutter(bytes) {
+  let at = 0;
+  return (size) => bytes.slice(at, (at += size));
+}
+
 /** Reads packets that follow each other, each after its own length. One that could not be made is null. */
 export function readPackets(packets) {
   const items = [];
@@ -39,3 +45,9 @@ export function channelPixels(bytes, channel = "RGB") {
   }
   return pixels;
 }
+
+/** Reads JSON. A whole number too large for JavaScript, as the id of an object can be, becomes a text of the same digits. */
+export const readJson = (bytes) =>
+  JSON.parse(new TextDecoder().decode(bytes), (_, value, { source }) =>
+    typeof value === "number" && !Number.isSafeInteger(value) && /^-?\d+$/.test(source) ? source : value,
+  );

@@ -3,13 +3,13 @@
 
 //! Game profiles, and those of the games found on this PC.
 
-use crate::engine::Engine;
+use crate::names::file_name;
 use prelude_launch::{Game, Steam};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// What Folio needs to open a game. The interface stores these, and passes one to [`crate::library::open`].
-#[derive(Deserialize, Serialize, Clone, Default)]
+#[derive(Deserialize, Serialize, Clone)]
 #[serde(default)]
 pub struct Profile {
     pub id: String,
@@ -18,11 +18,27 @@ pub struct Profile {
     pub folders: Vec<String>,
     /// The path of a key file, or empty.
     pub keyfile: String,
-    /// The path of a `.usmap` file, or empty.
+    /// The path of the file that says how the game's objects are laid out, or empty.
     pub mappings: String,
-    pub engine: Engine,
+    /// The id of one of the [presets](crate::engine::PRESETS).
+    pub engine: String,
     /// The game's executable, which must not be running while its files are read. Empty for no check.
     pub process: String,
+}
+
+impl Default for Profile {
+    fn default() -> Self {
+        let empty = String::new;
+        Self {
+            id: empty(),
+            name: empty(),
+            folders: Vec::new(),
+            keyfile: empty(),
+            mappings: empty(),
+            engine: "stock".into(),
+            process: empty(),
+        }
+    }
 }
 
 struct Known {
@@ -34,10 +50,11 @@ struct Known {
     client: &'static str,
     /// The folders of its archives. The first is there in every install.
     folders: &'static [&'static str],
-    engine: Engine,
+    /// The id of the preset that opens it.
+    engine: &'static str,
 }
 
-const KNOWN: [Known; 3] = [
+const KNOWN: [Known; 4] = [
     Known {
         id: "wuwa",
         name: "Wuthering Waves",
@@ -45,7 +62,7 @@ const KNOWN: [Known; 3] = [
         client: "Client/Binaries/Win64/Client-Win64-Shipping.exe",
         // The game keeps its textures beside `Paks`, and downloads areas and patches to the other folder.
         folders: &[r"Client\Content", r"Client\Saved\Resources"],
-        engine: Engine::Kuro,
+        engine: "kuro",
     },
     Known {
         id: "nte",
@@ -53,7 +70,7 @@ const KNOWN: [Known; 3] = [
         at: r"Neverness To Everness\Client\WindowsNoEditor",
         client: "HT/Binaries/Win64/HTGame.exe",
         folders: &[r"HT\Content\Paks"],
-        engine: Engine::Stock,
+        engine: "stock",
     },
     Known {
         id: "silver",
@@ -61,7 +78,15 @@ const KNOWN: [Known; 3] = [
         at: r"SilverPalaceLauncherGlobal\Silver Palace",
         client: "SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
         folders: &[r"SilverPalace\Content\Paks"],
-        engine: Engine::Stock,
+        engine: "stock",
+    },
+    Known {
+        id: "zzz",
+        name: "Zenless Zone Zero",
+        at: r"HoYoPlay\games\ZenlessZoneZero Game",
+        client: "ZenlessZoneZero.exe",
+        folders: &["ZenlessZoneZero_Data"],
+        engine: "unity",
     },
 ];
 
@@ -92,9 +117,9 @@ fn first(known: &Known, places: impl IntoIterator<Item = PathBuf>) -> Option<Pro
     Some(Profile {
         id: known.id.into(),
         name: known.name.into(),
-        engine: known.engine,
+        engine: known.engine.into(),
         folders: folders.iter().filter(|folder| folder.is_dir()).map(|folder| shown(folder)).collect(),
-        process: known.client.rsplit('/').next().unwrap_or_default().into(),
+        process: file_name(known.client).into(),
         ..Default::default()
     })
 }
@@ -128,6 +153,13 @@ mod tests {
         let made = first(known, [gone, bare, whole.clone(), later.clone()]).unwrap();
         assert_eq!((made.folders, &*made.process), (of(&whole, known.folders), "Client-Win64-Shipping.exe"));
         assert_eq!(first(known, [later.clone(), whole]).unwrap().folders, of(&later, &known.folders[..1]));
+    }
+
+    #[test]
+    fn each_known_game_has_a_preset() {
+        for known in &KNOWN {
+            assert!(crate::engine::preset(known.engine).is_ok(), "{}", known.id);
+        }
     }
 
     #[test]

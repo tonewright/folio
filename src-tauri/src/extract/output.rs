@@ -3,13 +3,13 @@
 
 //! The folder that files are written to.
 
+use crate::engine::safe_path;
 use anyhow::{ensure, Context, Result};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
-use urtext_unreal::files::safe_path;
 
 /// A file that is written. It is removed unless [`Writing::finish`] is called, so a file is there whole or not at all.
 pub struct Writing {

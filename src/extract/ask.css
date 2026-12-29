@@ -4,10 +4,6 @@
 /* A dialog, with the name of each option beside its choice. */
 .ask {
   width: min(470px, 92vw);
-  margin: auto;
-}
-.ask > section {
-  padding: 20px 22px 18px;
 }
 .ask > section > p {
   margin: 3px 0 18px;
@@ -27,11 +23,4 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
-}
-.ask footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
 }

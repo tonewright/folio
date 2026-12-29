@@ -1,11 +1,12 @@
 <h1 align="center">Folio</h1>
 
-<p align="center">看看 Unreal Engine 游戏里有什么：纹理、模型、材质和数据，再取出你需要的部分。</p>
+<p align="center">看看 Unreal Engine 或 Unity 游戏里有什么：纹理、模型、材质和数据，再取出你需要的部分。</p>
 
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d9c08a?labelColor=161920" alt="许可证：MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-d9c08a?labelColor=161920" alt="Windows 10 和 11">
   <img src="https://img.shields.io/badge/Unreal%20Engine-4%20%7C%205-d9c08a?labelColor=161920" alt="Unreal Engine 4 和 5">
+  <img src="https://img.shields.io/badge/Unity-2019%2B-d9c08a?labelColor=161920" alt="Unity 2019 或更高版本">
 </p>
 
 <p align="center">
@@ -23,7 +24,7 @@
 
 - 按文件夹浏览游戏的全部文件，并显示缩略图，即使文件多达数十万个。
 - 边输入边查找任何文件。
-- 转动带纹理的模型，查看材质、数据表和属性。
+- 转动带纹理的模型，播放它的动画，查看材质、数据表和属性。
 - 提取一个文件、一个文件夹或整个游戏：可以是图片、`.glb` 和 `.json`，也可以是原始文件。
 - 查看补丁替换了哪些文件，以及它们之前的样子。
 
@@ -52,9 +53,10 @@ Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)
 | :--- | :--- |
 | 纹理 | 最宽 4096 像素的图片，可以看整体或单个通道 |
 | 模型 | 可以转动的形状：带纹理、纯色、线框或法线 |
+| 动画 | 在适合它的模型上播放。要查看某个模型的动画，请在模型下方选择 **查找动画** |
 | 材质 | 它的纹理、颜色、数值和开关，以及父材质 |
 | 数据表 | 可以筛选的行 |
-| 其他任何资产 | 可以搜索的属性，以及它引用的资产 |
+| 其他任何资产 | 可以搜索的属性，以及它引用的文件 |
 | 文本或图片 | 完整的文件：不超过 32 MB 的文本，以及 `.png` 等图片 |
 | 任何文件 | 它的字节 |
 
@@ -94,16 +96,32 @@ Folio 需要 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2)
 
 文件会保留在游戏中的文件夹结构，并替换所选文件夹中的同名文件。声音、动画和表情形状不会转换。如果某个文件无法转换，你会得到它的原始文件，Folio 也会说明原因。
 
+## 插件
+
+![纹理旁边的插件面板，显示其哈希值](../images/zh-CN/plugin.webp)
+
+插件会在已打开的文件旁边添加一个面板。第一个插件 [哈希值](../../plugins/hashes) 显示模组用来识别纹理或模型的哈希值。
+
+1. 将 `.folioplugin` 文件拖放到 Folio 窗口，或在**设置**中选择**添加插件**。
+2. 查看插件可以读取什么，然后选择**添加插件**。
+3. 打开一个文件，在右上角的**插件**中选择插件。一次只显示一个面板。
+
+插件只能读取你允许的内容。它无法联网、更改文件或查看你的密钥。Folio 不会核实它的作者。
+
+你可以用几行 JavaScript [编写自己的插件](../PLUGINS.md)（英文）。
+
 ## 添加游戏
 
-Folio 会在 Steam、Epic Games 和库洛启动器所记录的位置，以及每个磁盘根目录的 `Games` 文件夹中，自动查找《鸣潮》（Wuthering Waves）、Neverness to Everness 和 Silver Palace。对于其他游戏，请选择 **添加游戏**：
+Folio 会在 Steam、Epic Games 和库洛启动器所记录的位置，以及每个磁盘根目录的 `Games` 文件夹中，自动查找《鸣潮》（Wuthering Waves）、Neverness to Everness、Silver Palace 和《绝区零》（Zenless Zone Zero）。对于其他游戏，请选择 **添加游戏**：
 
 | 设置 | 填写内容 |
 | :--- | :--- |
-| **归档文件夹** | 存放游戏 `.pak` 或 `.utoc` 文件的文件夹，通常是 `Content\Paks`。其中的子文件夹也会读取。 |
-| **引擎预设** | 保留第一项即可，除非你的游戏是《鸣潮》，或它的资产打不开。 |
+| **归档文件夹** | 存放游戏 `.pak` 或 `.utoc` 文件的文件夹，通常是 `Content\Paks`。对于 Unity 游戏，则是名称以 `_Data` 结尾的文件夹。其中的子文件夹也会读取。 |
+| **引擎预设** | Unreal Engine 游戏保留第一项即可，除非你的游戏是《鸣潮》，或它的文件打不开。Unity 游戏请选择 **Unity 2019 或更高版本**。 |
 | **AES 密钥文件** | 游戏的密钥，仅在文件已加密时需要。 |
 | **属性映射** | 适用于这个游戏版本的 `.usmap` 文件。大多数 Unreal Engine 5 游戏都需要。 |
+| **密钥文件** | 仅限 Unity：如果游戏打乱了归档数据（例如《绝区零》），这里填写以十六进制写有置换表的 `.txt` 文件。 |
+| **类型布局** | 仅限 Unity：写有每种类型字段的 `.txt` 文件，只有少数未包含它们的游戏才需要。 |
 | **游戏进程** | 游戏的 `.exe` 文件名，让 Folio 知道游戏何时在运行。 |
 
 对于《鸣潮》，请依次添加两个文件夹：`Client\Content` 和 `Client\Saved\Resources`。第二个文件夹存放游戏的更新。
@@ -141,4 +159,4 @@ Folio 支持英语、中文、韩语、日语、德语、法语、西班牙语�
 
 Folio 自己的代码采用 [MIT 许可证](../../LICENSE)。构建出的 `Folio.exe` 包含采用 GPL-3.0-or-later 的库，因此分发它需要遵守 GPL。详情见 [NOTICES](../../NOTICES.md)。
 
-Unreal Engine 是 Epic Games 的商标。Folio 与 Epic Games 以及它所读取游戏的工作室均无关联。请只用它打开你有权打开的文件。
+Unreal Engine 是 Epic Games 的商标，Unity 是 Unity Technologies 的商标。Folio 与这两家公司以及它所读取游戏的工作室均无关联。请只用它打开你有权打开的文件。

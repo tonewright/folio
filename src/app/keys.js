@@ -62,7 +62,7 @@ export function useKeys({ view, act, files, at, field, scroller, opened, blocked
     function press(e) {
       const inPicker = e.target.closest?.(".lm-picker") && !e.ctrlKey && e.key !== "Escape";
       const command = shortcut(e, {
-        blocked: blocked || inPicker || !!document.querySelector(".lm-picker__menu"),
+        blocked: blocked || inPicker || !!document.querySelector(".lm-picker__menu, .lm-popover, .menu"),
         editing: isEditing(view),
         opened,
         listing: browsing && !place.file,
