@@ -5,6 +5,7 @@
 
 use super::extract::{below, front, held, run, DDS, PNG};
 use super::*;
+use crate::assets::model::Model;
 use crate::extract::{measure, Pick};
 use inlay::Parsed;
 use serde_json::{json, Value};
@@ -165,7 +166,18 @@ fn mesh(skinned: bool) -> MadeMesh {
 const PIXELS: [u8; 8] = [255, 0, 0, 255, 0, 0, 255, 255];
 
 fn scene() -> Archive {
-    Archive::of(vec![("CAB-1", hat(43, mesh(true)).bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())])
+    packed("CAB-1", &hat(43, mesh(true)))
+}
+
+/// Returns an archive with a file called `cab` and the pixels of its texture.
+fn packed(cab: &'static str, file: &Serialized) -> Archive {
+    Archive::of(vec![(cab, file.bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())])
+}
+
+/// Puts objects in a file, each in place of the one of its number.
+fn put(file: &mut Serialized, objects: Vec<(i64, u32, Vec<u8>)>) {
+    file.objects.retain(|(id, ..)| objects.iter().all(|(put, ..)| put != id));
+    file.objects.extend(objects);
 }
 
 /// The hat, whose renderer refers to the mesh numbered `drawn`, and is drawn as `shape`.
@@ -246,6 +258,10 @@ const HAT: &str = "assets/hats/Hat.GameObject";
 const NOD: &str = "assets/hats/Nod.AnimationClip";
 const FELT: &str = "StreamingAssets/hats.ab/Felt.Texture2D";
 
+fn model(viewer: &Viewer, path: &str, archive: Option<usize>) -> Model {
+    viewer.library.asset(&File { path: path.into(), archive }, |reader, path| reader.model(path)).unwrap()
+}
+
 fn every(viewer: &Viewer) -> Vec<String> {
     viewer.library.search(&Query::default(), 0, 80).unwrap().paths
 }
@@ -284,7 +300,7 @@ fn an_asset_lies_where_its_bundle_has_it_or_else_below_the_file_that_holds_it() 
 #[test]
 fn a_prefab_is_a_model_of_all_that_it_shows_where_each_bone_puts_it() {
     let viewer = hats("unity-model");
-    let model = viewer.library.asset(&File::seen(HAT), |reader, path| reader.model(path)).unwrap();
+    let model = model(&viewer, HAT, None);
     let names: Vec<_> = model.bones.iter().map(|bone| (&*bone.name, bone.parent)).collect();
     assert_eq!(names, [("Hat", None), ("Brim", Some(0)), ("Pin", Some(0)), ("Rain", Some(0))]);
     assert_eq!((model.positions[0], model.positions[4]), ([1., 2., 3.], [0., 1., 9.]));
@@ -301,23 +317,18 @@ fn a_prefab_is_a_model_of_all_that_it_shows_where_each_bone_puts_it() {
 #[test]
 fn a_mesh_by_itself_has_the_bones_and_the_materials_of_what_draws_it() {
     let viewer = hats("unity-mesh");
-    let read = |path: &str| viewer.library.asset(&File::seen(path), |reader, path| reader.model(path)).unwrap();
-    let model = read("StreamingAssets/hats.ab/Hat.Mesh");
-    assert_eq!((model.bones.len(), model.positions[0]), (2, [1., 2., 3.]));
+    let hat = model(&viewer, "StreamingAssets/hats.ab/Hat.Mesh", None);
+    assert_eq!((hat.bones.len(), hat.positions[0]), (2, [1., 2., 3.]));
     // What shows a mesh that no bone moves is found by its name.
-    let pin = read("StreamingAssets/hats.ab/Hat #44.Mesh");
+    let pin = model(&viewer, "StreamingAssets/hats.ab/Hat #44.Mesh", None);
     assert_eq!((pin.bones.len(), pin.positions[1], &*pin.slots[0].name), (0, [0., 1., 0.], "Wool"));
 }
 
-/// Returns how many parts the model of the hat has once objects of its file are `put` in, each in place of the one of its number.
-fn parts(test: &str, put: Vec<(i64, u32, Vec<u8>)>) -> usize {
+/// Returns how many parts the model of the hat has once `objects` are put in its file.
+fn parts(test: &str, objects: Vec<(i64, u32, Vec<u8>)>) -> usize {
     let mut file = hat(43, mesh(true));
-    for object in put {
-        file.objects.retain(|(id, ..)| *id != object.0);
-        file.objects.push(object);
-    }
-    let viewer = opened(profile(test, &Archive::of(vec![("CAB-1", file.bytes())]).bytes())).0;
-    viewer.library.asset(&File::seen(HAT), |reader, path| reader.model(path)).unwrap().parts.len()
+    put(&mut file, objects);
+    model(&opened(profile(test, &packed("CAB-1", &file).bytes())).0, HAT, None).parts.len()
 }
 
 #[test]
@@ -347,25 +358,21 @@ fn the_names_of_its_objects_tell_the_levels_of_a_model_that_does_not_say_how_it_
     assert_eq!(parts("unity-levels-far", vec![levels, hat, near, far]), 1);
 }
 
-/// Opens the hat with a renderer that refers to no mesh, beside a mesh of its name with the bone `bone`.
-fn apart(test: &str, bone: &str) -> Viewer {
-    let shape = MadeMesh {
-        // The renderer has no material for the first.
-        sections: vec![[0, 3, 0, 0, 0, 3]; 2],
-        bones: vec![crc32fast::hash(bone.as_bytes())],
-        ..mesh(true)
-    };
-    let pixels = [&[9; 4][..], &PIXELS].concat();
-    opened(profile(test, &Archive::of(vec![("CAB-1", hat(0, shape).bytes()), ("CAB-1.resS", pixels)]).bytes())).0
+/// The hat with a renderer that refers to no mesh, beside a mesh of its name with the bone `bone`.
+fn apart(bone: &str) -> Serialized {
+    // The renderer has no material for the first section.
+    let sections = vec![[0, 3, 0, 0, 0, 3]; 2];
+    hat(0, MadeMesh { sections, bones: vec![crc32fast::hash(bone.as_bytes())], ..mesh(true) })
 }
 
 #[test]
 fn a_renderer_without_a_mesh_draws_the_one_called_like_its_object_whose_bones_the_model_has() {
     let parts = |viewer: &Viewer, path: &str| {
-        let model = viewer.library.asset(&File::seen(path), |reader, path| reader.model(path)).unwrap();
+        let model = model(viewer, path, None);
         (model.bones.len(), model.parts.len(), model.positions[0])
     };
-    let viewer = apart("unity-apart", "Brim");
+    let open = |test, bone| opened(profile(test, &packed("CAB-1", &apart(bone)).bytes())).0;
+    let viewer = open("unity-apart", "Brim");
     let mesh = "StreamingAssets/hats.ab/Hat.Mesh";
     assert_eq!(parts(&viewer, HAT), (4, 3, [1., 2., 3.]));
     assert_eq!(unpack(&viewer.buffers(&File::seen(HAT)).unwrap()).0["meshes"].as_array().unwrap().len(), 2);
@@ -374,31 +381,32 @@ fn a_renderer_without_a_mesh_draws_the_one_called_like_its_object_whose_bones_th
     let header = unpack(&viewer.model(&File::seen(mesh)).unwrap()).0;
     assert_eq!(header["parts"][1]["texture"], FELT);
 
-    let viewer = apart("unity-apart-other", "Heel");
+    let viewer = open("unity-apart-other", "Heel");
     assert_eq!(parts(&viewer, HAT), (4, 1, [0., 0., 9.]));
     assert_eq!(parts(&viewer, mesh), (0, 2, [0., 0., 0.]));
 }
 
 #[test]
-fn a_model_keeps_its_own_material_where_a_later_archive_has_another_of_that_path() {
-    let given = |cab: &'static str, textures| {
-        let mut file = hat(43, mesh(true));
-        let wool = MadeMaterial { textures, ..Default::default() }.bytes();
-        file.objects.iter_mut().find(|(id, ..)| *id == 21).unwrap().2 = wool;
-        let paths = [("assets/hats/hat.prefab", 0, 1), ("assets/hats/wool.mat", 0, 21)];
-        file.objects.iter_mut().find(|(id, ..)| *id == 142).unwrap().2 = bundle(&paths);
-        Archive::of(vec![(cab, file.bytes()), ("CAB-1.resS", [&[9; 4][..], &PIXELS].concat())]).bytes()
+fn a_model_keeps_its_own_mesh_and_material_where_a_later_archive_has_others_of_their_paths() {
+    let given = |cab, bone, textures| {
+        let paths = [("hat.prefab", 0, 1), ("wool.mat", 0, 21), ("hat.mesh", 0, 43)];
+        let paths = paths.map(|(name, preload, id)| (["assets/hats/", name].concat(), preload, id));
+        let paths: Vec<_> = paths.iter().map(|(path, preload, id)| (&**path, *preload, *id)).collect();
+        let wool = MadeMaterial { textures, ..Default::default() };
+        let mut file = apart(bone);
+        put(&mut file, vec![(21, 4, wool.bytes()), (142, 9, bundle(&paths))]);
+        packed(cab, &file).bytes()
     };
-    let profile = profile("unity-same", &given("CAB-1", vec![("_MainTex", 28, [1., 1., 0., 0.])]));
+    let profile = profile("unity-same", &given("CAB-1", "Brim", vec![("_MainTex", 28, [1., 1., 0., 0.])]));
     let later = Path::new(&profile.folders[0]).join("StreamingAssets/later.ab");
-    fs::write(later, given("CAB-2", Vec::new())).unwrap();
+    fs::write(later, given("CAB-2", "Heel", Vec::new())).unwrap();
     let viewer = opened(profile).0;
-    let part = |archive| {
+    let shown = |archive| {
         let packet = viewer.model(&File { path: HAT.into(), archive }).unwrap();
-        let parts = unpack(&packet).0["parts"].clone();
-        parts.as_array().unwrap().iter().find(|part| part["name"] == "Wool").unwrap()["texture"].clone()
+        let parts = unpack(&packet).0["parts"].as_array().unwrap().clone();
+        (parts.len(), parts.last().unwrap()["texture"].clone())
     };
-    assert_eq!((part(Some(0)), part(None)), (json!(FELT), Value::Null));
+    assert_eq!((shown(Some(0)), shown(None)), ((3, json!(FELT)), (1, Value::Null)));
 }
 
 #[test]

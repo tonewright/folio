@@ -5,7 +5,7 @@
 
 use super::classes;
 use super::index::At;
-use super::{class, Opening};
+use super::Opening;
 use crate::assets::Link;
 use crate::fault::Fault;
 use anyhow::{Context, Result};
@@ -15,6 +15,8 @@ use urtext_unity::{FileId, Loaded, Opened, Reference, Worker};
 
 /// The most references of one asset that are followed to other files, each of which may have to be opened.
 const FOLLOWED: usize = 5_000;
+/// The most assets that are read to find by name what one asset shows.
+const SEARCHED: usize = 200;
 
 pub struct Hand<'g> {
     pub game: &'g Opening,
@@ -23,7 +25,7 @@ pub struct Hand<'g> {
     known: HashMap<(FileId, Reference), Option<At>>,
     followed: usize,
     /// How many assets were read to find by name what the last one shows.
-    pub searched: usize,
+    searched: usize,
 }
 
 /// An object that is read.
@@ -46,59 +48,70 @@ impl<'g> Hand<'g> {
         Ok(self.game.held.files.load(file, id, &mut self.worker)?)
     }
 
-    /// Opens the file that holds the asset at `path`, and returns its place among the assets and its number there.
-    pub fn opened(&mut self, path: &str) -> Result<(At, Opened, i64)> {
-        let held = &self.game.held;
-        let at = held.index.find(path, self.game.only).context(Fault::NotFound)?;
-        let asset = held.files.catalogue().asset(at as usize).context(Fault::NotFound)?;
-        Ok((at, held.files.open(asset.file, &mut self.worker)?, asset.id))
+    fn find(&self, path: &str) -> Result<At> {
+        self.game.held.index.find(path, self.game.only).context(Fault::NotFound)
+    }
+
+    /// Opens the file that holds an asset, and returns the asset's number there.
+    fn holder(&mut self, at: At) -> Result<(Opened, i64)> {
+        let asset = self.game.held.asset(at).context(Fault::NotFound)?;
+        Ok((self.game.held.files.open(asset.file, &mut self.worker)?, asset.id))
+    }
+
+    /// Opens the file that holds the asset at `path`, and returns the asset's number there.
+    pub fn opened(&mut self, path: &str) -> Result<(Opened, i64)> {
+        self.holder(self.find(path)?)
     }
 
     /// Reads the asset at `path`.
     pub fn object(&mut self, path: &str) -> Result<Object> {
         self.known.clear();
         self.followed = 0;
-        self.searched = 0;
-        let (at, file, id) = self.opened(path)?;
-        self.read(at, file, id)
+        self.search_anew();
+        self.at(self.find(path)?)
     }
 
     /// Reads an asset by its place among them.
     pub fn at(&mut self, at: At) -> Result<Object> {
-        let files = &self.game.held.files;
-        let asset = files.catalogue().asset(at as usize).context(Fault::NotFound)?;
-        let file = files.open(asset.file, &mut self.worker)?;
-        self.read(at, file, asset.id)
+        let (file, id) = self.holder(at)?;
+        self.read(Some(at), file, id)
     }
 
-    fn read(&mut self, at: At, file: Opened, id: i64) -> Result<Object> {
+    fn read(&mut self, at: Option<At>, file: Opened, id: i64) -> Result<Object> {
         let (class, loaded) = (self.class_of(&file, id), self.load(&file, id)?);
-        Ok(Object { at: Some(at), file, id, class, loaded })
+        Ok(Object { at, file, id, class, loaded })
+    }
+
+    /// Lets as many assets be searched as for one that was just opened.
+    pub fn search_anew(&mut self) {
+        self.searched = 0;
+    }
+
+    /// Whether one more asset may be searched for what the last one shows. A damaged file could ask for any number.
+    pub fn may_search(&mut self) -> bool {
+        self.searched += 1;
+        self.searched <= SEARCHED
     }
 
     /// Returns the number of the class of an object, or 0 if the file has none of that number.
     pub fn class_of(&self, file: &Opened, id: i64) -> i32 {
-        file.file().find(id).map_or(0, |object| class(file, object))
+        file.file().find(id).map_or(0, |object| file.file().kinds()[object.kind as usize].class)
     }
 
     /// Reads the object that a reference in `from` leads to.
     pub fn followed(&mut self, from: &Opened, to: Reference) -> Result<Object> {
         let target = self.game.held.files.follow(from, to, &mut self.worker)?;
-        let (class, loaded) = (self.class_of(&target.file, target.id), self.load(&target.file, target.id)?);
-        let at = self.game.held.index.numbered(target.file.id(), target.id);
-        Ok(Object { at, file: target.file, id: target.id, class, loaded })
+        self.read(self.game.held.index.numbered(target.file.id(), target.id), target.file, target.id)
     }
 
     /// Returns the path of the asset that a reference in `from` leads to, if it leads to one.
     pub fn path(&mut self, from: &Opened, to: Reference) -> Option<String> {
-        let at = self.leads(from, to)?;
-        self.game.held.index.path(self.game.held.files.catalogue(), at)
+        self.leads(from, to).and_then(|at| self.game.held.path(at))
     }
 
     /// Returns the same, exact even where the game sees another asset at that path.
     pub fn exact(&mut self, from: &Opened, to: Reference) -> Option<String> {
-        let at = self.leads(from, to)?;
-        self.game.held.index.exact(self.game.held.files.catalogue(), at)
+        self.leads(from, to).and_then(|at| self.game.held.exact(at))
     }
 
     /// Returns the place of the asset that a reference leads to.

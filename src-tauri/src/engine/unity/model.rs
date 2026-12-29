@@ -2,52 +2,37 @@
 // SPDX-License-Identifier: MIT
 
 //! Meshes, and whole models: what an object of a scene and all that lie in it draw, each where it is.
-//!
-//! A mesh alone says neither its bones' names nor its materials. The renderer that draws it does.
 
-use super::classes::{GAME_OBJECT, MESH, SKINNED_RENDERER};
+use super::classes::{GAME_OBJECT, MESH};
 use super::hand::{Hand, Object};
-use super::scene::{ours, skeleton, Drawn};
-use crate::assets::model::{Axes, Bone, Front, Model, Slot, Up, COORDINATES, TOO_FEW};
+use super::scene::{Drawn, Scene};
+use super::wearer::Wearer;
+use crate::assets::model::{coordinate, Axes, Bone, Front, Model, Slot, Up, COORDINATES, TOO_FEW};
 use crate::assets::place::{moved, product, whole, Matrix};
 use crate::fault::Fault;
 use crate::names::stem;
 use anyhow::{ensure, Context, Result};
-use std::collections::HashMap;
-use urtext_unity::assets::{self, Section, Topology, Vertices};
-use urtext_unity::{FileId, Mesh, Opened, Skeleton, SkinnedRenderer};
-
-/// The most renderers of one file on disk that are read to find those that draw its meshes.
-const RENDERERS: usize = 20_000;
+use urtext_unity::assets::{Section, Topology, Vertices};
+use urtext_unity::Mesh;
 
 const AXES: Axes = Axes { up: Up::Y, front: Front::Z, metre: 1., lowest_first: true };
-
-/// The renderer that draws each mesh, both by the file that holds them and their number there.
-pub type Drawers = HashMap<(FileId, i64), (FileId, i64)>;
-
-fn joints(skeleton: &Skeleton) -> Vec<Bone> {
-    let joint = |joint: &assets::Joint| Bone {
-        name: joint.name.clone(),
-        parent: joint.parent.map(|parent| parent as usize),
-        pose: ours(&joint.pose),
-    };
-    skeleton.joints().iter().map(joint).collect()
-}
 
 impl Hand<'_> {
     pub fn modelled(&mut self, path: &str) -> Result<Model> {
         let object = self.object(path)?;
-        let mut model = Model::new(AXES);
-        if object.class == GAME_OBJECT {
-            self.assemble(&object, &mut model, false)?;
+        let model = if object.class == GAME_OBJECT {
+            let scene = self.scene(&object)?;
+            let model = self.assemble(&scene, false)?;
+            // If the game shows nothing of it, what it leaves out is all there is to show.
             if model.parts.is_empty() {
-                // Then what the game leaves out is all there is to show.
-                model = Model::new(AXES);
-                self.assemble(&object, &mut model, true)?;
+                self.search_anew();
+                self.assemble(&scene, true)?
+            } else {
+                model
             }
         } else {
-            self.alone(object, &mut model)?;
-        }
+            self.alone(object)?
+        };
         ensure!(!model.parts.is_empty(), Fault::ModelNotInstalled);
         Ok(model)
     }
@@ -61,99 +46,39 @@ impl Hand<'_> {
                 bones.push(node.bone);
                 true
             })?;
-        } else if let Some((file, renderer)) = self.renderer(&object) {
-            let rig = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker)?;
-            bones = joints(&rig.skeleton);
-        } else if let Some((_, objects, _)) = self.wearer(&object) {
-            bones = objects;
+        } else if let Some(wearer) = self.wearer(&object) {
+            bones = wearer.bones;
         }
         Ok(bones)
     }
 
-    /// Adds every mesh that an object of a scene and those in it draw, with what is not seen in the game if `every` is set.
-    fn assemble(&mut self, object: &Object, model: &mut Model, every: bool) -> Result<()> {
-        let file = &object.file;
-        let nodes = self.nodes(object)?;
-        let drawn = self.draws(file, &nodes)?;
-        model.bones = nodes.into_iter().map(|node| node.bone).collect();
+    /// Returns every mesh of a scene as one model, with what is not seen in the game if `all` is set.
+    fn assemble(&mut self, scene: &Scene, all: bool) -> Result<Model> {
+        let mut model = Model::new(AXES);
+        model.bones = scene.bones.clone();
         let whole = whole(&model.bones, model.bones.iter().map(|bone| bone.pose))?;
-        let skeleton = skeleton(&model.bones).context(Fault::DamagedModel)?;
-        for mut drawn in drawn.into_iter().filter(|drawn| every || !drawn.shadow) {
-            drawn.every = every;
-            let Some(mesh) = self.shape(file, &skeleton, &mut drawn) else { continue };
-            self.add(model, &mesh, file, &drawn, &whole)?;
+        for drawn in scene.drawn.iter().filter(|drawn| all || !drawn.shadow) {
+            let Some((mesh, drawn)) = self.shape(scene, drawn) else { continue };
+            self.add(&mut model, &mesh, &drawn, &whole, all)?;
         }
-        Ok(())
+        Ok(model)
     }
 
-    /// Adds a mesh by itself, with the bones and the materials of a renderer that draws it, if one lies near.
-    fn alone(&mut self, mesh: Object, model: &mut Model) -> Result<()> {
+    /// Returns a mesh by itself, with the bones and the materials of what shows it, if that is found.
+    fn alone(&mut self, mesh: Object) -> Result<Model> {
         ensure!(mesh.class == MESH, Fault::NotAModel);
-        let mut from = mesh.file.clone();
-        let mut drawn =
-            Drawn { mesh: None, materials: Vec::new(), bones: Vec::new(), node: None, shadow: false, every: true };
-        if let Some((file, renderer)) = self.renderer(&mesh) {
-            // A mesh whose bones are elsewhere is still worth showing.
-            if let Ok(rig) = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker) {
-                model.bones = joints(&rig.skeleton);
-                drawn.bones = rig.joints.iter().map(|joint| joint.map(|joint| joint as usize)).collect();
-            }
-            (drawn.materials, from) = (renderer.materials, file);
-        } else if let Some(worn) = self.wearer(&mesh) {
-            (from, model.bones, drawn) = worn;
-            drawn.every = true;
-        }
+        let mut model = Model::new(AXES);
+        let alone = || Wearer { bones: Vec::new(), drawn: Drawn::alone(mesh.file.clone(), Vec::new()) };
+        let Wearer { bones, drawn } = self.wearer(&mesh).unwrap_or_else(alone);
+        model.bones = bones;
         let whole = whole(&model.bones, model.bones.iter().map(|bone| bone.pose))?;
-        self.add(model, &mesh, &from, &drawn, &whole)
+        self.add(&mut model, &mesh, &drawn, &whole, true)?;
+        Ok(model)
     }
 
-    /// Finds a renderer that draws `mesh` among those in the same file on disk.
-    fn renderer(&mut self, mesh: &Object) -> Option<(Opened, SkinnedRenderer)> {
-        let held = &self.game.held;
-        let page = held.index.page(mesh.at?);
-        let drawers = held.drawers.get(page)?.get_or_init(|| self.drawers(page));
-        let &(file, id) = drawers.get(&(mesh.file.id(), mesh.id))?;
-        let file = held.files.open(file, &mut self.worker).ok()?;
-        let loaded = held.files.load(&file, id, &mut self.worker).ok()?;
-        let renderer = SkinnedRenderer::read(&loaded.fields().ok()?).ok()??;
-        Some((file, renderer))
-    }
-
-    /// Reads which renderer of a file on disk draws each mesh. One in the file of the mesh itself goes before others.
-    fn drawers(&mut self, page: usize) -> Drawers {
-        let held = &self.game.held;
-        let of = |at: u32| held.files.catalogue().asset(at as usize);
-        let renderers = held.index.on(page).filter_map(of).filter(|asset| asset.class == SKINNED_RENDERER);
-        let mut found = Drawers::new();
-        for asset in renderers.take(RENDERERS) {
-            let mut mesh = || {
-                let file = held.files.open(asset.file, &mut self.worker).ok()?;
-                let loaded = held.files.load(&file, asset.id, &mut self.worker).ok()?;
-                let to = SkinnedRenderer::read(&loaded.fields().ok()?).ok()??.mesh?;
-                if to.file == 0 {
-                    return Some((file.id(), to.id));
-                }
-                let target = held.files.follow(&file, to, &mut self.worker).ok()?;
-                Some((target.file.id(), target.id))
-            };
-            let Some(mesh) = mesh() else { continue };
-            let drawer = found.entry(mesh).or_insert((asset.file, asset.id));
-            if drawer.0 != mesh.0 && asset.file == mesh.0 {
-                *drawer = (asset.file, asset.id);
-            }
-        }
-        found
-    }
-
-    /// Adds a mesh as `drawn` says, whose references lead from `from`. `whole` has the place of each bone of the model.
-    fn add(
-        &mut self,
-        model: &mut Model,
-        object: &Object,
-        from: &Opened,
-        drawn: &Drawn,
-        whole: &[Matrix],
-    ) -> Result<()> {
+    /// Adds a mesh as `drawn` says, with what is not seen in the game if `all` is set. `whole` has the place of each bone of the
+    /// model.
+    fn add(&mut self, model: &mut Model, object: &Object, drawn: &Drawn, whole: &[Matrix], all: bool) -> Result<()> {
         let fields = object.loaded.fields()?;
         let Some(mesh) = Mesh::read(&fields)? else { return Ok(()) };
         let mut bytes = Vec::new();
@@ -185,13 +110,13 @@ impl Hand<'_> {
             }
         }
         coordinates(model, first, &vertices);
-        let shown = if drawn.every { mesh.sections.len() } else { drawn.materials.len() };
+        let shown = if all { mesh.sections.len() } else { drawn.materials.len() };
         for (at, section) in mesh.sections.iter().enumerate().take(shown) {
             let to = drawn.materials.get(at).copied().flatten();
-            if !drawn.every && to.is_some_and(|to| self.is_shadow(from, to)) {
+            if !all && to.is_some_and(|to| self.is_shadow(&drawn.file, to)) {
                 continue;
             }
-            let material = to.and_then(|to| self.exact(from, to));
+            let material = to.and_then(|to| self.exact(&drawn.file, to));
             let name = material.as_deref().map_or(mesh.name, stem).to_owned();
             let same = |slot: &Slot| slot.material == material && slot.name == name;
             let slot = model.slots.iter().position(same).unwrap_or_else(|| {
@@ -243,9 +168,7 @@ fn coordinates(model: &mut Model, first: usize, vertices: &Vertices) {
         model.coordinates.push(vec![[0.; 2]; first]);
     }
     for (set, held) in model.coordinates.iter_mut().enumerate() {
-        held.extend((0..vertices.count()).map(|vertex| {
-            vertices.uv(vertex, set as u8).filter(|uv| uv.iter().all(|v| v.is_finite())).unwrap_or_default()
-        }));
+        held.extend((0..vertices.count()).map(|vertex| coordinate(vertices.uv(vertex, set as u8))));
     }
 }
 

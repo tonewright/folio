@@ -91,7 +91,7 @@ impl Reader for Hand<'_> {
         if let Some(kind) = classes::Assets.kind(path) {
             return Ok(kind);
         }
-        let (_, file, id) = self.opened(path)?;
+        let (file, id) = self.opened(path)?;
         Ok(if self.is_model(&file, id)? { Kind::Mesh } else { Kind::Package })
     }
 
@@ -142,7 +142,7 @@ impl Reader for Hand<'_> {
             })?;
             return Ok(size);
         }
-        let (_, file, id) = self.opened(path)?;
+        let (file, id) = self.opened(path)?;
         Ok(file.file().find(id).map(|object| object.size.into()))
     }
 

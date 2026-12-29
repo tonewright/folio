@@ -103,6 +103,11 @@ pub struct Model {
     pub parts: Vec<(u16, Range<usize>)>,
 }
 
+/// Returns a texture coordinate, or zeros for one that is not there or lies nowhere.
+pub fn coordinate(held: Option<[f32; 2]>) -> [f32; 2] {
+    held.filter(|uv| uv.iter().all(|v| v.is_finite())).unwrap_or_default()
+}
+
 impl Model {
     pub fn new(axes: Axes) -> Self {
         Self {

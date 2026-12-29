@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use urtext_unity::assets;
 use urtext_unity::{Opened, Reference, Skeleton, SkinnedRenderer, Struct, Transform, Value};
 
-/// The most objects of a scene that make up a model.
+/// The most objects of a scene that make up a model, whose places fit 16 bits.
 const NODES: usize = 20_000;
 
 /// The way of casting shadows in which a renderer is not seen itself.
@@ -31,7 +31,10 @@ pub struct Node {
 }
 
 /// What draws a mesh: the mesh, its materials, and what moves it.
+#[derive(Clone)]
 pub struct Drawn {
+    /// The file that its references lead from.
+    pub file: Opened,
     pub mesh: Option<Reference>,
     pub materials: Vec<Option<Reference>>,
     /// The place in the model of each of the mesh's bones.
@@ -40,12 +43,36 @@ pub struct Drawn {
     pub node: Option<usize>,
     /// Whether it only throws a shadow.
     pub shadow: bool,
-    /// Whether it shows every section of the mesh. The game leaves out those without a material, and shadows are not drawn.
-    pub every: bool,
+}
+
+impl Drawn {
+    /// A mesh that lies nowhere, with the materials that references from `file` lead to.
+    pub fn alone(file: Opened, materials: Vec<Option<Reference>>) -> Self {
+        Self { file, mesh: None, materials, bones: Vec::new(), node: None, shadow: false }
+    }
+}
+
+/// An object of a scene and all that lie in it.
+pub struct Scene {
+    /// The objects, each after the one it lies in, and the same as Urtext has them.
+    pub bones: Vec<Bone>,
+    pub skeleton: Skeleton,
+    /// What the game draws of them from near.
+    pub drawn: Vec<Drawn>,
 }
 
 pub fn ours(pose: &assets::Pose) -> Pose {
     Pose { rotation: pose.rotation, translation: pose.translation, scale: pose.scale }
+}
+
+/// Returns the bones of a skeleton as Folio has them.
+pub fn bones(skeleton: &Skeleton) -> Vec<Bone> {
+    let bone = |joint: &assets::Joint| Bone {
+        name: joint.name.clone(),
+        parent: joint.parent.map(|parent| parent as usize),
+        pose: ours(&joint.pose),
+    };
+    skeleton.joints().iter().map(bone).collect()
 }
 
 /// Returns the bones as Urtext has them, or `None` if one comes before its parent.
@@ -73,23 +100,19 @@ fn listed(fields: &Struct, name: &str) -> Vec<Option<Reference>> {
     held.iter().map(one).collect()
 }
 
-/// Whether a renderer throws a shadow and is not seen itself.
-fn is_shadow(renderer: &Struct) -> bool {
-    match renderer.get("m_CastShadows") {
-        Some(Value::Unsigned(n)) => n as i64 == SHADOW_ALONE,
-        Some(Value::Int(n)) => n == SHADOW_ALONE,
-        _ => false,
+/// Returns a number or a switch, if the object has it.
+fn number(fields: &Struct, name: &str) -> Option<i64> {
+    match fields.get(name)? {
+        Value::Bool(on) => Some(on.into()),
+        Value::Unsigned(n) => i64::try_from(n).ok(),
+        Value::Int(n) => Some(n),
+        _ => None,
     }
 }
 
 /// Whether a switch is on. An object that lacks it is as if it were.
 fn on(fields: &Struct, name: &str) -> bool {
-    match fields.get(name) {
-        Some(Value::Bool(on)) => on,
-        Some(Value::Unsigned(n)) => n != 0,
-        Some(Value::Int(n)) => n != 0,
-        _ => true,
-    }
+    number(fields, name) != Some(0)
 }
 
 /// Splits a name that ends with a level of detail, such as `_LOD1`, as Unity asks for in the files that it makes levels from.
@@ -99,6 +122,16 @@ pub fn level(name: &str) -> Option<(&str, u32)> {
     let (word, number) = level.split_at_checked(3)?;
     let is_level = word.eq_ignore_ascii_case("LOD") && number.bytes().all(|byte| byte.is_ascii_digit());
     Some((rest, number.parse().ok().filter(|_| is_level)?))
+}
+
+/// Returns the numbers of the components of the objects that are not the nearest level of their name.
+fn far_by_name(nodes: &[Node]) -> impl Iterator<Item = i64> + use<'_> {
+    let mut nearest = HashMap::new();
+    for (name, level) in nodes.iter().filter_map(|node| level(&node.bone.name)) {
+        nearest.entry(name).and_modify(|held: &mut u32| *held = level.min(*held)).or_insert(level);
+    }
+    let is_far = move |node: &&Node| level(&node.bone.name).is_some_and(|(name, level)| level > nearest[name]);
+    nodes.iter().filter(is_far).flat_map(|node| &node.components).map(|&(_, id)| id)
 }
 
 impl Hand<'_> {
@@ -164,19 +197,21 @@ impl Hand<'_> {
         Ok(())
     }
 
-    /// Returns an object of a scene and all that lie in it.
-    pub fn nodes(&mut self, object: &Object) -> Result<Vec<Node>> {
+    /// Reads an object of a scene with all that lie in it.
+    pub fn scene(&mut self, object: &Object) -> Result<Scene> {
         let mut nodes = Vec::new();
         self.descend(&object.file, object.id, &mut |node| {
             nodes.push(node);
             true
         })?;
-        ensure!(nodes.len() <= usize::from(u16::MAX), Fault::LargeModel);
-        Ok(nodes)
+        let drawn = self.draws(&object.file, &nodes)?;
+        let bones: Vec<_> = nodes.into_iter().map(|node| node.bone).collect();
+        let skeleton = skeleton(&bones).context(Fault::DamagedModel)?;
+        Ok(Scene { bones, skeleton, drawn })
     }
 
     /// Returns what the game draws of `nodes` from near.
-    pub fn draws(&mut self, file: &Opened, nodes: &[Node]) -> Result<Vec<Drawn>> {
+    fn draws(&mut self, file: &Opened, nodes: &[Node]) -> Result<Vec<Drawn>> {
         let places: HashMap<i64, usize> = nodes.iter().zip(0..).map(|(node, at)| (node.transform, at)).collect();
         // A model may be made to be shown by the game later. Then nothing of it is active.
         let any = !nodes.iter().any(|node| node.active);
@@ -184,6 +219,12 @@ impl Hand<'_> {
         let mut drawn = Vec::new();
         for (at, node) in nodes.iter().enumerate().filter(|(_, node)| any || node.active) {
             let of = |wanted: i32| node.components.iter().find(|(class, _)| *class == wanted).map(|&(_, id)| id);
+            let mut draw = |renderer: &Struct, mesh, materials, bones| {
+                let shadow = number(renderer, "m_CastShadows") == Some(SHADOW_ALONE);
+                if on(renderer, "m_Enabled") {
+                    drawn.push(Drawn { file: file.clone(), mesh, materials, bones, node: Some(at), shadow });
+                }
+            };
             if let Some(id) = of(SKINNED_RENDERER).filter(|id| !distant.contains(id)) {
                 let held = self.load(file, id)?;
                 let fields = held.fields()?;
@@ -192,32 +233,13 @@ impl Hand<'_> {
                     .context(Fault::DamagedModel)?;
                 let bone = |to: &Option<Reference>| places.get(&to.filter(|to| to.file == 0)?.id).copied();
                 let bones = renderer.bones.iter().map(bone).collect();
-                if on(&fields, "m_Enabled") {
-                    drawn.push(Drawn {
-                        mesh: renderer.mesh,
-                        materials: renderer.materials,
-                        bones,
-                        node: Some(at),
-                        shadow: is_shadow(&fields),
-                        every: false,
-                    });
-                }
+                draw(&fields, renderer.mesh, renderer.materials, bones);
             }
             if let (Some(filter), Some(id)) = (of(MESH_FILTER), of(MESH_RENDERER).filter(|id| !distant.contains(id))) {
                 let (filter, renderer) = (self.load(file, filter)?, self.load(file, id)?);
                 let (filter, fields) = (filter.fields()?, renderer.fields()?);
                 let Some(Value::Object(mesh)) = filter.get("m_Mesh") else { continue };
-                let materials = listed(&fields, "m_Materials");
-                if on(&fields, "m_Enabled") {
-                    drawn.push(Drawn {
-                        mesh,
-                        materials,
-                        bones: Vec::new(),
-                        node: Some(at),
-                        shadow: is_shadow(&fields),
-                        every: false,
-                    });
-                }
+                draw(&fields, mesh, listed(&fields, "m_Materials"), Vec::new());
             }
         }
         Ok(drawn)
@@ -225,18 +247,11 @@ impl Hand<'_> {
 
     /// Returns the numbers of the renderers that draw an object only from afar.
     fn distant(&mut self, file: &Opened, nodes: &[Node]) -> Result<HashSet<i64>> {
-        let (mut near, mut far) = (HashSet::new(), HashSet::new());
+        let (mut near, mut far, mut unread) = (HashSet::new(), HashSet::new(), false);
         for &(_, id) in nodes.iter().flat_map(|node| &node.components).filter(|(class, _)| *class == LEVELS) {
             let held = self.load(file, id);
             let Some(fields) = held.as_ref().ok().and_then(|held| held.fields().ok()) else {
-                // The game does not say how it stores the levels. The names of the objects tell as much.
-                let mut nearest = HashMap::new();
-                for (name, level) in nodes.iter().filter_map(|node| level(&node.bone.name)) {
-                    nearest.entry(name).and_modify(|held: &mut u32| *held = level.min(*held)).or_insert(level);
-                }
-                let is_far = |(name, level): (&str, u32)| nearest.get(name).is_some_and(|nearest| level > *nearest);
-                let named = nodes.iter().filter(|node| level(&node.bone.name).is_some_and(is_far));
-                far.extend(named.flat_map(|node| &node.components).map(|&(_, id)| id));
+                unread = true;
                 continue;
             };
             let Some(Value::Array(levels)) = fields.get("m_LODs") else { continue };
@@ -249,6 +264,10 @@ impl Hand<'_> {
                     far.extend(held)
                 }
             }
+        }
+        if unread {
+            // The game does not say how it stores the levels. The names of the objects tell as much.
+            far.extend(far_by_name(nodes));
         }
         Ok(&far - &near)
     }

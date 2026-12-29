@@ -5,10 +5,9 @@
 
 use super::classes::{GAME_OBJECT, MESH};
 use super::hand::{Hand, Object};
-use super::scene::skeleton;
 use crate::assets::buffers::{Buffers, Holds};
 use crate::fault::Fault;
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use std::collections::HashSet;
 use urtext_unity::assets::Attribute;
 use urtext_unity::{Mesh, Value};
@@ -17,20 +16,17 @@ use urtext_unity::{Mesh, Value};
 const BYTES: usize = 512 << 20;
 
 impl Hand<'_> {
-    /// Returns the buffers of a mesh, or of each that an object of a scene draws.
+    /// Returns the buffers of a mesh, or of each that an object of a scene draws, for a shadow alone too.
     pub fn streams(&mut self, path: &str) -> Result<Vec<Buffers>> {
         let object = self.object(path)?;
         if object.class != GAME_OBJECT {
             ensure!(object.class == MESH, Fault::NotAModel);
             return Ok(self.of(&object)?.into_iter().collect());
         }
-        let nodes = self.nodes(&object)?;
+        let scene = self.scene(&object)?;
         let (mut met, mut found, mut bytes) = (HashSet::new(), Vec::new(), 0);
-        let drawn = self.draws(&object.file, &nodes)?;
-        let bones: Vec<_> = nodes.into_iter().map(|node| node.bone).collect();
-        let skeleton = skeleton(&bones).context(Fault::DamagedModel)?;
-        for mut drawn in drawn {
-            let Some(mesh) = self.shape(&object.file, &skeleton, &mut drawn) else { continue };
+        for drawn in &scene.drawn {
+            let Some((mesh, _)) = self.shape(&scene, drawn) else { continue };
             if met.insert((mesh.file.id(), mesh.id)) {
                 let Some(held) = self.of(&mesh)? else { continue };
                 bytes += held.all.iter().map(|(_, held)| held.len()).sum::<usize>();
