@@ -61,7 +61,7 @@ change, and find the code and tests that already cover it.
 - Say which checks ran, which did not, and what you did not try in the program.
 - Work in the main checkout; no worktree is needed. Stage only your own files.
 - Commit when the maintainer asks. Push, tag, release or publish only with their approval.
-- `src-tauri/Cargo.lock` matches the revisions in CONTRIBUTING. If a build beside a newer library rewrites it, restore it.
+- `src-tauri/Cargo.lock` matches the revisions in `tools/libraries.json`. If a build beside a newer library rewrites it, restore it.
 - Stop only programs you started.
 - Never commit a game's file or picture, a key, mappings, a log, a machine's path, a person's name or credit to an AI tool.
 

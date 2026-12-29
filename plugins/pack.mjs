@@ -5,7 +5,7 @@
 // archive, so any program that writes those does as well.
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const [LOCAL, CENTRAL, END] = [0x04034b50, 0x02014b50, 0x06054b50];
@@ -33,7 +33,7 @@ export function packed(files) {
 /** Returns the files of a folder and of those in it, but for hidden ones. */
 export function filesOf(folder) {
   const entries = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-  const names = entries.map((entry) => join(entry.parentPath, entry.name).slice(resolve(folder).length + 1).replaceAll("\\", "/"));
+  const names = entries.map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll("\\", "/"));
   return names.filter((name) => !/(^|\/)\./.test(name)).sort().map((name) => [name, readFileSync(join(folder, name))]);
 }
 

@@ -1,13 +1,13 @@
 name: Check Folio
 
-# The tests of the interface, the texts and the docs, and the form of the Rust code. Building Folio needs the libraries beside
-# it, so CONTRIBUTING.md says how to run the rest.
+# `program` tests, builds and packs Folio as a release has it. release.yml drafts a release of what it packs.
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -29,3 +29,28 @@ jobs:
           node-version: "22.18"
       - run: node --test "test/*.test.js"
       - run: rustfmt --check --edition 2021 src-tauri/src/main.rs src-tauri/build.rs src-tauri/examples/sample/main.rs
+
+  program:
+    needs: sources
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.18"
+      - run: npm run libraries
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run ui
+      - run: cargo clippy --locked --release --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+      - run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml
+      - run: cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+      - run: npm run pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: local/release
+          if-no-files-found: error
+          retention-days: 7

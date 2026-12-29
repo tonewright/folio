@@ -186,7 +186,7 @@ For another engine:
 
 1. Add a folder in `src-tauri/src/engine` that implements `Engine`, `Game`, `Reader` and `Naming`, and its preset.
 2. Say in `src/settings/engines.js` which folders and files a person gives it.
-3. Add its library to `Cargo.toml` and [CONTRIBUTING](../CONTRIBUTING.md#set-up), and tests beside `src-tauri/src/tests/unity.rs`.
+3. Add its library to `Cargo.toml` and [`libraries.json`](../tools/libraries.json), and tests beside `src-tauri/src/tests/unity.rs`.
 
 ## Choices
 
