@@ -3,6 +3,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { extractPicks, stopExtracting } from "../backend/backend";
+import { faultOf } from "../faults";
 import { store, stored } from "../storage";
 import { ended, failed, isRunning, started, told, withEntries, withoutEntries } from "./queue";
 
@@ -84,7 +85,7 @@ export function useExtraction() {
         queue: run.queued && !summary.stopped ? withoutEntries(queue, run.entries) : queue,
       }));
     } catch (error) {
-      end(({ run }) => ({ run: failed(run, String(error), Date.now()) }));
+      end(({ run }) => ({ run: failed(run, faultOf(error), Date.now()) }));
     }
   }
   const queued = useMemo(() => new Set(state.queue.map((entry) => entry.key)), [state.queue]);

@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::extract::{extract, measure, Format, Job, Options, Pick, Picture, Summary};
+use crate::fault::Fault;
 use crate::library::Library;
 use inlay::Parsed;
 use serde_json::Value;
@@ -155,7 +156,7 @@ fn a_mesh_whose_bones_have_no_place_is_not_converted() {
         data[at..at + 4].copy_from_slice(&f32::NAN.to_le_bytes());
     };
     let (made, glb) = extracted_body("extract-lost", lost);
-    assert!(made.listed[0].why.starts_with("The skeleton of this model is damaged"), "{}", made.listed[0].why);
+    assert_eq!(made.listed[0].why.code, Fault::DamagedModel);
     assert!(!glb.exists());
 }
 
@@ -246,7 +247,7 @@ fn a_package_that_cannot_be_read_is_noted_and_kept_as_it_is_while_the_others_go_
     assert_eq!(held(&to), ["Game/bad.uasset", "Game/note.txt"]);
     let listed = |path: &str| made.listed.iter().find(|problem| problem.path == path).unwrap();
     assert!(listed("Game/bad.uasset").original);
-    assert_eq!(listed("Game/nul.txt").why, "Windows cannot store a file of this name.");
+    assert_eq!(listed("Game/nul.txt").why, Fault::BadName.into());
 }
 
 #[test]
@@ -258,5 +259,5 @@ fn a_stopped_extraction_writes_no_more() {
     assert!(made.stopped);
     assert_eq!((made.progress.done, held(&to)), (0, vec![]));
     let nothing = extract(&library, &[below("None/", None)], &to, ORIGINAL, &Job::default(), |_| {});
-    assert_eq!(nothing.unwrap_err().to_string(), "There is nothing to extract.");
+    assert_eq!(nothing.unwrap_err().to_string(), "nothing-to-extract");
 }

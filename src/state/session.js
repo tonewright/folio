@@ -7,7 +7,7 @@ import { store, stored } from "../storage";
 import { withFolders, withFound, withGame, withoutGame } from "./games";
 import { opener } from "./opener";
 
-const CLOSED = { report: null, busy: false, error: "" };
+const CLOSED = { report: null, busy: false, error: null };
 
 /**
  * The games and the one that is open. `onReset` runs as a game closes, and `onOpen` with the report of one that opened.
@@ -26,7 +26,7 @@ export function useSession({ onReset, onOpen }) {
     () =>
       opener((game) => (game ? mountGame(game) : closeGame()), ({ report, error }) => {
         if (report) onOpen(report);
-        setState({ ...CLOSED, report: report ?? null, error: error ?? "" });
+        setState({ ...CLOSED, report: report ?? null, error: error ?? null });
       }),
     [],
   );

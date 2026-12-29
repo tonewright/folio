@@ -19,6 +19,7 @@ use crate::assets::model::Bone;
 use crate::assets::Import;
 use crate::catalogue::Naming;
 use crate::engine::Reader;
+use crate::fault::Failure;
 use crate::kept::Kept;
 use crate::kind::Kind;
 use crate::library::{File, Library, Source};
@@ -58,7 +59,7 @@ pub struct About {
     pub parts: Vec<Part>,
     pub views: Vec<View>,
     /// Why nothing but its bytes can be shown.
-    pub problem: Option<String>,
+    pub problem: Option<Failure>,
 }
 
 #[derive(Debug, Serialize)]
@@ -104,7 +105,7 @@ impl Viewer {
         if naming.is_asset(&file.path) {
             if let Err(why) = asset(&mut *reader, &file.path, &mut about) {
                 about.kind = Kind::Package;
-                about.problem = Some(format!("{why:#}"));
+                about.problem = Some(why.into());
             }
         } else {
             about.kind = self.kind(file, about.kind)?;

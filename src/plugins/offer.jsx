@@ -4,6 +4,7 @@
 import { useRef } from "react";
 import { Button } from "@lumen/core";
 import { t } from "../i18n";
+import { Problem } from "../parts/failure";
 import { Question } from "../parts/modal";
 import { wordsOf } from "./words";
 import "./offer.css";
@@ -84,7 +85,7 @@ export function Offer({ offered, accept, decline }) {
       }
     >
       {manifest && <About {...offered} from={from} />}
-      {error && <p className="problem">{error}</p>}
+      {error && <Problem fault={error} />}
     </Question>
   );
 }

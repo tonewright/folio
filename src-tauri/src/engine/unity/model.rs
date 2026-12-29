@@ -5,12 +5,12 @@
 //!
 //! A mesh alone says neither its bones' names nor its materials. The renderer that draws it does.
 
-use super::advised;
 use super::classes::{GAME_OBJECT, MESH, SKINNED_RENDERER};
 use super::hand::{Hand, Object};
 use super::scene::{ours, Drawn};
-use crate::assets::model::{Axes, Bone, Front, Model, Slot, Up, ABSENT, COORDINATES};
+use crate::assets::model::{Axes, Bone, Front, Model, Slot, Up, COORDINATES, TOO_FEW};
 use crate::assets::place::{moved, product, whole, Matrix};
+use crate::fault::Fault;
 use crate::names::stem;
 use anyhow::{ensure, Context, Result};
 use std::collections::HashMap;
@@ -43,7 +43,7 @@ impl Hand<'_> {
         } else {
             self.alone(object, &mut model)?;
         }
-        ensure!(!model.parts.is_empty(), ABSENT);
+        ensure!(!model.parts.is_empty(), Fault::ModelNotInstalled);
         Ok(model)
     }
 
@@ -57,7 +57,7 @@ impl Hand<'_> {
                 true
             })?;
         } else if let Some((file, renderer)) = self.renderer(&object) {
-            let rig = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker).map_err(advised)?;
+            let rig = self.game.held.files.skeleton(&file, &renderer.bones, &mut self.worker)?;
             bones = joints(&rig.skeleton);
         }
         Ok(bones)
@@ -81,7 +81,7 @@ impl Hand<'_> {
 
     /// Adds a mesh by itself, with the bones and the materials of a renderer that draws it, if one lies near.
     fn alone(&mut self, mesh: Object, model: &mut Model) -> Result<()> {
-        ensure!(mesh.class == MESH, "This file is not a model.");
+        ensure!(mesh.class == MESH, Fault::NotAModel);
         let mut from = mesh.file.clone();
         let mut drawn = Drawn { mesh: None, materials: Vec::new(), bones: Vec::new(), node: None };
         if let Some((file, renderer)) = self.renderer(&mesh) {
@@ -160,7 +160,7 @@ impl Hand<'_> {
             let of = vertices.influences(vertex);
             held.clear();
             held.extend(of.filter_map(|held| Some((rest.get(held.bone as usize)?.as_ref()?, held.weight))));
-            let at = vertices.position(vertex).context("This model has too few vertices")?;
+            let at = vertices.position(vertex).context(TOO_FEW).context(Fault::DamagedModel)?;
             let normal = vertices.normal(vertex).unwrap_or_default();
             let place = if held.is_empty() { own.map(|(_, place)| place) } else { Some(mixed(&held)) };
             match place {
@@ -182,7 +182,7 @@ impl Hand<'_> {
                 model.slots.push(Slot { name, material });
                 model.slots.len() - 1
             });
-            let slot = u16::try_from(slot).context("This model has too many materials.")?;
+            let slot = u16::try_from(slot).context(Fault::LargeModel)?;
             model.part(slot, first, corners(&mesh, section, mirrored)?.into_iter())?;
         }
         Ok(())
@@ -237,7 +237,7 @@ fn coordinates(model: &mut Model, first: usize, vertices: &Vertices) {
 /// is `mirrored`. A section of lines or points has none.
 fn corners(mesh: &Mesh, section: &Section, mirrored: bool) -> Result<Vec<u32>> {
     let held = mesh.indices(section)?;
-    ensure!(held.len() <= crate::assets::model::INDICES, "This model is too large.");
+    ensure!(held.len() <= crate::assets::model::INDICES, Fault::LargeModel);
     let mut corners: Vec<u32> = match section.topology {
         Topology::Triangles => held.collect(),
         Topology::Quads => {

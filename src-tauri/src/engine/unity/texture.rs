@@ -4,8 +4,9 @@
 //! The pixels of a texture.
 
 use super::hand::{Hand, Object};
-use crate::assets::texture::{Levels, Texture, NO_LEVELS};
+use crate::assets::texture::{Levels, Texture};
 use crate::engine::ReadTexture;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use std::borrow::Cow;
 use urtext_unity::assets::PixelFormat;
@@ -110,7 +111,7 @@ impl Hand<'_> {
     pub fn pixels(&mut self, path: &str, read: ReadTexture<'_>) -> Result<()> {
         let object = self.object(path)?;
         let fields = object.loaded.fields()?;
-        let held = urtext_unity::Texture::read(&fields)?.context(NO_LEVELS)?;
+        let held = urtext_unity::Texture::read(&fields)?.context(Fault::NotATexture)?;
         let form = form(held.format);
         let texture = Texture {
             format: format!("{:?}", held.format),

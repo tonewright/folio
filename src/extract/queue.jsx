@@ -5,9 +5,11 @@ import { useState } from "react";
 import { BarButton, Button } from "@lumen/core";
 import { showFolder } from "../backend/backend";
 import { Thumbnail, useThumbnails } from "../files/thumbnail";
-import { bytes, count, diagnostic, duration, percent, t } from "../i18n";
+import { bytes, count, duration, percent, reason, t } from "../i18n";
 import { IconClose } from "../icons";
+import { detailsOf, faultOf } from "../faults";
 import { Divider } from "../parts/divider";
+import { CopyDetails, Problem } from "../parts/failure";
 import { Notice } from "../parts/notice";
 import { Virtual } from "../parts/virtual";
 import { fileName } from "../paths";
@@ -65,7 +67,7 @@ function Waiting({ extraction, amounts }) {
       <Options options={options} setOption={setOption} />
       <span className="space" />
       <div className="queueTotal">
-        {error ? <p className="problem">{diagnostic(error)}</p> : <b>{total && t("# files", total.files)}</b>}
+        {error ? <Problem fault={error} /> : <b>{total && t("# files", total.files)}</b>}
         <span>{!error && total && bytes(total.bytes)}</span>
       </div>
       <footer>
@@ -117,13 +119,16 @@ function Problems({ title, listed }) {
   if (!listed.length) return null;
   return (
     <section>
-      <h4>
-        {title} · {count(listed.length)}
-      </h4>
+      <div className="problemsHead">
+        <h4>
+          {title} · {count(listed.length)}
+        </h4>
+        <CopyDetails size="sm" text={listed.map(({ path, why }) => detailsOf(why, path, __VERSION__)).join("\n\n")} />
+      </div>
       {listed.map(({ path, why }) => (
         <p key={path} title={path}>
           <b>{fileName(path)}</b>
-          {diagnostic(why)}
+          {reason(why)}
         </p>
       ))}
     </section>
@@ -131,7 +136,7 @@ function Problems({ title, listed }) {
 }
 
 function Ended({ run, waiting, leave }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const { progress, listed, state, queued } = run;
   const more = progress.problems - listed.length;
   const title = { done: t("Done"), stopped: t("Cancelled"), failed: t("Not finished") }[state];
@@ -141,7 +146,7 @@ function Ended({ run, waiting, leave }) {
       <h4>{title}</h4>
       <b className="big">{t("# files", progress.done)}</b>
       {state === "failed" ? (
-        <p className="problem">{diagnostic(run.error)}</p>
+        <Problem fault={run.error} />
       ) : (
         <p>
           {t("Extracted in #", duration(paceOf(run).seconds))} · {bytes(progress.bytes)}
@@ -153,9 +158,9 @@ function Ended({ run, waiting, leave }) {
         <Problems title={t("Saved as original files")} listed={listed.filter((problem) => problem.original)} />
         {listed.length > 0 && more > 0 && <p>{t("# more", more)}</p>}
       </div>
-      {error && <p className="problem">{diagnostic(error)}</p>}
+      {error && <Problem fault={error} />}
       <footer>
-        <Button onClick={() => showFolder(run.to).catch((e) => setError(String(e)))}>{t("Open folder")}</Button>
+        <Button onClick={() => showFolder(run.to).catch((e) => setError(faultOf(e)))}>{t("Open folder")}</Button>
         <Button variant="accent" onClick={leave}>
           {waiting ? t("Back to queue") : t("Done")}
         </Button>

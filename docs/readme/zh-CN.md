@@ -146,6 +146,7 @@ Folio 只记住文件的位置，从不保存其中的内容。
 | 模型没有已安装的几何数据 | 游戏还没有下载这一部分。 |
 | 模型看起来偏白或单调 | Folio 显示模型的颜色纹理，不显示游戏添加的效果。 |
 | 游戏很新，或改动很大 | 它可能使用了 Folio 无法读取的自有格式。[请告诉我们](https://github.com/tonewright/folio/issues/new/choose)。 |
+| 出现其他问题 | 选择**详细信息**，再选择**复制详细信息**，然后[告诉我们](https://github.com/tonewright/folio/issues/new/choose)。 |
 
 ## 语言
 

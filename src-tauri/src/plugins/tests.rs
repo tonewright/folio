@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use super::*;
+use crate::fault::Fault;
 use crate::packet::unpack;
 use std::fs;
 use std::io::Write;
@@ -54,7 +55,7 @@ fn a_plugin_runs_once_it_is_allowed_and_until_its_files_change() {
     let script = home.join("plugins/hashes/main.js");
     fs::write(&script, "other").unwrap();
     assert_eq!(listed(&store), hashes(false, true));
-    assert!(store.files("hashes").unwrap_err().to_string().contains("has changed"));
+    assert!(store.files("hashes").unwrap_err().to_string() == "plugin-changed");
     let sum = store.list().unwrap().remove(0).sum;
     store.allow("hashes", Some(&sum)).unwrap();
     assert_eq!(listed(&store), hashes(true, false));
@@ -71,7 +72,7 @@ fn what_a_person_was_asked_about_is_what_is_added() {
     let pack = |script| packed(&home, "hashes", &[("plugin.json", MANIFEST_TEXT), ("main.js", script)]);
     let sum = store.offer(&pack("asked")).unwrap().sum;
     let path = pack("another");
-    assert!(store.add(&path, &sum).unwrap_err().to_string().contains("has changed"));
+    assert!(store.add(&path, &sum).unwrap_err().to_string() == "plugin-file-changed");
     assert_eq!(listed(&store), []);
 }
 
@@ -108,7 +109,7 @@ fn a_folder_that_another_program_put_there_waits_to_be_turned_on() {
     let states: Vec<_> = found.iter().map(|held| (&*held.id, held.on, held.own)).collect();
     // The author's own runs as it is.
     assert_eq!(states, [("hashes", false, false), ("mine", true, true), ("odd", false, true), ("other", false, false)]);
-    assert!(found[3].problem.as_deref().unwrap().contains("must be named"));
+    assert_eq!(found[3].problem.as_ref().unwrap().code, Fault::PluginFolder);
     assert!(store.files("mine").is_ok() && store.files("hashes").is_err() && store.files("odd").is_err());
     for id in ["../own/mine", "..", ".", ""] {
         assert!(store.files(id).is_err() && store.remove(id).is_err(), "{id}");

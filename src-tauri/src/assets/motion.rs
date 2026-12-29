@@ -5,11 +5,9 @@
 
 use super::model::Bone;
 use super::place::{inverse, product, whole, Pose};
+use crate::fault::Fault;
 use anyhow::{ensure, Result};
 use std::collections::HashSet;
-
-/// What a person is told of an animation that was not made for the model.
-pub const UNFIT: &str = "This animation moves none of this model’s bones.";
 
 /// Which skeleton a model or an animation was made for, as far as its file says.
 #[derive(Debug, PartialEq, Eq)]
@@ -54,7 +52,7 @@ impl Motion {
         let rest: Vec<_> = rest.iter().map(inverse).collect();
         let mut held = Vec::with_capacity(self.poses.len() * bones.len() * 12);
         for poses in &self.poses {
-            ensure!(poses.len() == bones.len(), UNFIT);
+            ensure!(poses.len() == bones.len(), Fault::UnfitAnimation);
             for (now, rest) in whole(bones, poses.iter().copied())?.iter().zip(&rest) {
                 held.extend(product(now, rest).as_flattened().iter().map(|&v| v as f32));
             }

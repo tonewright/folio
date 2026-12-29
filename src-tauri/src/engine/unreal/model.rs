@@ -4,7 +4,8 @@
 //! The mesh of a package, at the most detailed level that is installed.
 
 use super::motion::ours;
-use crate::assets::model::{Axes, Bone, Front, Influences, Model, Slot, Up, ABSENT, COORDINATES};
+use crate::assets::model::{Axes, Bone, Front, Influences, Model, Slot, Up, COORDINATES, TOO_FEW};
+use crate::fault::Fault;
 use anyhow::{bail, Context, Result};
 use urtext_unreal::assets::{Buffers, Lod};
 use urtext_unreal::{Loaded, ReadAt, SkeletalMesh, StaticMesh, Streams};
@@ -14,7 +15,7 @@ type Held = (Vec<Lod>, Vec<urtext_unreal::assets::Slot>, Vec<Bone>);
 
 fn held<S: ReadAt>(loaded: &mut Loaded<'_, S>) -> Result<Held> {
     let Some(mesh) = loaded.package.find(SkeletalMesh::read)? else {
-        let mesh = loaded.package.find(StaticMesh::read)?.context(ABSENT)?;
+        let mesh = loaded.package.find(StaticMesh::read)?.context(Fault::ModelNotInstalled)?;
         return Ok((mesh.lods, mesh.slots, Vec::new()));
     };
     let bone = |bone: urtext_unreal::assets::Bone| Bone {
@@ -42,7 +43,7 @@ pub fn read<S: ReadAt>(loaded: &mut Loaded<'_, S>) -> Result<Model> {
             return Ok(model);
         }
     }
-    bail!(ABSENT)
+    bail!(Fault::ModelNotInstalled)
 }
 
 /// Reads a level of detail, or returns `None` if it is not installed or draws nothing.
@@ -51,7 +52,7 @@ fn level<S: ReadAt>(lod: &Lod, streams: &mut Streams<S>, axes: Axes, skinned: bo
     let (count, mut model) = (buffers.vertex_count(), Model::new(axes));
     for vertex in 0..count {
         let [x, y, z, _] = buffers.normal(vertex).unwrap_or_default();
-        model.vertex(buffers.position(vertex).context("This model has too few vertices")?, [x, y, z])?;
+        model.vertex(buffers.position(vertex).context(TOO_FEW).context(Fault::DamagedModel)?, [x, y, z])?;
     }
     let coordinate =
         |vertex, set| buffers.uv(vertex, set).filter(|uv| uv.iter().all(|v| v.is_finite())).unwrap_or_default();

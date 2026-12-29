@@ -11,9 +11,10 @@ use crate::assets::look::Look;
 use crate::assets::material::Parameters;
 use crate::assets::model::{Bone, Model};
 use crate::assets::motion::{Motion, Rig};
-use crate::assets::texture::{Levels, Texture, NO_LEVELS};
+use crate::assets::texture::{Levels, Texture};
 use crate::assets::Import;
 use crate::engine::{Bytes, ReadTexture, Reader};
+use crate::fault::Fault;
 use crate::kind::Kind;
 use crate::names::file_name;
 use anyhow::{Context, Result};
@@ -73,7 +74,7 @@ impl Reader for Hand<'_> {
 
     fn texture(&mut self, path: &str, read: ReadTexture<'_>) -> Result<()> {
         self.loaded(path, |loaded| {
-            let held = loaded.package.find(urtext_unreal::Texture::read)?.context(NO_LEVELS)?;
+            let held = loaded.package.find(urtext_unreal::Texture::read)?.context(Fault::NotATexture)?;
             // What streams in later lies in a file of its own.
             let in_package = |level: &Level| matches!(level.place, Place::Uexp(..));
             let texture = Texture {

@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BarButton, Button, Capsule, Skeleton, Slider, ToolBar, ToolBarGap, ToolName } from "@lumen/core";
 import { keyOf } from "../../backend/answer";
-import { readModel } from "../../backend/backend";
-import { count, diagnostic, percent, t } from "../../i18n";
+import { note, readModel } from "../../backend/backend";
+import { faultOf } from "../../faults";
+import { count, percent, reason, t } from "../../i18n";
 import { IconPlay, IconScan, IconSun } from "../../icons";
 import { Facts, Loaded } from "../loaded";
 import { PreviewSkeleton } from "../skeleton";
@@ -25,13 +26,17 @@ export function Model({ session, item, file, animation, picker }) {
   const [ready, setReady] = useState(false);
   const [chosen, setMode] = useState("textured");
   const [gain, setGain] = useState(100);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const has = { textured: parts.some((part) => part.texture), wireframe: triangles <= WIRED };
   const modes = Object.keys(MODES).filter((mode) => has[mode] ?? true);
   const mode = modes.includes(chosen) ? chosen : modes[0];
   useEffect(() => {
     let live = true;
-    const fail = (e) => live && setError(String(e));
+    const fail = (e) => {
+      if (!live) return;
+      note(e);
+      setError(faultOf(e));
+    };
     try {
       const drawn = (scene.current = draw(canvas.current, bytes, parts));
       drawn.ready().then(() => live && setReady(true), fail);
@@ -45,7 +50,7 @@ export function Model({ session, item, file, animation, picker }) {
     }
   }, []);
   useEffect(() => scene.current?.show(mode, gain), [mode, gain]);
-  if (error) return <Unavailable error={error} />;
+  if (error) return <Unavailable fault={error} file={file} />;
   return (
     <div className="stage" data-of="model">
       <Facts>
@@ -114,7 +119,7 @@ function Animated({ session, item, file }) {
   const partners = usePartners(session, asked ? file : null, t("Animation"), t("No animation"));
   const button = (
     <>
-      {partners.error && <span className="stageNote">{diagnostic(partners.error)}</span>}
+      {partners.error && <span className="stageNote">{reason(partners.error)}</span>}
       <Button size="sm" leading={<IconPlay />} onClick={() => (partners.error ? partners.retry() : ask(true))}>
         {t("Find animations")}
       </Button>

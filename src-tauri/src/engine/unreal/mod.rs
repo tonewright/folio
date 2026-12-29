@@ -19,8 +19,10 @@ mod reader;
 #[cfg(test)]
 pub use naming::Packages;
 
+use super::told::{told, Told};
 use super::{Archive, Closed, Engine, Game, Given, Opened, Reader};
 use crate::catalogue::{Listing, Naming};
+use crate::fault::Fault;
 use crate::hands::each;
 use crate::input;
 use anyhow::{ensure, Context, Result};
@@ -33,6 +35,9 @@ use urtext_unreal::{All, Departures, Mappings, Mounted, OnDisk, PakDepartures, R
 
 /// The largest mappings file Folio reads.
 const MAPPINGS_BYTES: u64 = 256 << 20;
+/// What is wrong where Folio does not know how an object is laid out.
+const LAYOUTS: Fault = Fault::NeedsMappings;
+
 /// How a game's files differ from the stock engine's.
 pub struct Unreal {
     paks: PakDepartures,
@@ -87,7 +92,7 @@ impl Engine for Unreal {
                 }
             }
         }
-        ensure!(!archives.is_empty(), "No .pak or .utoc files found.");
+        ensure!(!archives.is_empty(), Fault::NoUnrealFiles);
         let files = Arc::new(self.game(mounted, given.mappings)?);
         let shared = Shared {
             engine: self,
@@ -110,17 +115,16 @@ impl Unreal {
 }
 
 fn read_mappings(path: &str) -> Result<Mappings> {
-    ensure!(path.to_ascii_lowercase().ends_with(".usmap"), "The property mappings must be a .usmap file.");
-    let bytes =
-        input::read(path, MAPPINGS_BYTES, "Cannot read the .usmap file", "The .usmap file is larger than 256 MB.")?;
-    Mappings::read(&bytes).context("Cannot read the .usmap file")
+    ensure!(path.to_ascii_lowercase().ends_with(".usmap"), Fault::MappingsKind);
+    let bytes = input::read(path, MAPPINGS_BYTES, Fault::MappingsUnread, Fault::MappingsLarge)?;
+    Mappings::read(&bytes).context(Fault::MappingsUnread)
 }
 
 fn listed(folder: String, name: &str, opened: Result<Listing, Refused>) -> Archive {
     let bytes = fs::metadata(Path::new(&folder).join(name)).ok().map(|file| file.len());
     let held = opened.map_err(|error| match error {
         Refused::NoKey(_) => Closed::Locked,
-        error => Closed::Failed(error.to_string()),
+        error => Closed::Failed(told(error.into(), LAYOUTS)),
     });
     Archive { folder, name: name.into(), bytes, held }
 }
@@ -164,7 +168,7 @@ impl Game for Opening {
                     let keep: &dyn Keep = if wanted { &All } else { &|_: &str| false };
                     match archive.open(&keys, shared.engine.paks, keep) {
                         Ok(()) => mounted.mount(archive),
-                        Err(error) if wanted => return Err(error.into()),
+                        Err(error) if wanted => return Err(told(error.into(), LAYOUTS)),
                         Err(_) => {}
                     }
                 }
@@ -175,6 +179,6 @@ impl Game for Opening {
     }
 
     fn reader(&self) -> Box<dyn Reader + '_> {
-        Box::new(hand::Hand::new(self))
+        Box::new(Told { reader: hand::Hand::new(self), layouts: LAYOUTS })
     }
 }

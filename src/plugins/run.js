@@ -3,7 +3,8 @@
 
 // Runs a plugin on a file, in a sandbox of its own that is gone once it has answered.
 
-import { readAbout, readPlugin, sandboxUrl } from "../backend/backend";
+import { notePlugin, readAbout, readPlugin, sandboxUrl } from "../backend/backend";
+import { failure } from "../faults";
 import { stemOf } from "../paths";
 import { answer } from "./answer";
 import { clock } from "./clock";
@@ -53,7 +54,12 @@ export async function runPlugin({ id, manifest }, file, engine, language, signal
   try {
     return await new Promise((resolve, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-      time = clock(PATIENCE, () => reject(new Error("The plugin took too long.")));
+      const fail = (code, cause) => {
+        const error = failure(code, cause);
+        notePlugin(id, error);
+        reject(error);
+      };
+      time = clock(PATIENCE, () => fail("plugin-slow"));
       const given = {
         reads: READS,
         allowed: manifest.reads,
@@ -61,12 +67,12 @@ export async function runPlugin({ id, manifest }, file, engine, language, signal
         assets,
         busy: (is) => (is ? time.rest() : time.go()),
       };
-      stop = answer(port, given, (items, failure) => {
+      stop = answer(port, given, (items, thrown) => {
         try {
-          if (failure !== null) throw new Error(failure);
+          if (thrown !== null) throw new Error(thrown);
           resolve(itemsOf(items));
         } catch (error) {
-          reject(new Error(["The plugin failed", error.message].join(": ")));
+          fail("plugin-failed", error.message);
         }
       });
       end = sandbox(new TextDecoder().decode(assets.get(SCRIPT)), { file: shown, language }, port2);

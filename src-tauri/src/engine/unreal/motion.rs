@@ -5,8 +5,9 @@
 
 use super::hand::Hand;
 use crate::assets::model::Bone;
-use crate::assets::motion::{Motion, Rig, UNFIT};
+use crate::assets::motion::{Motion, Rig};
 use crate::assets::place::{turned, unit, Pose};
+use crate::fault::Fault;
 use anyhow::{ensure, Context, Result};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -59,16 +60,15 @@ impl Hand<'_> {
     pub fn play(&mut self, path: &str, model: &[Bone], samples: Range<usize>) -> Result<Motion> {
         let named = |sequence: &AnimSequence| sequence.skeleton.as_ref().and_then(package);
         let name = self.loaded(path, |loaded| Ok(named(&sequence(loaded.package.find(AnimSequence::read)?)?)))?;
-        let missing = "The skeleton of this animation is not in the open archives.";
-        let skeleton = name.and_then(|name| self.names().link(&name).path).context(missing)?;
+        let skeleton = name.and_then(|name| self.names().link(&name).path).context(Fault::NoSkeleton)?;
         let bones = self.of_game(&skeleton, |loaded| {
             let held = loaded.package.find(|object| Ok(Skeleton::read(object)?.map(|held| (held, object))))?;
-            let (held, object) = held.context(missing)?;
+            let (held, object) = held.context(Fault::NoSkeleton)?;
             Ok(Bones { placed: placed(object, held.bones.len()), held: held.bones })
         })?;
         self.loaded(path, |loaded| {
             let sequence = sequence(loaded.package.find(AnimSequence::read)?)?;
-            let clip = loaded.streams.clip(&sequence)?.context("This animation is not installed.")?;
+            let clip = loaded.streams.clip(&sequence)?.context(Fault::AnimationNotInstalled)?;
             let fit = Fit::new(&bones, model, &sequence)?;
             let rest: Vec<_> = match sequence.additive {
                 None => bones.held.iter().map(|bone| bone.pose).collect(),
@@ -87,7 +87,7 @@ impl Hand<'_> {
 }
 
 fn sequence(held: Option<AnimSequence>) -> Result<AnimSequence> {
-    held.context("This file is not an animation.")
+    held.context(Fault::NotAnAnimation)
 }
 
 /// Returns the pose that adds nothing to another.
@@ -136,7 +136,7 @@ impl<'a> Fit<'a> {
             })
             .collect();
         let moves = |&(at, ..): &(usize, Placed, f32)| sequence.bones.contains(&(at as u16));
-        ensure!(from.iter().flatten().any(moves), UNFIT);
+        ensure!(from.iter().flatten().any(moves), Fault::UnfitAnimation);
         Ok(Self { model, from })
     }
 

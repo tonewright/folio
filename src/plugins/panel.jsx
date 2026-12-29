@@ -4,8 +4,10 @@
 import { useEffect, useState } from "react";
 import { BarButton, Skeleton } from "@lumen/core";
 import { keyOf, useSlow } from "../backend/answer";
-import { diagnostic, locale, t } from "../i18n";
+import { faultOf } from "../faults";
+import { locale, t } from "../i18n";
 import { IconClose, IconReload } from "../icons";
+import { Problem } from "../parts/failure";
 import { Items } from "./items-view";
 import { runPlugin } from "./run";
 import { wordsOf } from "./words";
@@ -15,8 +17,8 @@ import "./panel.css";
 const REST = 120;
 
 /**
- * Runs a plugin whenever `key` changes. Returns the last answer: the `key` that it is of, with the `items` of
- * `runPlugin` or an `error`.
+ * Runs a plugin whenever `key` changes. Returns the last answer: the `key` and the `path` that it is of, with the `items` of
+ * `runPlugin` or the fault as `error`.
  */
 function useRun(key, plugin, file, engine) {
   const [answer, setAnswer] = useState({ key: null });
@@ -27,9 +29,9 @@ function useRun(key, plugin, file, engine) {
     const timer = setTimeout(async () => {
       const next = await runPlugin(plugin, file, engine, locale, signal).then(
         (items) => ({ items }),
-        (error) => ({ error: error?.message ?? String(error) }),
+        (error) => ({ error: faultOf(error) }),
       );
-      if (!signal.aborted) setAnswer({ ...next, key });
+      if (!signal.aborted) setAnswer({ ...next, key, path: file.path });
     }, REST);
     return () => {
       clearTimeout(timer);
@@ -63,7 +65,7 @@ export function PluginPanel({ session, file, plugin, act }) {
   function content() {
     if (!file) return <p>{t("Open a file first.")}</p>;
     if (!answer.key || slow) return <Pending />;
-    if (answer.error) return <p className="problem">{diagnostic(answer.error)}</p>;
+    if (answer.error) return <Problem fault={answer.error} file={answer.path} />;
     if (!answer.items?.length) return <p>{t("Nothing to show for this file.")}</p>;
     return <Items items={answer.items} open={(path) => act.open({ path, archive: null })} />;
   }

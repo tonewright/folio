@@ -6,6 +6,7 @@
 use super::classes::{GAME_OBJECT, MESH};
 use super::hand::{Hand, Object};
 use crate::assets::buffers::{Buffers, Holds};
+use crate::fault::Fault;
 use anyhow::{ensure, Result};
 use std::collections::HashSet;
 use urtext_unity::assets::Attribute;
@@ -19,7 +20,7 @@ impl Hand<'_> {
     pub fn streams(&mut self, path: &str) -> Result<Vec<Buffers>> {
         let object = self.object(path)?;
         if object.class != GAME_OBJECT {
-            ensure!(object.class == MESH, "This file is not a model.");
+            ensure!(object.class == MESH, Fault::NotAModel);
             return Ok(self.of(&object)?.into_iter().collect());
         }
         let nodes = self.nodes(&object)?;
@@ -30,7 +31,7 @@ impl Hand<'_> {
             if met.insert((mesh.file.id(), mesh.id)) {
                 let Some(held) = self.of(&mesh)? else { continue };
                 bytes += held.all.iter().map(|(_, held)| held.len()).sum::<usize>();
-                ensure!(bytes <= BYTES, "This model is too large.");
+                ensure!(bytes <= BYTES, Fault::LargeModel);
                 found.push(held);
             }
         }

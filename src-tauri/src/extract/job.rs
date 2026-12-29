@@ -3,6 +3,7 @@
 
 //! An extraction that runs: how far it is, what went wrong, and what stops it.
 
+use crate::fault::Failure;
 use crate::lock::lock;
 use anyhow::Result;
 use serde::Serialize;
@@ -30,7 +31,7 @@ pub struct Progress {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Problem {
     pub path: String,
-    pub why: String,
+    pub why: Failure,
     /// Whether its original files were written in its place.
     pub original: bool,
 }

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
+import { faultOf } from "../faults.js";
+
 /**
  * Holds the answer to the latest of several questions, each named by a key. `changed` runs whenever `answer` does.
  *
- * `answer` is `{ key, value }`, or `{ key, error }` for a question that failed, and stays until the next one is answered.
+ * `answer` is `{ key, value }`, or `{ key, error }` with the fault of a question that failed, and stays until the next one is answered.
  */
 export class Latest {
   answer = { key: null };
@@ -32,7 +34,7 @@ export class Latest {
     this.#timer = setTimeout(async () => {
       const result = await load().then(
         (value) => ({ value }),
-        (error) => ({ error: String(error) }),
+        (error) => ({ error: faultOf(error) }),
       );
       if (this.#asked !== asked) return;
       this.answer = { key, ...result };

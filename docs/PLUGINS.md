@@ -44,7 +44,7 @@ and returns what to show. It needs no build step and no knowledge of how Folio i
 3. Open a texture, choose **Plugins** at the top right and then your plugin. After you change the plugin, come back to Folio's window and it runs again.
 
 Folio calls `panel` when a file opens, when you come back after changing the plugin, and for **Run
-again**. An error that it throws is shown in the panel.
+again**. What an error that it throws says is behind **Details** in the panel, and in Folio's log.
 
 ## plugin.json
 

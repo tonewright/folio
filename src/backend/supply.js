@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
+import { faultOf } from "../faults.js";
+
 /**
  * Holds many pieces of something, each named by a key, and loads those that are wanted. `changed` runs whenever a piece
  * arrives.
  *
  * It loads `batch` pieces at a time, and holds `keep` of them, or as many as are wanted. A piece whose loading failed is null,
- * and is not asked for again until `retry`. `error` is what the last failure said, or null.
+ * and is not asked for again until `retry`. `error` is the fault of the last one, or null.
  */
 export class Supply {
   error = null;
@@ -46,7 +48,7 @@ export class Supply {
       const turn = this.#turn;
       const { values, error } = await this.#load(keys).then(
         (values) => ({ values }),
-        (error) => ({ error: String(error) }),
+        (error) => ({ error: faultOf(error) }),
       );
       if (turn !== this.#turn) continue;
       if (values) keys.forEach((key, i) => this.#held.set(key, values[i] ?? null));

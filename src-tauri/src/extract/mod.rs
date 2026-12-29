@@ -16,9 +16,9 @@ mod space;
 mod task;
 
 pub use job::{Job, Jobs, Progress, Summary};
-pub use output::show;
 pub use picks::{measure, Measured, Pick};
 
+use crate::fault::Fault;
 use crate::library::Library;
 use anyhow::{ensure, Result};
 use job::Problem;
@@ -70,14 +70,14 @@ pub fn extract(
     job: &Job,
     mut tell: impl FnMut(Progress),
 ) -> Result<Summary> {
-    ensure!(to.is_dir(), "Choose a folder to extract to.");
-    ensure!(!library.is_near(to), "Choose a folder outside the game’s folders.");
+    ensure!(to.is_dir(), Fault::NoTarget);
+    ensure!(!library.is_near(to), Fault::TargetInGame);
     let groups = picks::files(library, picks)?;
     let files = groups.iter().map(|group| group.paths.len()).sum();
-    ensure!(files > 0, "There is nothing to extract.");
+    ensure!(files > 0, Fault::NothingToExtract);
     if options.format == Format::Original {
         let needed = measure(library, picks)?.total.bytes;
-        ensure!(output::free(to).is_none_or(|free| free >= needed), "There is not enough free space on this disk.");
+        ensure!(output::free(to).is_none_or(|free| free >= needed), Fault::NoSpace);
     }
     for group in &groups {
         let source = library.source_of(group.archive)?;

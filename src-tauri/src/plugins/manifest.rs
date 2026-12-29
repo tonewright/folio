@@ -3,6 +3,7 @@
 
 //! `plugin.json`, which says what a plugin is and what it reads.
 
+use crate::fault::Fault;
 use crate::kind::Kind;
 use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
@@ -79,11 +80,10 @@ fn is_version(text: &str) -> bool {
 
 impl Manifest {
     pub fn read(bytes: &[u8]) -> Result<Self> {
-        const UNREADABLE: &str = "This plugin has a faulty plugin.json";
-        let Version { api } = serde_json::from_slice(bytes).context(UNREADABLE)?;
-        ensure!(api <= API, "This plugin needs a newer Folio.");
-        let manifest: Self = serde_json::from_slice(bytes).context(UNREADABLE)?;
-        manifest.check().context(UNREADABLE)?;
+        let Version { api } = serde_json::from_slice(bytes).context(Fault::PluginManifest)?;
+        ensure!(api <= API, Fault::PluginNewer);
+        let manifest: Self = serde_json::from_slice(bytes).context(Fault::PluginManifest)?;
+        manifest.check().context(Fault::PluginManifest)?;
         Ok(manifest)
     }
 
@@ -142,11 +142,11 @@ mod tests {
             ("translations", json!({ "de": { "name": "" } })),
         ] {
             let error = error(field, value);
-            assert!(error.ends_with(&format!("faulty plugin.json: {field}")), "{error}");
+            assert!(error.ends_with(&format!("plugin-manifest: {field}")), "{error}");
         }
         assert!(error("reads", json!(["disk"])).contains("disk"));
         assert!(error("network", json!(true)).contains("network"));
         // Whatever else a later one has, this is what a person has to know of it.
-        assert_eq!(error("api", json!(2)), "This plugin needs a newer Folio.");
+        assert_eq!(error("api", json!(2)), "plugin-newer");
     }
 }

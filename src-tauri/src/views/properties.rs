@@ -5,6 +5,7 @@
 
 use super::Viewer;
 use crate::assets::document::{Document, Id, Sort, Table, TableRow};
+use crate::fault::Fault;
 use crate::library::File;
 use anyhow::{Context, Result};
 use serde::Serialize;
@@ -98,14 +99,14 @@ impl Viewer {
 
     pub fn table(&self, file: &File) -> Result<Columns> {
         let document = self.document(file)?;
-        let table = document.table().context("This table cannot be read.")?;
+        let table = document.table().context(Fault::NotATable)?;
         Ok(Columns { columns: table.columns.iter().map(|name| name.to_string()).collect(), count: table.rows.len() })
     }
 
     /// Returns the rows of a data table whose name or any cell holds `text`.
     pub fn rows(&self, file: &File, text: &str, offset: usize, limit: usize) -> Result<Rows> {
         let document = self.document(file)?;
-        let table = document.table().context("This table cannot be read.")?;
+        let table = document.table().context(Fault::NotATable)?;
         let rows = matching(&document, table, &text.trim().to_lowercase());
         let cells = |row: &&TableRow| {
             let mut cells: Vec<_> = table.columns.iter().map(|_| None).collect();

@@ -6,9 +6,11 @@
 use super::Viewer;
 use crate::assets::look::{Coverage, Look};
 use crate::assets::model::{Axes, Front, Model, Up};
-use crate::assets::texture::{turn_over, Stored, NO_LEVELS};
+use crate::assets::texture::{turn_over, Stored};
+use crate::fault::{Failure, Fault};
 use crate::hands::{each, each_with};
 use crate::library::{File, Library};
+use crate::log::{self, Level};
 use crate::packet::packet;
 use anyhow::{Context, Result};
 use scena_wire::{self as wire, Axis, Format, Mesh, Payload, Space};
@@ -68,7 +70,10 @@ impl Viewer {
         }
         let paths: BTreeSet<&str> = parts.iter().filter_map(|part| part.texture.as_deref()).collect();
         let paths: Vec<_> = paths.into_iter().collect();
-        let textures = each(&paths, |path| skin(library, path).ok());
+        let textures = each(&paths, |path| {
+            let why = |error| log::failed(Level::Warn, "view", "left out a texture", Some(path), &Failure::from(error));
+            skin(library, path).map_err(why).ok()
+        });
         let held: Vec<_> =
             paths.iter().zip(&textures).filter_map(|(path, held)| Some((*path, held.as_ref()?))).collect();
         let payload = payload(&model, &held)?;
@@ -141,7 +146,7 @@ fn skin(library: &Library, path: &str) -> Result<Skin> {
                 _ => Format::Rgba8,
             };
             let levels = if format == Format::Rgba8 {
-                let mut image = texture.decode(held, SIDE)?.context(NO_LEVELS)?;
+                let mut image = texture.decode(held, SIDE)?.context(Fault::TextureNotInstalled)?;
                 // The model's coordinates count from the row that is stored first.
                 if texture.lowest_first {
                     turn_over(&mut image);
@@ -154,7 +159,7 @@ fn skin(library: &Library, path: &str) -> Result<Skin> {
             Ok(())
         })
     })?;
-    made.context(NO_LEVELS)
+    made.context(Fault::TextureNotInstalled)
 }
 
 #[cfg(test)]

@@ -3,6 +3,7 @@
 
 //! Finds the archives of a game's folders.
 
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
@@ -21,12 +22,12 @@ pub struct Found {
 pub fn archives_in(folder: &str, passes_over: fn(&Path) -> bool) -> Result<Found> {
     let mut found = Found::default();
     let list = |folder: &Path| folder.read_dir().with_context(|| folder.display().to_string());
-    list(Path::new(folder)).context("Cannot open this folder")?;
+    list(Path::new(folder)).context(Fault::FolderUnread)?;
     let mut waiting = vec![PathBuf::from(folder)];
     while let Some(folder) = waiting.pop() {
         let place = folder.to_string_lossy().into_owned();
         let (mut files, mut below) = (Vec::new(), Vec::new());
-        for entry in list(&folder).context("Cannot open this folder")? {
+        for entry in list(&folder).context(Fault::FolderUnread)? {
             let entry = entry?;
             let (path, kind) = (entry.path(), entry.file_type()?);
             let name = entry.file_name().to_string_lossy().into_owned();

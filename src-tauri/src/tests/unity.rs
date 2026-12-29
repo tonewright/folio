@@ -399,7 +399,7 @@ fn a_scrambled_archive_is_locked_until_the_tables_are_chosen() {
     assert_eq!(every(&opened(profile.clone()).0).len(), 7);
     fs::write(keyfile, "secret").unwrap();
     let error = library::open(profile, None).err().unwrap();
-    assert_eq!(format!("{error:#}"), "Invalid key file. This game needs scramble tables in hexadecimal digits.");
+    assert_eq!(format!("{error:#}"), "keys-tables");
 }
 
 #[test]
@@ -409,7 +409,7 @@ fn a_game_without_layouts_says_what_to_choose() {
     let (viewer, _) = opened(profile);
     let texture = every(&viewer).into_iter().find(|path| path.ends_with(".Texture2D")).unwrap();
     let error = viewer.picture(&File::seen(&texture), None).unwrap_err();
-    assert!(error.to_string().contains("Choose a file of type layouts"), "{error}");
+    assert_eq!(error.to_string(), "needs-layouts");
 }
 
 #[test]

@@ -14,7 +14,8 @@ use crate::assets::model::{Bone, Model};
 use crate::assets::motion::{Motion, Rig};
 use crate::assets::{Import, Link};
 use crate::catalogue::Naming;
-use crate::engine::{Bytes, ReadTexture, Reader, NOT_MOUNTED};
+use crate::engine::{Bytes, ReadTexture, Reader};
+use crate::fault::Fault;
 use crate::kind::Kind;
 use anyhow::{Context, Result};
 use std::collections::{BTreeSet, HashSet};
@@ -49,7 +50,7 @@ impl Bytes for Whole<'_> {
     fn range(&mut self, at: u64, len: usize, out: &mut Vec<u8>) -> Result<()> {
         let held = usize::try_from(at).ok().and_then(|at| self.0.get(at..at.checked_add(len)?));
         out.clear();
-        out.extend(held.context("This file ends too early")?);
+        out.extend(held.context(Fault::DamagedFile)?);
         Ok(())
     }
 }
@@ -95,7 +96,7 @@ impl Reader for Hand<'_> {
     }
 
     fn class(&mut self, path: &str) -> Result<Option<String>> {
-        let class = self.game.asset(path).context(NOT_MOUNTED)?.class;
+        let class = self.game.asset(path).context(Fault::NotFound)?.class;
         Ok(Some(classes::name(class).into_owned()))
     }
 

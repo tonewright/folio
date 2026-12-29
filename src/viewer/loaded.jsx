@@ -23,7 +23,7 @@ export function Facts({ children }) {
 export function Loaded({ session, file, load, children }) {
   const answer = useAnswer(session, keyOf(file.path, file.archive), async () => ({ file, value: await load(file) }));
   const slow = useSlow(answer.pending);
-  if (answer.ready && answer.error) return <Unavailable error={answer.error} />;
+  if (answer.ready && answer.error) return <Unavailable fault={answer.error} file={file} />;
   if (!answer.value || slow) return <PreviewSkeleton />;
   return children(answer.value.value, answer.value.file);
 }

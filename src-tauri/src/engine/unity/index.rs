@@ -7,6 +7,7 @@ use super::classes::{is_shown, name};
 use super::files::Found;
 use super::Files;
 use crate::catalogue::Listing;
+use crate::fault::Fault;
 use crate::hands::each;
 use anyhow::{ensure, Result};
 use std::collections::HashSet;
@@ -88,7 +89,7 @@ impl Index {
             pages.push((next..next + count as At, format!("{}/", file.below)));
             next += count as At;
         }
-        ensure!(next as usize == catalogue.len(), "This game changed while it was opened.");
+        ensure!(next as usize == catalogue.len(), Fault::GameChanged);
 
         let made = each(&pages, |(range, folder)| {
             let (listing, mut seen, mut held) = (Listing::default(), HashSet::new(), Vec::new());

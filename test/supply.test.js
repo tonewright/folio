@@ -46,7 +46,7 @@ test("what failed is asked for again only when told to, with the error dropped",
   asked[0].fail("busy");
   await settle();
   supply.want(["a"], load);
-  assert.deepEqual([asked.length, supply.error], [1, "busy"]);
+  assert.deepEqual([asked.length, supply.error], [1, { code: "internal", cause: "busy" }]);
   supply.retry();
   asked[1].answer(["A"]);
   await settle();

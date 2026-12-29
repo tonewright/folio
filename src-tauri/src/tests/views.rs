@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::assets::look::{Coverage, Look};
+use crate::fault::Fault;
 use serde_json::{json, Value};
 
 fn json(value: impl serde::Serialize) -> Value {
@@ -38,7 +39,7 @@ fn a_package_that_cannot_be_read_still_shows_its_bytes_and_says_why() {
     let viewer = open_files("damaged", "stock", vec![("Game/A.uasset", vec![1; 64])]);
     let about = viewer.about(&File::seen("Game/A.uasset")).unwrap();
     assert_eq!((about.kind, about.views), (Kind::Package, vec![View::Bytes]));
-    assert!(about.problem.is_some());
+    assert_eq!(about.problem.unwrap().code, Fault::DamagedFile);
 }
 
 #[test]
@@ -86,7 +87,7 @@ fn a_file_that_needs_mappings_asks_for_them() {
     profile.mappings.clear();
     let (viewer, _) = opened(profile);
     let file = File::seen("Client/Content/Art/SM_Bisque.uasset");
-    let wanted = "Choose the property mappings (.usmap) for this version in the game’s settings";
+    let wanted = "needs-mappings";
     assert_eq!(viewer.model(&file).unwrap_err().to_string(), wanted);
     let json = viewer.library.asset(&file, |reader, path| reader.json(path));
     assert_eq!(json.unwrap_err().to_string(), wanted);
@@ -239,5 +240,5 @@ fn bytes_are_found_as_text_in_either_width_and_as_digits_across_ranges() {
     // Digits are the bytes themselves: `a` is not `A`.
     assert_eq!(find("0x61", 0), Ok(None));
     assert_eq!(find("0x41", 0), Ok(Some((across, 1))));
-    assert_eq!(find("0x7", 0), Err("Use two hexadecimal digits a byte.".into()));
+    assert_eq!(find("0x7", 0), Err("find-digits".into()));
 }

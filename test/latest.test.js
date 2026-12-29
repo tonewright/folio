@@ -49,7 +49,7 @@ test("an answer is kept for its key, and a failure is asked for again", async ()
   await settle();
   asked[0].fail("the game runs");
   await settle();
-  assert.equal(latest.answer.error, "the game runs");
+  assert.deepEqual(latest.answer.error, { code: "internal", cause: "the game runs" });
   for (const again of ["asked", "kept"]) {
     latest.ask(null);
     latest.ask("a", load(again));

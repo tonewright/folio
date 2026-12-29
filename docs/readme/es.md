@@ -154,6 +154,7 @@ Folio recuerda dónde está el archivo, nunca lo que contiene.
 | Un modelo no tiene geometría instalada | El juego aún no ha descargado esa parte. |
 | Un modelo se ve pálido o liso | Folio muestra las texturas de color de un modelo, no los efectos que añade el juego. |
 | El juego es nuevo o está muy modificado | Puede usar formatos propios que Folio no sabe leer. [Cuéntanoslo](https://github.com/tonewright/folio/issues/new/choose). |
+| Falla otra cosa | Elige **Detalles** y luego **Copiar detalles**, e [infórmanos](https://github.com/tonewright/folio/issues/new/choose). |
 
 ## Idiomas
 

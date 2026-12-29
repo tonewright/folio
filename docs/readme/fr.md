@@ -153,6 +153,7 @@ Folio retient où se trouve le fichier, jamais ce qu’il contient.
 | Aucune géométrie n’est installée pour un modèle | Le jeu n’a pas encore téléchargé cette partie. |
 | Un modèle paraît pâle ou uni | Folio montre les textures de couleur d’un modèle, pas les effets que le jeu ajoute. |
 | Le jeu est récent ou très modifié | Il utilise peut-être ses propres formats, que Folio ne sait pas lire. [Dites-le-nous](https://github.com/tonewright/folio/issues/new/choose). |
+| Autre chose ne marche pas | Choisissez **Détails**, puis **Copier les détails**, et [signalez-le](https://github.com/tonewright/folio/issues/new/choose). |
 
 ## Langues
 

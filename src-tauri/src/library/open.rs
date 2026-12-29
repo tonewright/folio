@@ -7,6 +7,7 @@ use super::kinds::Kinds;
 use super::Library;
 use crate::catalogue::Catalogue;
 use crate::engine::{preset, Archive, Closed, Given};
+use crate::fault::{Failure, Fault};
 use crate::process;
 use crate::profiles::Profile;
 use anyhow::{ensure, Result};
@@ -32,7 +33,7 @@ pub struct Row {
     folder: String,
     bytes: Option<u64>,
     pub status: Status,
-    error: Option<String>,
+    pub error: Option<Failure>,
     /// The number by which a mounted archive is asked for. A later archive has a higher one.
     pub archive: Option<usize>,
 }
@@ -50,7 +51,7 @@ pub enum Status {
 /// in the folder `kept` what it takes long to find out.
 pub fn open(profile: Profile, kept: Option<&Path>) -> Result<(Library, Report)> {
     process::ensure_closed(&profile.process)?;
-    ensure!(!profile.folders.is_empty(), "Add the folder with the game’s files.");
+    ensure!(!profile.folders.is_empty(), Fault::NoFolders);
     let Profile { folders, keyfile, mappings, .. } = &profile;
     let preset = preset(&profile.engine)?;
     let opened = preset.opens.open(&Given { folders, keyfile, mappings, kept })?;
@@ -63,7 +64,7 @@ pub fn open(profile: Profile, kept: Option<&Path>) -> Result<(Library, Report)> 
                 (Status::Mounted, None, Some(listings.len() - 1))
             }
             Err(Closed::Locked) => (Status::Locked, None, None),
-            Err(Closed::Failed(error)) => (Status::Failed, Some(error), None),
+            Err(Closed::Failed(error)) => (Status::Failed, Some(error.into()), None),
         };
         rows.push(Row { name, folder, bytes, status, error, archive });
     }

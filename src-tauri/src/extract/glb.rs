@@ -6,7 +6,7 @@
 use super::space::{columns, inverses, metres, posed, turned};
 use crate::assets::look::Coverage;
 use crate::assets::model::{Axes, Bone, Influences, Model};
-use crate::assets::place::DAMAGED;
+use crate::fault::Fault;
 use crate::names::stem;
 use anyhow::{Context, Result};
 use inlay::bin::JointWidth;
@@ -28,7 +28,7 @@ pub struct Surface {
 /// Returns the file that is to lie at `path` for a mesh, whose `surfaces` are by the number of their slot. It names each
 /// picture by the way there from its own folder.
 pub fn made(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Result<Glb<'static>> {
-    let (mut file, attributes, corners) = drawn(model).context("This model is too large.")?;
+    let (mut file, attributes, corners) = drawn(model).context(Fault::LargeModel)?;
     let materials = Materials::of(path, model, surfaces);
     let part = |(&(slot, _), indices)| json!({ "attributes": attributes, "indices": indices, "material": materials.slots.get(&slot) });
     let primitives: Vec<_> = model.parts.iter().zip(corners).map(part).collect();
@@ -37,7 +37,7 @@ pub fn made(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Res
     let mut nodes: Vec<Value> = model.bones.iter().map(|bone| node(model.axes, bone)).collect();
     for (at, bone) in model.bones.iter().enumerate() {
         if let Some(parent) = bone.parent {
-            let parent = nodes.get_mut(parent).context(DAMAGED)?;
+            let parent = nodes.get_mut(parent).context(Fault::DamagedModel)?;
             match parent["children"].as_array_mut() {
                 Some(children) => children.push(at.into()),
                 None => parent["children"] = json!([at]),
@@ -57,8 +57,7 @@ pub fn made(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Res
     if !model.bones.is_empty() {
         let inverse: Vec<_> = inverses(model.axes, &model.bones)?.iter().map(columns).collect();
         let joints: Vec<_> = (0..model.bones.len()).collect();
-        document["skins"] =
-            json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context(DAMAGED)? }]);
+        document["skins"] = json!([{ "joints": joints, "inverseBindMatrices": file.inverse_binds(&inverse).context(Fault::DamagedModel)? }]);
         nodes[model.bones.len()]["skin"] = json!(0);
     }
     if !materials.images.is_empty() {
@@ -69,7 +68,7 @@ pub fn made(path: &str, model: &Model, surfaces: &BTreeMap<u16, Surface>) -> Res
         document["samplers"] = json!([{ "magFilter": 9729, "minFilter": 9987 }]);
     }
     document["nodes"] = nodes.into();
-    file.finish_glb(document).context("This model is too large.")
+    file.finish_glb(document).context(Fault::LargeModel)
 }
 
 /// Returns the numbers of a mesh, with the attributes of its vertices and the indices of each part. They are checked where a

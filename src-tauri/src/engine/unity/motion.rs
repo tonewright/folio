@@ -7,8 +7,9 @@ use super::classes::{CLIP, GAME_OBJECT, MESH};
 use super::hand::Hand;
 use super::scene::ours;
 use crate::assets::model::Bone;
-use crate::assets::motion::{Motion, Rig, UNFIT};
+use crate::assets::motion::{Motion, Rig};
 use crate::assets::place::Pose;
+use crate::fault::Fault;
 use anyhow::{ensure, Context, Result};
 use crc32fast::Hasher;
 use std::collections::HashSet;
@@ -43,7 +44,7 @@ fn paths(bones: &[Bone]) -> Result<HashSet<u32>> {
         let mut held: Vec<_> = above.into_iter().flatten().map(further).collect();
         held.push(crc32fast::hash(bone.name.as_bytes()));
         count += held.len();
-        ensure!(count <= HASHES, "This model has too many objects.");
+        ensure!(count <= HASHES, Fault::LargeModel);
         whole.push(held);
     }
     Ok(whole.into_iter().flatten().collect())
@@ -55,7 +56,7 @@ impl Hand<'_> {
         if class == Some(CLIP) {
             let object = self.object(path)?;
             let fields = object.loaded.fields()?;
-            let clip = AnimationClip::read(&fields)?.context(NOT_ONE)?;
+            let clip = AnimationClip::read(&fields)?.context(Fault::NotAnAnimation)?;
             let moved = clip.tracks.iter().filter(|track| track.path != 0 && is_moving(&track.moves));
             return Ok(Some(Rig::Bones(moved.map(|track| track.path).collect())));
         }
@@ -70,7 +71,7 @@ impl Hand<'_> {
     pub fn play(&mut self, path: &str, bones: &[Bone], samples: Range<usize>) -> Result<Motion> {
         let object = self.object(path)?;
         let fields = object.loaded.fields()?;
-        let clip = AnimationClip::read(&fields)?.context(NOT_ONE)?;
+        let clip = AnimationClip::read(&fields)?.context(Fault::NotAnAnimation)?;
         let mut skeleton = Skeleton::default();
         for bone in bones {
             let pose = assets::Pose {
@@ -79,17 +80,17 @@ impl Hand<'_> {
                 scale: bone.pose.scale,
             };
             let parent = bone.parent.map(|parent| parent as u32);
-            skeleton.add(bone.name.clone(), parent, pose).context(UNFIT)?;
+            skeleton.add(bone.name.clone(), parent, pose).context(Fault::UnfitAnimation)?;
         }
         let joints = skeleton.joints_of(&clip.tracks.iter().map(|track| track.path).collect::<Vec<_>>());
         let moves = clip.tracks.iter().zip(&joints).any(|(track, joint)| joint.is_some() && is_moving(&track.moves));
-        ensure!(moves, UNFIT);
+        ensure!(moves, Fault::UnfitAnimation);
 
         let mut bytes = Vec::new();
         let packed = clip.clip(self.fetched(&object.file, &clip.data, &mut bytes)?)?;
         let rate = if clip.sample_rate > 0. { clip.sample_rate } else { RATE };
         let length = (clip.stop - clip.start) * rate;
-        ensure!(length < LONGEST, "This animation is too long.");
+        ensure!(length < LONGEST, Fault::LongAnimation);
         let whole = length.round().max(0.) as usize + 1;
         let rest: Vec<_> = skeleton.joints().iter().map(|joint| joint.pose).collect();
         let mut player = Player::default();
@@ -102,5 +103,3 @@ impl Hand<'_> {
         Ok(Motion { poses: poses.collect(), rate, samples: whole })
     }
 }
-
-const NOT_ONE: &str = "This file is not an animation.";

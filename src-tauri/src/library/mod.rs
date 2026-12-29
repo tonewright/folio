@@ -5,7 +5,8 @@
 
 use crate::assets::Link;
 use crate::catalogue::{Catalogue, Naming, Page, Query, Row, Subfolder};
-use crate::engine::{Bytes, Game, Reader, NOT_MOUNTED};
+use crate::engine::{Bytes, Game, Reader};
+use crate::fault::Fault;
 use crate::kept::Kept;
 use crate::process;
 use crate::profiles::Profile;
@@ -101,7 +102,7 @@ impl Library {
     }
 
     fn matching(&self, query: &Query) -> Result<Arc<Vec<Row>>> {
-        ensure!(query.kind.is_none() || self.can_sort(query), "Too many files to filter by kind.");
+        ensure!(query.kind.is_none() || self.can_sort(query), Fault::ManyFiles);
         Ok(self.every(query))
     }
 
@@ -113,7 +114,7 @@ impl Library {
     /// Returns the row of `file`, or fails if nothing holds it.
     pub fn row(&self, file: &File) -> Result<Row> {
         self.holders(file)?;
-        self.catalogue.row(&file.path).context(NOT_MOUNTED)
+        self.catalogue.row(&file.path).context(Fault::NotFound)
     }
 
     /// Whether any archive holds a file at `path`.
@@ -146,13 +147,13 @@ impl Library {
 
     /// Returns the archives that hold `file`, in the order they were mounted, and the one it is read from.
     pub fn holders(&self, file: &File) -> Result<(Vec<usize>, usize)> {
-        let row = self.catalogue.row(&file.path).context(NOT_MOUNTED)?;
+        let row = self.catalogue.row(&file.path).context(Fault::NotFound)?;
         let holders = self.catalogue.holders(row);
         let from = match file.archive {
             Some(archive) => holders.contains(&archive).then_some(archive),
             None => holders.last().copied().filter(|_| self.catalogue.sees(row)),
         };
-        Ok((holders, from.context(NOT_MOUNTED)?))
+        Ok((holders, from.context(Fault::NotFound)?))
     }
 
     /// Returns the files that `file` is read among. A file that the game sees in another version, or not at all, is read
@@ -183,6 +184,6 @@ impl Library {
             made = read.take().map(|read| read(bytes)).transpose()?;
             Ok(())
         })?;
-        made.context(NOT_MOUNTED)
+        made.context(Fault::NotFound)
     }
 }

@@ -3,6 +3,7 @@
 
 // The interface's strings. Each is looked up by its English text, which is also shown where a language lacks it.
 
+import { SENTENCES } from "./faults";
 import { filled } from "./plural.js";
 import { store, stored } from "./storage";
 
@@ -77,8 +78,5 @@ export function bytes(n) {
   return (n / 1024 ** power).toLocaleString(locale, { maximumFractionDigits: power ? 1 : 0 }) + " " + units[power];
 }
 
-/**
- * Translates an error from Rust: a sentence, then its causes, each after ": ". What the engine or the system says stays as
- * it is.
- */
-export const diagnostic = (message) => message?.split(": ").map(t).join(": ") ?? "";
+/** Returns the sentence that says why something did not work, or an empty text without a `fault`. */
+export const reason = (fault) => (fault ? t(SENTENCES[fault.code]) : "");

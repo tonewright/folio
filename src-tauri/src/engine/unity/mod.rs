@@ -21,11 +21,13 @@ mod reader;
 mod scene;
 mod texture;
 
+use super::told::{told, Told};
 use super::{Archive, Closed, Engine, Game, Given, Opened, Reader};
 use crate::catalogue::{Listing, Naming};
+use crate::fault::Fault;
 use crate::hands::each_with;
 use crate::input;
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use files::Found;
 use index::Index;
 use kept::Kept;
@@ -39,6 +41,8 @@ const TABLES_BYTES: u64 = 1 << 20;
 const LAYOUTS_BYTES: u64 = 16 << 20;
 /// How many times files are read again because one read after them says how their objects are laid out.
 const ROUNDS: usize = 3;
+/// What is wrong where Folio does not know how an object is laid out.
+const LAYOUTS: Fault = Fault::NeedsLayouts;
 
 pub struct Unity;
 
@@ -68,7 +72,7 @@ impl Engine for Unity {
         let found = files::below(given.folders)?;
         let mut kept = Kept::read(given);
         let trees = std::mem::take(&mut kept.trees);
-        trees.supply(&layouts(given.mappings)?).context("Cannot read the type layouts")?;
+        trees.supply(&layouts(given.mappings)?).context(Fault::LayoutsUnread)?;
         indexer = indexer.with_trees(trees);
 
         let pages = pages(&indexer, &found, &mut kept);
@@ -82,11 +86,11 @@ impl Engine for Unity {
                 }
                 Err(Refused::Magic) => {}
                 Err(Refused::NoKey(_)) => archives.push(archive(file, Err(Closed::Locked))),
-                Err(error) => archives.push(archive(file, Err(Closed::Failed(error.to_string())))),
+                Err(error) => archives.push(archive(file, Err(Closed::Failed(told(error.into(), LAYOUTS))))),
             }
         }
-        ensure!(!read.is_empty() || !archives.is_empty(), "No files of a Unity game found.");
-        let files = indexer.game(held)?;
+        ensure!(!read.is_empty() || !archives.is_empty(), Fault::NoUnityFiles);
+        let files = indexer.game(held).map_err(|error| told(error.into(), LAYOUTS))?;
         kept::write(given, files.trees(), &read);
 
         let (index, listings) = Index::new(&files, &read)?;
@@ -131,21 +135,17 @@ fn pages(indexer: &Indexer, found: &[Found], kept: &mut Kept) -> Vec<Result<Page
 
 /// Reads the tables that a game scrambled its archives by. No error quotes the file.
 fn tables(path: &str) -> Result<ScrambleTables> {
-    let unreadable = "Cannot read the key file";
-    let bytes = input::read(path, TABLES_BYTES, unreadable, "The key file is larger than 1 MB.")?;
-    let text = std::str::from_utf8(&bytes).context(unreadable)?;
-    text.trim_start_matches('\u{feff}')
-        .parse()
-        .map_err(|_| anyhow!("Invalid key file. This game needs scramble tables in hexadecimal digits."))
+    let bytes = input::read(path, TABLES_BYTES, Fault::KeysUnread, Fault::KeysLarge)?;
+    let text = std::str::from_utf8(&bytes).context(Fault::KeysTables)?;
+    text.trim_start_matches('\u{feff}').parse().ok().context(Fault::KeysTables)
 }
 
 fn layouts(path: &str) -> Result<String> {
     if path.is_empty() {
         return Ok(String::new());
     }
-    let unreadable = "Cannot read the type layouts";
-    let bytes = input::read(path, LAYOUTS_BYTES, unreadable, "The type layouts are larger than 16 MB.")?;
-    String::from_utf8(bytes).context(unreadable)
+    let bytes = input::read(path, LAYOUTS_BYTES, Fault::LayoutsUnread, Fault::LayoutsLarge)?;
+    String::from_utf8(bytes).context(Fault::LayoutsUnread)
 }
 
 impl Opening {
@@ -174,21 +174,11 @@ impl Game for Opening {
     }
 
     fn reader(&self) -> Box<dyn Reader + '_> {
-        Box::new(hand::Hand::new(self))
+        Box::new(Told { reader: hand::Hand::new(self), layouts: LAYOUTS })
     }
 }
 
 /// Returns the number of the class of `object` in `file`.
 fn class(file: &urtext_unity::Opened, object: &Object) -> i32 {
     file.file().kinds()[object.kind as usize].class
-}
-
-const LAYOUTS: &str = "This game leaves out how its assets are stored. Choose a file of type layouts in its settings";
-
-/// Returns an error as a person is told it. Where a setting of the game may help, that comes first.
-fn advised(error: Refused) -> anyhow::Error {
-    match error {
-        Refused::NoLayoutOf(_) => anyhow!("{LAYOUTS}: {error}"),
-        error => error.into(),
-    }
 }

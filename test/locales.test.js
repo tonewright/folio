@@ -3,6 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { detailsOf, faultOf, failure, SENTENCES } from "../src/faults.js";
 import { filled } from "../src/plural.js";
 import { find, read, rust, scripts } from "./sources.js";
 
@@ -39,13 +40,38 @@ test("every string the interface asks for exists", () => {
   }
 });
 
-test("every sentence Rust can show has a translation", () => {
+test("every fault of Rust has a sentence, and every sentence is of a fault", () => {
+  const [, held] = /pub enum Fault \{([^}]+)\}/.exec(rust);
+  const known = [...held.matchAll(/^ {4}(\w+),$/gm)].map(([, name]) => name.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase());
+  const code = scripts.filter((path) => path !== "src/faults.js").map(read).join("\n");
+  const own = Object.keys(SENTENCES).filter((name) => code.includes('"' + name + '"') && !known.includes(name));
+  assert.deepEqual(Object.keys(SENTENCES).sort(), [...known, ...own].sort());
+  assert.ok(known.length > 50);
+});
+
+test("a sentence on a fault is short and in a player's words", () => {
+  for (const text of Object.values(SENTENCES)) {
+    assert.ok(Object.hasOwn(english, text), text);
+    assert.match(text, /^[A-Z][^!:]*\.$/, text);
+    assert.ok(text.length <= 100 && text.split(/\. /).length <= 2, text);
+    assert.doesNotMatch(text, /cannot|can't|failed to|\b(invalid|malformed|error|please|sorry)\b/i, text);
+  }
+});
+
+test("a fault keeps its code and its cause, and whatever else is thrown is a mistake of Folio", () => {
+  assert.deepEqual(faultOf(failure("damaged-model", "m_Bones")), { code: "damaged-model", cause: "m_Bones" });
+  assert.deepEqual(faultOf(failure("no-game")), { code: "no-game", cause: null });
+  for (const thrown of [new Error("odd"), "odd"]) assert.deepEqual(faultOf(thrown), { code: "internal", cause: "odd" });
+  assert.equal(faultOf(new DOMException("gone", "AbortError")).code, "internal");
+  assert.equal(detailsOf({ code: "no-game", cause: null }, "Game/A.uasset", "1.0"), "Code: no-game\nFile: Game/A.uasset\nFolio: 1.0");
+});
+
+test("Rust leaves every sentence to the interface", () => {
   const names = ["Wuthering Waves", "Neverness to Everness", "Silver Palace", "Zenless Zone Zero", "Unreal Engine 4.26 / 4.27"];
   const internal = ["Folio could not start", "UTF-16 LE", "UTF-16 BE"];
-  const known = [...Object.keys(english), ...names, ...internal];
-  for (const [, text] of rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)) {
-    assert.ok(known.includes(text), text);
-  }
+  const presets = ["Most Unreal Engine games", "Unity 2019 or later"];
+  for (const [, text] of rust.matchAll(/"([A-Z][^"\\]* [^"\\]*)"/g)) assert.ok([...names, ...internal, ...presets].includes(text), text);
+  for (const text of presets) assert.ok(Object.hasOwn(english, text), text);
 });
 
 test("no string is left that nothing shows", () => {

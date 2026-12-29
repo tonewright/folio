@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { Button, Capsule } from "@lumen/core";
 import { useSupply } from "../backend/answer";
 import { findFolders } from "../backend/backend";
-import { bytes, count, diagnostic, locale, t } from "../i18n";
+import { bytes, count, locale, reason, t } from "../i18n";
 import { IconArchive, IconCircleAlert, IconFolder, IconLock } from "../icons";
 import { Tree } from "../parts/tree";
 import { branchKey, branchOf } from "../state/browser";
@@ -28,7 +28,7 @@ function archiveNodes(archives) {
     .map((row, i) => ({
       key: row.status === "mounted" ? branchKey(row.archive, "") : "closed " + i,
       name: row.name,
-      title: [row.folder + "\\" + row.name, diagnostic(row.error)].filter(Boolean).join("\n"),
+      title: [row.folder + "\\" + row.name, reason(row.error)].filter(Boolean).join("\n"),
       end: row.status === "mounted" ? row.bytes !== null && bytes(row.bytes) : row.status === "locked" ? t("Locked") : t("Failed"),
       nested: row.status === "mounted",
       closed: row.status !== "mounted",

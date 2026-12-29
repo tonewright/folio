@@ -146,6 +146,7 @@ Folio는 파일의 위치만 기억하고 내용은 절대 저장하지 않습�
 | 모델에 설치된 지오메트리가 없음 | 게임이 아직 이 부분을 내려받지 않았습니다. |
 | 모델이 창백하거나 밋밋해 보임 | Folio는 모델의 색상 텍스처를 보여 주며, 게임이 더하는 효과는 보여 주지 않습니다. |
 | 새로 나왔거나 많이 변형된 게임 | Folio가 읽지 못하는 자체 형식일 수 있습니다. [알려 주세요](https://github.com/tonewright/folio/issues/new/choose). |
+| 그 밖의 문제가 생긴다 | **세부 정보**와 **세부 정보 복사**를 차례로 선택한 뒤 [알려 주세요](https://github.com/tonewright/folio/issues/new/choose). |
 
 ## 언어
 

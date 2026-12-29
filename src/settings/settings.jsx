@@ -4,8 +4,9 @@
 import { useEffect, useState } from "react";
 import { Button, Select, Setting } from "@lumen/core";
 import { findPresets } from "../backend/backend";
-import { languages, t } from "../i18n";
+import { languages, reason, t } from "../i18n";
 import { IconTrash } from "../icons";
+import { ShowLog } from "../parts/failure";
 import { usePick } from "../parts/pick";
 import { PluginList } from "../plugins/plugin-list";
 import { blankGame, isComplete } from "../state/games";
@@ -53,6 +54,11 @@ export function Settings({ language, onLanguage, adding, toPlugins, games, activ
                 />
               }
             />
+            <Setting
+              label={t("Log")}
+              hint={t("What went wrong, for a report. It holds no keys and stays on this PC.")}
+              control={<ShowLog size="sm" />}
+            />
             <PluginList plugins={plugins} pick={pick} sought={toPlugins} />
           </div>
         </div>
@@ -66,7 +72,7 @@ export function Settings({ language, onLanguage, adding, toPlugins, games, activ
               {confirming ? t("Confirm removal") : t("Remove profile")}
             </Button>
           )}
-          <span role="alert">{error}</span>
+          <span role="alert">{reason(error)}</span>
           <Button onClick={exit}>{t("Cancel")}</Button>
           <Button
             variant="accent"

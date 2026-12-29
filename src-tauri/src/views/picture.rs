@@ -4,7 +4,7 @@
 //! A texture as pixels, and the small picture that a list shows of a file.
 
 use super::Viewer;
-use crate::assets::texture::NO_LEVELS;
+use crate::fault::Fault;
 use crate::kind::Kind;
 use crate::library::File;
 use crate::packet::packet;
@@ -16,7 +16,6 @@ use tessitura::{ColourSpace, Format, Image};
 const PICTURE_SIDE: u32 = 4096;
 /// The longest side of a thumbnail, in pixels.
 const THUMBNAIL_SIDE: u32 = 256;
-const NO_LEVEL: &str = "This texture has no such level.";
 
 /// The header of a picture. Its pixels follow as RGBA, a byte each.
 #[derive(Serialize)]
@@ -60,13 +59,13 @@ impl Viewer {
         let mut made = Vec::new();
         self.library.asset(file, |reader, path| {
             reader.texture(path, &mut |texture, held| {
-                ensure!(texture.area() > 0, NO_LEVELS);
+                ensure!(texture.area() > 0, Fault::EmptyTexture);
                 let full = texture.levels.first().map_or([0, 0], |&(width, height)| [width, height]);
                 let Image { width, height, rgba } = match level {
-                    Some(level) => texture.decode_level(held, level)?.context(NO_LEVEL)?,
+                    Some(level) => texture.decode_level(held, level)?.context(Fault::NoLevel)?,
                     None => {
                         let image = texture.decode(held, PICTURE_SIDE)?;
-                        image.context("This texture is only installed in sizes over 4096 pixels.")?
+                        image.context(Fault::LargeTexture)?
                     }
                 };
                 made = packet(&Picture { width, height, full, format: texture.format.clone() }, &rgba)?;
@@ -81,7 +80,7 @@ impl Viewer {
         let mut made = Vec::new();
         self.library.asset(file, |reader, path| {
             reader.texture(path, &mut |texture, held| {
-                let &(width, height) = texture.levels.get(level).context(NO_LEVEL)?;
+                let &(width, height) = texture.levels.get(level).context(Fault::NoLevel)?;
                 let dxgi = texture.dxgi.map(|dxgi| tessitura::in_space(dxgi, ColourSpace::of(texture.srgb)));
                 let header = Level {
                     width,

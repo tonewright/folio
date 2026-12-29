@@ -8,6 +8,7 @@
 //! [`presets`] lists the ways to open a game that a person can choose.
 
 mod presets;
+mod told;
 mod unity;
 mod unreal;
 
@@ -30,9 +31,6 @@ use anyhow::Result;
 use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
-
-/// What a person is told of a file that no archive holds.
-pub const NOT_MOUNTED: &str = "This file is not in the open archives.";
 
 /// What a profile says about a game's files.
 #[derive(Clone, Copy)]
@@ -71,7 +69,7 @@ pub enum Closed {
     /// It needs a key that the key file lacks.
     Locked,
     /// It cannot be read, and why.
-    Failed(String),
+    Failed(anyhow::Error),
 }
 
 /// The files of an open game, or of one of its archives alone. Paths have forward slashes and compare without regard to case.

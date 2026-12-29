@@ -40,7 +40,7 @@ function Table({ session, file, table, act }) {
   }
   const style = { gridTemplateColumns: widths.current };
   function content() {
-    if (rows.ready && rows.error) return <Unavailable error={rows.error} />;
+    if (rows.ready && rows.error) return <Unavailable fault={rows.error} file={file} />;
     if (rows.ready && !rows.count) return words && <Notice title={t("No matches")} hint={t("Try other words.")} />;
     return (
       <Virtual

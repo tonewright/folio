@@ -13,6 +13,12 @@ body:
       description: What you did, what you expected, and what Folio said, word for word. A picture helps.
     validations:
       required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What Folio's Details show. Choose Copy details there and paste it here. For more, choose Show log and add the lines of that time from folio.log.
+      render: text
   - type: input
     id: game
     attributes:

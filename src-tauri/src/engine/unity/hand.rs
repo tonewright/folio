@@ -4,9 +4,9 @@
 //! What one thread reads the objects of a game with, and follows their references.
 
 use super::classes;
-use super::{advised, class, Opening};
+use super::{class, Opening};
 use crate::assets::Link;
-use crate::engine::NOT_MOUNTED;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use std::collections::HashMap;
 use urtext_unity::assets::Data;
@@ -40,14 +40,14 @@ impl<'g> Hand<'g> {
 
     /// Reads the object of a file that has the number `id`.
     pub fn load(&mut self, file: &Opened, id: i64) -> Result<Loaded> {
-        self.game.held.files.load(file, id, &mut self.worker).map_err(advised)
+        Ok(self.game.held.files.load(file, id, &mut self.worker)?)
     }
 
     /// Opens the file that holds the asset at `path`, and returns its place among the assets and its number there.
     pub fn opened(&mut self, path: &str) -> Result<(u32, Opened, i64)> {
         let held = &self.game.held;
-        let at = held.index.find(path, self.game.only).context(NOT_MOUNTED)?;
-        let asset = held.files.catalogue().asset(at as usize).context(NOT_MOUNTED)?;
+        let at = held.index.find(path, self.game.only).context(Fault::NotFound)?;
+        let asset = held.files.catalogue().asset(at as usize).context(Fault::NotFound)?;
         Ok((at, held.files.open(asset.file, &mut self.worker)?, asset.id))
     }
 

@@ -21,7 +21,7 @@ function Textures({ session, textures, act }) {
           <button key={i} type="button" disabled={!file} title={bound.texture?.name} onClick={() => act.open(file)}>
             <Thumbnail item={file ? thumbnail(file) : null} />
             <b>{bound.name}</b>
-            <small>{bound.texture ? shortName(bound.texture.name) : t("None")}</small>
+            <small>{bound.texture ? shortName(bound.texture.name) : t("No texture")}</small>
           </button>
         );
       })}

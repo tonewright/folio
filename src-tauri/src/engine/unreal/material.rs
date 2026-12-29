@@ -8,13 +8,14 @@ use super::hand::Hand;
 use crate::assets::look::{rank, Coverage, Look};
 use crate::assets::material::{Amount, Bound, Choice, Parameters, Tint};
 use crate::assets::Link;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use urtext_unreal::{find_value, Material, Object, Package, Property, Reference, Value};
 
 /// Returns the material of a package with the object that states it.
 fn read<'p>(package: &'p Package<'p>) -> Result<(Object<'p>, Material)> {
     let read = |object| Ok(Material::read(object)?.map(|material| (object, material)));
-    package.find(read)?.context("This file is not a material.")
+    package.find(read)?.context(Fault::NotAMaterial)
 }
 
 impl Hand<'_> {

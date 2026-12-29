@@ -15,8 +15,9 @@ import { usePartners } from "./partners";
 export function AnimationView({ session, file }) {
   const { of, pending, error, none, chosen, picker } = usePartners(session, file, t("Model"));
   const slow = useSlow(pending);
-  if (slow || (!of && !error)) return <PreviewSkeleton />;
-  if (error) return <Unavailable error={error} />;
+  // A failure is of the last file until this one's answer is there.
+  if (slow || (!of && (pending || !error))) return <PreviewSkeleton />;
+  if (error) return <Unavailable fault={error} file={file} />;
   if (none)
     return (
       <Notice

@@ -19,7 +19,7 @@ const INTERFACE = [
   ["state"],
   ["backend"],
   ["i18n", "icons", "paths"],
-  ["calm", "plural", "storage"],
+  ["calm", "faults", "plural", "storage"],
 ];
 const RUST = [
   ["main"],
@@ -27,10 +27,10 @@ const RUST = [
   ["extract", "views", "plugins"],
   ["library"],
   ["engine"],
-  ["assets", "catalogue", "input", "process", "profiles"],
-  ["kind"],
-  ["hands", "kept", "names", "packet", "whole"],
-  ["lock"],
+  ["assets", "catalogue", "explorer", "input", "process", "profiles"],
+  ["kind", "log"],
+  ["fault", "hands", "kept", "names", "packet", "whole"],
+  ["lock", "private"],
 ];
 
 /** Fails for a part that uses another beside or above it. `uses` are `[file, part, usedPart]`. */
@@ -76,6 +76,6 @@ test("only the folder of an engine names the library that reads its files", () =
     const code = read(path).split("#[cfg(test)]\nmod tests")[0].replace(/^\s*\/\/.*$/gm, "");
     const allowed = path.startsWith(engines) ? partOf(path, engines) : null;
     if (!allowed && !path.endsWith("/profiles.rs")) assert.doesNotMatch(code, /\b(Unreal|Unity)\b(?!")/, path);
-    for (const [, name] of code.matchAll(/\burtext_(\w+)::(?!files::safe_path)/g)) assert.equal(name, allowed, path);
+    for (const [, name] of code.matchAll(/\burtext_(\w+)::(?!files::safe_path|Refused)/g)) assert.equal(name, allowed, path);
   }
 });

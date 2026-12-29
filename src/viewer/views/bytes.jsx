@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { BarButton, Capsule } from "@lumen/core";
 import { keyOf, useSupply } from "../../backend/answer";
 import { findBytes, readBytes } from "../../backend/backend";
-import { bytes as sizeText, diagnostic, t } from "../../i18n";
+import { faultOf } from "../../faults";
+import { bytes as sizeText, reason, t } from "../../i18n";
 import { IconChevronDown } from "../../icons";
 import { FindField } from "../../parts/find-field";
 import { Virtual } from "../../parts/virtual";
@@ -43,7 +44,7 @@ function Bytes({ session, file, part, size, tools }) {
       const match = next ?? (await findBytes(file, part, text, 0));
       show(match, match ? placeOf(match[0]) : t("No matches"));
     } catch (error) {
-      show(null, diagnostic(String(error)));
+      show(null, reason(faultOf(error)));
     }
   }
   return (
@@ -63,7 +64,7 @@ function Bytes({ session, file, part, size, tools }) {
         <BarButton small label={t("Next match")} disabled={!text} onClick={find}>
           <IconChevronDown />
         </BarButton>
-        <p role="status">{message || diagnostic(supply.error)}</p>
+        <p role="status">{message || reason(supply.error)}</p>
         <span className="space" />
         {tools}
         <p>{sizeText(size)}</p>

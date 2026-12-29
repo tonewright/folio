@@ -6,8 +6,9 @@ import { keyOf, useAnswer, useSlow } from "../backend/answer";
 import { countKinds, searchFiles } from "../backend/backend";
 import { MarksBar } from "../extract/marks-bar";
 import { KINDS } from "../files/kinds";
-import { count, diagnostic, t } from "../i18n";
+import { count, t } from "../i18n";
 import { Divider } from "../parts/divider";
+import { Failure } from "../parts/failure";
 import { Notice } from "../parts/notice";
 import { PluginPanel } from "../plugins/panel";
 import { isMarked, marked } from "../state/marks";
@@ -42,7 +43,7 @@ function Kinds({ session, place, act }) {
 }
 
 function NoFiles({ place, error, act }) {
-  if (error) return <Notice title={t("Could not list the files")} hint={diagnostic(error)} />;
+  if (error) return <Failure title={t("Could not list the files")} fault={error} />;
   if (!place.text.trim() && !place.kind)
     return <Notice title={t("No files available")} hint={t("The archives may be locked or empty.")} />;
   return (

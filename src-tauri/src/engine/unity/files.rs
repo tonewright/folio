@@ -3,6 +3,7 @@
 
 //! Finds the files of a game on disk.
 
+use crate::fault::Fault;
 use crate::names::file_name;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -33,7 +34,7 @@ pub fn below(folders: &[String]) -> Result<Vec<Found>> {
     let mut found = Vec::new();
     for folder in folders {
         let from = found.len();
-        walk(Path::new(folder), &mut found).context("Cannot open this folder")?;
+        walk(Path::new(folder), &mut found).context(Fault::FolderUnread)?;
         found[from..].sort_by_cached_key(|file| {
             let path = format!("/{}", file.below).to_ascii_lowercase();
             (path.contains(&format!("/{}", UPDATES.to_ascii_lowercase())), path)

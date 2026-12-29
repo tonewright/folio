@@ -4,6 +4,7 @@
 //! A file that is no package, as text or as a picture.
 
 use super::Viewer;
+use crate::fault::Fault;
 use crate::kind::{image_type, Kind};
 use crate::library::File;
 use crate::packet::packet;
@@ -37,13 +38,13 @@ impl Viewer {
 
     /// Returns the packet of an [`Image`].
     pub fn image(&self, file: &File) -> Result<Vec<u8>> {
-        let media = image_type(&file.path).context("This file is not a picture.")?;
+        let media = image_type(&file.path).context(Fault::NotAPicture)?;
         packet(&Image { media }, &self.whole(file)?)
     }
 
     fn whole(&self, file: &File) -> Result<Vec<u8>> {
         self.library.bytes_at(file, &file.path, |held| {
-            ensure!(held.len() <= WHOLE, "This file is too large to show whole.");
+            ensure!(held.len() <= WHOLE, Fault::LargeFile);
             let mut bytes = Vec::new();
             held.range(0, held.len() as usize, &mut bytes)?;
             Ok(bytes)

@@ -21,7 +21,7 @@ test("of the games asked for while one opens, only the last opens and only it is
   assert.deepEqual([opened, done], [["a", "c"], []]);
   answers.c.fail("locked");
   await first;
-  assert.deepEqual(done, [{ error: "locked" }]);
+  assert.deepEqual(done, [{ error: { code: "internal", cause: "locked" } }]);
   const again = ask("a");
   answers.a.answer("A");
   await again;

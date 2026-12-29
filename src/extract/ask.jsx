@@ -3,7 +3,7 @@
 
 import { useRef } from "react";
 import { Button } from "@lumen/core";
-import { bytes, diagnostic, t } from "../i18n";
+import { bytes, reason, t } from "../i18n";
 import { Question } from "../parts/modal";
 import { useAmounts } from "./amounts";
 import { describe } from "./describe";
@@ -38,7 +38,7 @@ export function Ask({ session, extraction }) {
         </>
       }
     >
-      <p>{running ? t("Another extraction is still running.") : error ? diagnostic(error) : size || "\u00a0"}</p>
+      <p>{running ? reason({ code: "extraction-runs" }) : error ? reason(error) : size || "\u00a0"}</p>
       <Options options={options} setOption={setOption} />
     </Question>
   );

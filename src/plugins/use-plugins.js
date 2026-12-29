@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { addPlugin, allowPlugin, askedPlugin, findPlugins, openPlugins, readOffer, removePlugin } from "../backend/backend";
-import { diagnostic } from "../i18n";
+import { faultOf } from "../faults";
 
 export const EXTENSION = "folioplugin";
 const isPacked = (path) => path.toLowerCase().endsWith("." + EXTENSION);
@@ -14,13 +14,13 @@ const isPacked = (path) => path.toLowerCase().endsWith("." + EXTENSION);
  * person returns to the window, as another program can add them.
  *
  * `offer(path)` asks about a packed plugin, as does dropping one on the window or starting Folio with it: `offered` is then
- * what `readOffer` returns with its `path`, or the `error` that it cannot be added for, until it is accepted or declined. For a
+ * what `readOffer` returns with its `path`, or the fault as `error` if it cannot be added, until it is accepted or declined. For a
  * plugin to turn on it has its id as `held`.
  */
 export function usePlugins() {
   const [state, setState] = useState({ plugins: [], folder: null, opens: false });
   const [offered, setOffered] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const last = useRef(0);
 
   async function load() {
@@ -32,9 +32,9 @@ export function usePlugins() {
   async function change(call, ...args) {
     try {
       await call(...args);
-      setError("");
+      setError(null);
     } catch (e) {
-      setError(diagnostic(String(e)));
+      setError(faultOf(e));
     } finally {
       await load().catch(() => {});
     }
@@ -42,7 +42,7 @@ export function usePlugins() {
   const offer = (path) =>
     readOffer(path).then(
       (held) => setOffered({ ...held, path }),
-      (e) => setOffered({ path, error: diagnostic(String(e)) }),
+      (e) => setOffered({ path, error: faultOf(e) }),
     );
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export function usePlugins() {
           setOffered(null);
           return load();
         },
-        (e) => setOffered({ ...offered, error: diagnostic(String(e)) }),
+        (e) => setOffered({ ...offered, error: faultOf(e) }),
       ),
     /** Asks about a plugin that is here but off. It may have come, or changed, without a question. */
     turnOn: ({ id, manifest, sum }) => setOffered({ held: id, manifest, sum }),

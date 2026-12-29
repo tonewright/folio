@@ -4,8 +4,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { BarButton, Button, Setting, SettingList, Switch } from "@lumen/core";
 import { showFolder } from "../backend/backend";
-import { diagnostic, t } from "../i18n";
+import { t } from "../i18n";
 import { IconPlus, IconTrash } from "../icons";
+import { Problem } from "../parts/failure";
 import { EXTENSION } from "./use-plugins";
 import { wordsOf } from "./words";
 import "./plugin-list.css";
@@ -20,7 +21,7 @@ function Plugin({ plugin, plugins }) {
       hint={
         <>
           {manifest && [manifest.version, manifest.author, description].filter(Boolean).join(" · ")}
-          {problem && <span className="problem">{diagnostic(problem)}</span>}
+          {problem && <Problem fault={problem} />}
           {changed && <span className="problem">{t("Turned off because its files changed.")}</span>}
           {own && <span>{t("In development")}</span>}
         </>
@@ -64,7 +65,7 @@ export function PluginList({ plugins, pick, sought }) {
           {t("Add plugin")}
         </Button>
       </div>
-      {error && <p className="problem">{error}</p>}
+      {error && <Problem fault={error} />}
       <SettingList>
         {plugins.plugins.map((plugin) => (
           <Plugin key={plugin.id} plugin={plugin} plugins={plugins} />

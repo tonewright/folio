@@ -87,7 +87,7 @@ fn the_sample_mounts_whole_and_a_patch_removes_a_file() {
     assert_eq!(statuses(&report), names.map(|name| (name, Status::Mounted)));
     assert_eq!((report.files, report.assets), (23, 20));
     let draft = |archive| viewer.about(&File { path: "Client/Config/Draft.ini".into(), archive });
-    assert_eq!(draft(None).unwrap_err().to_string(), "This file is not in the open archives.");
+    assert_eq!(draft(None).unwrap_err().to_string(), "not-found");
     assert_eq!(draft(Some(0)).unwrap().holders, [0]);
 }
 
@@ -104,7 +104,7 @@ fn a_replaced_file_can_still_be_read_from_its_own_archive() {
     assert_ne!(new.1, old.1);
     assert_eq!(read(Some(2)).1, new.1);
     let elsewhere = File { path: "Client/Content/Art/T_Amber.uasset".into(), archive: Some(2) };
-    assert_eq!(viewer.picture(&elsewhere, None).unwrap_err().to_string(), "This file is not in the open archives.");
+    assert_eq!(viewer.picture(&elsewhere, None).unwrap_err().to_string(), "not-found");
 }
 
 #[test]
@@ -196,18 +196,15 @@ fn a_profile_that_cannot_open_says_why() {
         folders: folders.iter().map(|&folder| folder.to_owned()).collect(),
         ..Profile::default()
     };
-    for (profile, message) in [
-        (profile(&[]), "Add the folder with the game’s files.".to_owned()),
-        (profile(&[&dir]), "No .pak or .utoc files found.".into()),
-        (profile(&[&missing]), "Cannot open this folder".into()),
-        (Profile { keyfile: missing.clone(), ..profile(&[&dir]) }, "Cannot read the key file".into()),
-        (Profile { engine: "unity".into(), ..profile(&[&dir]) }, "No files of a Unity game found.".into()),
-        (
-            Profile { engine: "later".into(), ..profile(&[&dir]) },
-            "This version of Folio does not have the game’s engine preset. Choose another in its settings.".into(),
-        ),
+    for (profile, code) in [
+        (profile(&[]), "no-folders"),
+        (profile(&[&dir]), "no-unreal-files"),
+        (profile(&[&missing]), "folder-unread"),
+        (Profile { keyfile: missing.clone(), ..profile(&[&dir]) }, "keys-unread"),
+        (Profile { engine: "unity".into(), ..profile(&[&dir]) }, "no-unity-files"),
+        (Profile { engine: "later".into(), ..profile(&[&dir]) }, "no-preset"),
     ] {
-        assert_eq!(library::open(profile, None).err().unwrap().to_string(), message);
+        assert_eq!(library::open(profile, None).err().unwrap().to_string(), code);
     }
 }
 

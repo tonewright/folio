@@ -25,7 +25,7 @@ On both sides a part uses only those of the rows below its own, and never the ot
 
 | Module | Does |
 | :--- | :--- |
-| `commands` | The commands, and the open game they share. The only module that knows Tauri, but for `main` and the page in `plugins/sandbox`. |
+| `commands` | The commands, and the open game they share. The only module that knows Tauri, but for `main` and the page in `plugins/sandbox`. What fails goes to the log here. |
 | `views` | A `Viewer` answers what the interface asks of an open file, with a module for each way to look at one |
 | `extract` | Writes what a person picked to a folder: the original files, or pictures, `.glb` and `.json`. One job runs at a time. |
 | `library` | Holds the open game: opens a profile's archives, reports each, reads a file as the game sees it or from one archive, and tells which animations fit a model |
@@ -37,12 +37,16 @@ On both sides a part uses only those of the rows below its own, and never the ot
 | `process` | Refuses to read while the game runs |
 | `kind` | The kinds of files, and that of a loose file by its extension or its first bytes |
 | `input` | Reads any file a person chooses, up to a limit |
+| `explorer` | Shows a folder or a file in Explorer |
+| `log` | Writes `folio.log`, in the form of [Overtone's lines](#errors-and-the-log) |
+| `fault` | What can go wrong, each as a code, and an error as the interface gets it |
 | `hands` | Works on several things at a time, as when archives open |
 | `kept` | Holds the last thing made, for the views that are asked for a part at a time |
 | `names` | The extension of a path |
 | `packet` | Writes what is not JSON |
 | `whole` | Writes a file of Folio's own whole or not at all |
 | `lock` | Takes a lock, also after a thread that held it has failed |
+| `private` | Takes keys and the names of Windows accounts out of a text |
 
 `examples/sample` makes up a small game, which Folio does not carry: the tests open it, and so does `npm run pictures`.
 
@@ -112,8 +116,38 @@ Five ideas carry it:
   width reads, so a drag draws nothing anew in React, and stores it. The least widths are in the panes' own styles.
 - **A long list draws what shows.** `parts/virtual.jsx` draws the files, the trees, tables, texts and bytes, and
   `parts/window.js` works out which rows those are.
-- **A text is its own key.** `t("Choose file")` looks up the English text. An error from Rust is looked up in the same
-  way, so it is written once, where it happens.
+- **A text is its own key.** `t("Choose file")` looks up the English text, so a text that changes has to be translated anew.
+
+## Errors and the log
+
+**An error has a code**, a `Fault` in `fault.rs`, which it carries as its context. The last one it is given names it, so
+none is given to an error that may have a better one. The technical causes follow it in English. `engine/told.rs` gives a fault to what Urtext refuses, for every engine alike. An
+error without one is `internal`, a mistake in Folio.
+
+**The sentence for a code is in `src/faults.js`**, in the words of a player, and translated like any other text:
+
+- The title says what did not work, and belongs to the screen. The sentence says why, and a second one what to do, if there is
+  something.
+- At most 100 characters, with a full stop. "Could not", never "cannot", "failed to", "invalid" or "error".
+- The code, the causes and the file are behind **Details**, never translated, with buttons to copy them and to show the log.
+
+`parts/failure.jsx` draws it: `Failure` in the place of a screen, `Problem` beside what still shows.
+
+**The log** is `folio.log` in `%LOCALAPPDATA%\org.tonewright.folio\logs`, or in the folder `logs` of `FOLIO_DATA`. At 1 MB it
+becomes `folio.old.log`. Its lines have the form of Overtone's log, so that one reader fits both:
+
+```text
+14:02:25:310        - ERROR view     could not show a model | code=damaged-model file=Game/A.uasset cause="no bones"
+```
+
+| Level | Written when |
+| :--- | :--- |
+| `ERROR` | Something a person asked for failed, Rust panicked, or a part of the window did |
+| `WARN` | It was done without a part: an archive, a model's texture, an extracted file, every view of a file but its bytes |
+| `INFO` | A game opened, an extraction ended, a plugin was added, removed or turned on or off |
+
+The same failure is written once a run. Browsing is not written, nor a thumbnail that cannot be shown. `private.rs` takes out
+what a person would not hand on, also from the causes on screen.
 
 ## Plugins
 
@@ -129,7 +163,8 @@ diagrams, and [PLUGINS](PLUGINS.md) is the guide for authors.
 - `test/plugins.test.js` runs plugins against the rules of what they may have, without the browser's part of the sandbox.
 - `test/paths.json` lists what counts as a match, and both sides are tested on it.
 - `test/layers.test.js` holds which part may use which, and that only an engine's folder names its library.
-- `test/locales.test.js` compares the languages with each other, with the texts the code names and with Rust's errors.
+- `test/locales.test.js` compares the languages with each other and with the texts the code names, and the sentences with
+  Rust's faults and [their rules](#errors-and-the-log).
 - `test/readme.test.js` compares the README with its translations and with the interface's words, and follows every link.
 
 Nothing tests the drawing itself. Try a change of it on the [sample](../CONTRIBUTING.md#checks), in a wide and a narrow window.

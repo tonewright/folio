@@ -4,6 +4,7 @@
 //! The objects of a file and their properties, as a tree that is read once and shown a part at a time. An engine adds the
 //! nodes in the order that a person reads them.
 
+use crate::fault::Fault;
 use anyhow::{ensure, Result};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -116,7 +117,7 @@ impl Document {
         sort: Sort,
         inside: impl FnOnce(&mut Self, Id) -> Result<()>,
     ) -> Result<Id> {
-        ensure!(self.nodes.len() < NODES, "This file has too many properties to show.");
+        ensure!(self.nodes.len() < NODES, Fault::ManyProperties);
         let id = self.nodes.len() as Id;
         self.nodes.push(Node { parent, end: id + 1, name: name.into(), value: value.into(), sort });
         inside(self, id)?;

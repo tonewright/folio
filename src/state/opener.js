@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 stringwright
 // SPDX-License-Identifier: MIT
 
+import { faultOf } from "../faults.js";
+
 /**
  * Opens one game at a time, and of those asked for meanwhile only the last. `open` opens one, and `done` gets its
- * `{ report }` or `{ error }` unless another was asked for. To ask for null closes the game, in its turn like any other.
+ * `{ report }` or `{ error }`, a fault, unless another was asked for. To ask for null closes the game, in its turn like any other.
  */
 export function opener(open, done) {
   // The one asked for last, as `{ game }`, until it is its turn.
@@ -18,7 +20,7 @@ export function opener(open, done) {
       wanted = null;
       const result = await open(present).then(
         (report) => ({ report }),
-        (error) => ({ error: String(error) }),
+        (error) => ({ error: faultOf(error) }),
       );
       if (!wanted) done(result);
     }

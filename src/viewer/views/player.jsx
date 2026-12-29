@@ -6,7 +6,7 @@ import { BarButton, Slider, ToolBar } from "@lumen/core";
 import { useSupply } from "../../backend/answer";
 import { readMotion } from "../../backend/backend";
 import { isCalm } from "../../calm";
-import { diagnostic, seconds, t } from "../../i18n";
+import { reason, seconds, t } from "../../i18n";
 import { IconPause, IconPlay } from "../../icons";
 import { hasFailed, lengthOf, PIECE, piecesAt, poseAt } from "../motion";
 
@@ -44,7 +44,7 @@ export function Player({ session, model, animation, pose }) {
     return () => cancelAnimationFrame(asked);
   }, [playing, waits, length]);
 
-  if (failed) return <span className="stageNote">{diagnostic(supply.error)}</span>;
+  if (failed) return <span className="stageNote">{reason(supply.error)}</span>;
   return (
     <ToolBar label={t("Animation")}>
       <BarButton label={playing ? t("Pause") : t("Play")} disabled={!(length > 0)} onClick={() => setPlaying(!playing)}>

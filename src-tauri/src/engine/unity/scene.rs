@@ -7,6 +7,7 @@ use super::classes::{LEVELS, MESH_FILTER, MESH_RENDERER, SKINNED_RENDERER, TRANS
 use super::hand::{Hand, Object};
 use crate::assets::model::Bone;
 use crate::assets::place::Pose;
+use crate::fault::Fault;
 use anyhow::{ensure, Context, Result};
 use std::collections::{HashMap, HashSet};
 use urtext_unity::assets;
@@ -104,7 +105,7 @@ impl Hand<'_> {
             };
             let held = self.load(file, transform)?;
             let fields = held.fields()?;
-            let place = Transform::read(&fields)?.context("This model has an object without a place")?;
+            let place = Transform::read(&fields)?.context("an object has no place").context(Fault::DamagedModel)?;
             let bone = Bone { name, parent, pose: ours(&place.pose) };
             met.insert(transform);
             if !tell(Node { bone, transform, active, components }) {
@@ -116,7 +117,7 @@ impl Hand<'_> {
                 if !met.insert(child.id) {
                     continue;
                 }
-                ensure!(met.len() < NODES, "This model has too many objects.");
+                ensure!(met.len() < NODES, Fault::LargeModel);
                 let held = self.load(file, child.id)?;
                 if let Some(Value::Object(Some(owner))) = held.fields()?.get("m_GameObject") {
                     left.push((owner.id, Some(next), active));
@@ -134,7 +135,7 @@ impl Hand<'_> {
             nodes.push(node);
             true
         })?;
-        ensure!(nodes.len() <= usize::from(u16::MAX), "This model has too many objects.");
+        ensure!(nodes.len() <= usize::from(u16::MAX), Fault::LargeModel);
         Ok(nodes)
     }
 
@@ -150,7 +151,9 @@ impl Hand<'_> {
             if let Some(id) = of(SKINNED_RENDERER).filter(|id| !distant.contains(id)) {
                 let held = self.load(file, id)?;
                 let fields = held.fields()?;
-                let renderer = SkinnedRenderer::read(&fields)?.context("This model has a damaged renderer")?;
+                let renderer = SkinnedRenderer::read(&fields)?
+                    .context("a renderer cannot be read")
+                    .context(Fault::DamagedModel)?;
                 let bone = |to: &Option<Reference>| places.get(&to.filter(|to| to.file == 0)?.id).copied();
                 let bones = renderer.bones.iter().map(bone).collect();
                 if on(&fields, "m_Enabled") {

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "@lumen/core";
 import { keyOf, usePages, useSlow, useSupply } from "../../backend/answer";
 import { readNodes } from "../../backend/backend";
-import { count, diagnostic, t } from "../../i18n";
+import { count, t } from "../../i18n";
+import { Problem } from "../../parts/failure";
 import { FindField } from "../../parts/find-field";
 import { Notice } from "../../parts/notice";
 import { Tree } from "../../parts/tree";
@@ -70,10 +71,10 @@ function Properties({ session, file, act }) {
     if (!next.delete(node.key)) next.add(node.key);
     setToggled(next);
   }
-  if (supply.error && !root?.items.length) return <Unavailable error={supply.error} />;
+  if (supply.error && !root?.items.length) return <Unavailable fault={supply.error} file={file} />;
   return (
     <>
-      {supply.error && <p className="problem">{diagnostic(supply.error)}</p>}
+      {supply.error && <Problem fault={supply.error} file={file.path} />}
       <Tree
         rows={rows}
         label={t("Properties")}
@@ -95,8 +96,8 @@ function Properties({ session, file, act }) {
 }
 
 /** The properties that hold `text`, each with what it lies in. */
-function Found({ found, act }) {
-  if (found.error) return <Unavailable error={found.error} />;
+function Found({ found, file, act }) {
+  if (found.error) return <Unavailable fault={found.error} file={file} />;
   if (found.ready && !found.count) return <Notice title={t("No matches")} hint={t("Try other words.")} />;
   return (
     <Virtual key={found.key} count={found.count} height={42} onRange={found.see}>
@@ -129,12 +130,12 @@ export function PropertiesView({ session, file, act }) {
   const load = (offset, limit) => readNodes(file, { text: words }, offset, limit);
   const found = usePages(session, keyOf(file.path, file.archive, words), load, words !== "");
   const slow = useSlow(found.pending);
-  if (!words && found.ready && found.error) return <Unavailable error={found.error} />;
+  if (!words && found.ready && found.error) return <Unavailable fault={found.error} file={file} />;
   function content() {
     if (!found.key || slow) return <PreviewSkeleton />;
     // What is held may still be of the last file or of the last words.
     const [path, archive, words] = JSON.parse(found.key);
-    if (words) return <Found found={found} act={act} />;
+    if (words) return <Found found={found} file={{ path, archive }} act={act} />;
     return <Properties key={keyOf(path, archive)} session={session} file={{ path, archive }} act={act} />;
   }
   return (

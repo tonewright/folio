@@ -44,8 +44,8 @@ export const started = ({ entries, to, queued }, now) => ({
   progress: { files: 0, done: 0, bytes: 0, problems: 0 },
   /** "running", then "done", "stopped" or "failed". */
   state: "running",
-  /** Why it failed. */
-  error: "",
+  /** The fault that ended it. */
+  error: null,
   /** The files that could not be extracted as asked. */
   listed: [],
 });

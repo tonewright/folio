@@ -4,6 +4,7 @@
 //! A mesh as vertices and triangles, with the bones that move it.
 
 use super::place::Pose;
+use crate::fault::Fault;
 use anyhow::{ensure, Result};
 use std::ops::Range;
 
@@ -11,8 +12,8 @@ pub const VERTICES: usize = 3_000_000;
 pub const INDICES: usize = 12_000_000;
 /// The most sets of texture coordinates that are read.
 pub const COORDINATES: usize = 4;
-/// What a person is told of a model without any triangles.
-pub const ABSENT: &str = "This model’s geometry is not installed.";
+/// The cause for a model whose triangles or parts name vertices that it lacks.
+pub const TOO_FEW: &str = "there are too few vertices";
 
 /// Which way up a model stands. Its axes are left-handed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,8 +120,8 @@ impl Model {
 
     /// Adds a vertex. `at` must be a place.
     pub fn vertex(&mut self, at: [f32; 3], normal: [f32; 3]) -> Result<()> {
-        ensure!(self.positions.len() < VERTICES, "This model is too large.");
-        ensure!(at.iter().all(|v| v.is_finite()), "This model has a vertex at an invalid position");
+        ensure!(self.positions.len() < VERTICES, Fault::LargeModel);
+        ensure!(at.iter().all(|v| v.is_finite()), Fault::DamagedModel.because("a vertex lies nowhere"));
         self.positions.push(at);
         self.normals.push(normal);
         Ok(())
@@ -132,7 +133,7 @@ impl Model {
         for corner in corners {
             let vertex = first + corner as usize;
             let fits = vertex < self.positions.len() && self.indices.len() < INDICES;
-            ensure!(fits, "The triangles of this model are damaged or too many");
+            ensure!(fits, Fault::DamagedModel.because("a triangle has no such corner, or there are too many"));
             self.indices.push(vertex as u32);
         }
         // A file may state part of a triangle.

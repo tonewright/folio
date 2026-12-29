@@ -3,7 +3,8 @@
 
 //! Checks that a game is not running while its files are read.
 
-use anyhow::{anyhow, bail, Result};
+use crate::fault::Fault;
+use anyhow::{bail, Result};
 use prelude_launch::{Activity, Snapshot};
 
 /// Fails if a process with the image name `process` runs, with or without its `.exe`, or if that cannot be told. An empty
@@ -19,10 +20,10 @@ pub fn ensure_closed(process: &str) -> Result<()> {
 fn ensure_absent(name: &str, running: &Snapshot) -> Result<()> {
     match running.activity_for_names(&[name, &format!("{name}.exe")]) {
         Activity::Idle => Ok(()),
-        Activity::Running => bail!("Quit the game before opening its files."),
+        Activity::Running => bail!(Fault::GameRunning),
         _ => {
             let why = running.problem().map(ToString::to_string).unwrap_or_default();
-            Err(anyhow!(why).context("Could not check whether the game is running"))
+            Err(Fault::GameUnchecked.because(why))
         }
     }
 }
@@ -44,6 +45,6 @@ mod tests {
     fn a_game_counts_as_running_where_that_cannot_be_told() {
         let unknown = Snapshot::failed(std::io::Error::other("no list"));
         let error = ensure_absent("game", &unknown).unwrap_err();
-        assert_eq!(format!("{error:#}"), "Could not check whether the game is running: no list");
+        assert_eq!(format!("{error:#}"), "game-unchecked: no list");
     }
 }

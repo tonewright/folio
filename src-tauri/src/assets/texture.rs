@@ -3,15 +3,13 @@
 
 //! A texture as pixels, or as the levels that a game stores.
 
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use std::borrow::Cow;
 use tessitura::{Format, Image};
 
-/// What a person is told of a texture that has none to show.
-pub const NO_LEVELS: &str = "This texture holds no picture";
 /// The longest side of a level that is decoded to be shrunk.
 const SHRUNK: u32 = 2048;
-const UNKNOWN: &str = "Folio cannot read this texture’s format";
 
 /// What a texture is, before any of its pixels are read.
 #[derive(Debug)]
@@ -53,7 +51,7 @@ impl Texture {
 
     /// Decodes the largest installed level whose sides are at most `side` pixels. Its first row is the highest one.
     pub fn decode(&self, held: &mut dyn Levels, side: u32) -> Result<Option<Image>> {
-        self.dxgi.and_then(Format::from_dxgi).context(UNKNOWN)?;
+        self.dxgi.and_then(Format::from_dxgi).context(Fault::UnsupportedTexture)?;
         for (at, &(width, height)) in self.levels.iter().enumerate() {
             if width.max(height) > side || width.min(height) == 0 {
                 continue;
@@ -67,10 +65,10 @@ impl Texture {
 
     /// Decodes one level, or returns `None` if it is not installed. Its first row is the highest one.
     pub fn decode_level(&self, held: &mut dyn Levels, level: usize) -> Result<Option<Image>> {
-        let format = self.dxgi.and_then(Format::from_dxgi).context(UNKNOWN)?;
+        let format = self.dxgi.and_then(Format::from_dxgi).context(Fault::UnsupportedTexture)?;
         let Some(&(width, height)) = self.levels.get(level) else { return Ok(None) };
         let Some(pixels) = held.pixels(level)? else { return Ok(None) };
-        let mut image = format.decode(&pixels, width, height)?;
+        let mut image = format.decode(&pixels, width, height).context(Fault::DamagedFile)?;
         if self.lowest_first {
             turn_over(&mut image);
         }
@@ -103,12 +101,12 @@ impl Texture {
                 (None, None) => {}
             }
         }
-        found.context(NO_LEVELS)
+        found.context(Fault::TextureNotInstalled)
     }
 
     /// The number of its format for a file that states it so, or why there is none.
     pub fn numbered(&self) -> Result<u32> {
-        self.dxgi.context(UNKNOWN)
+        self.dxgi.context(Fault::UnsupportedTexture)
     }
 }
 

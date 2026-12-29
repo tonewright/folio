@@ -8,6 +8,7 @@
 use super::unity::Unity;
 use super::unreal::{games, Unreal};
 use super::Engine;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use serde::Serialize;
 
@@ -33,6 +34,5 @@ pub const PRESETS: [Preset; 4] = [
 
 /// Returns the preset that a profile names.
 pub fn preset(id: &str) -> Result<&'static Preset> {
-    let missing = "This version of Folio does not have the game’s engine preset. Choose another in its settings.";
-    PRESETS.iter().find(|preset| preset.id == id).context(missing)
+    PRESETS.iter().find(|preset| preset.id == id).context(Fault::NoPreset)
 }

@@ -19,6 +19,7 @@ const CLASSES: &str = r"Software\Classes";
 
 #[cfg(windows)]
 mod registry {
+    use crate::fault::Fault;
     use anyhow::{ensure, Result};
     use std::ptr::null_mut;
     use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
@@ -49,14 +50,14 @@ mod registry {
         let size = size_of_val(&*text) as u32;
         let answer =
             unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), null_mut(), REG_SZ, text.as_ptr().cast(), size) };
-        ensure!(answer == ERROR_SUCCESS, "Could not change how Windows opens plugins.");
+        ensure!(answer == ERROR_SUCCESS, Fault::PluginsOpening);
         Ok(())
     }
 
     fn remove(key: &str) -> Result<()> {
         let key = wide(key);
         let answer = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key.as_ptr()) };
-        ensure!([ERROR_SUCCESS, ERROR_FILE_NOT_FOUND].contains(&answer), "Could not change how Windows opens plugins.");
+        ensure!([ERROR_SUCCESS, ERROR_FILE_NOT_FOUND].contains(&answer), Fault::PluginsOpening);
         Ok(())
     }
 
@@ -115,6 +116,6 @@ mod registry {
     }
 
     pub fn set_ours(_: &str, _: bool) -> anyhow::Result<()> {
-        anyhow::bail!("Could not change how Windows opens plugins.")
+        anyhow::bail!(crate::fault::Fault::PluginsOpening)
     }
 }

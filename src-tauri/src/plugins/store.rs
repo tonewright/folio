@@ -5,6 +5,7 @@
 
 use super::manifest::{is_id, Manifest, Read};
 use super::package::Package;
+use crate::fault::{Failure, Fault};
 use crate::lock::lock;
 use crate::packet::packet;
 use crate::whole;
@@ -15,9 +16,6 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-
-const UNSAVED: &str = "Could not save the plugins";
-const MISSING: &str = "This plugin is no longer there.";
 
 /// The files of the plugins that a person has allowed, by the id of each. Whatever else lies in its folder does not run.
 type Allowed = BTreeMap<String, String>;
@@ -38,7 +36,7 @@ pub struct Installed {
     pub id: String,
     /// `None` for one that cannot be read, of which `problem` says why.
     pub manifest: Option<Manifest>,
-    pub problem: Option<String>,
+    pub problem: Option<Failure>,
     /// What tells its files from any others.
     pub sum: String,
     pub on: bool,
@@ -74,13 +72,13 @@ impl Store {
     /// Returns the folder that the plugins lie in, which is there from now on.
     pub fn folder(&self) -> Result<PathBuf> {
         let folder = self.home.join("plugins");
-        fs::create_dir_all(&folder).context(UNSAVED)?;
+        fs::create_dir_all(&folder).context(Fault::PluginsUnsaved)?;
         Ok(folder)
     }
 
     /// Returns the folder of a plugin, and whether it is one that its author works on, which goes before another.
     fn place(&self, id: &str) -> Result<(PathBuf, bool)> {
-        ensure!(is_id(id), MISSING);
+        ensure!(is_id(id), Fault::PluginGone);
         let own = self.own.iter().map(|folder| folder.join(id)).find(|folder| folder.is_dir());
         Ok(match own {
             Some(folder) => (folder, true),
@@ -93,7 +91,7 @@ impl Store {
             // Without what it said, each plugin has to be allowed again.
             Ok(text) => Ok(serde_json::from_slice(&text).unwrap_or_default()),
             Err(why) if why.kind() == ErrorKind::NotFound => Ok(Allowed::new()),
-            Err(why) => Err(why).context("Could not read the plugin"),
+            Err(why) => Err(why).context(Fault::PluginUnread),
         }
     }
 
@@ -103,7 +101,8 @@ impl Store {
             Some(sum) => _ = allowed.insert(id.into(), sum.into()),
             None => _ = allowed.remove(id),
         }
-        whole::write(&self.home.join("plugins.json"), &serde_json::to_vec_pretty(&allowed)?).context(UNSAVED)
+        whole::write(&self.home.join("plugins.json"), &serde_json::to_vec_pretty(&allowed)?)
+            .context(Fault::PluginsUnsaved)
     }
 
     /// Returns every plugin, also those that do not run, by their ids.
@@ -139,16 +138,16 @@ impl Store {
     /// Adds the packed plugin at `path` and allows it, if it still is the one of `sum`.
     pub fn add(&self, path: &Path, sum: &str) -> Result<()> {
         let package = Package::packed(path)?;
-        ensure!(package.sum() == sum, "This plugin file has changed. Add it again.");
+        ensure!(package.sum() == sum, Fault::PluginFileChanged);
         let _turn = lock(&self.turn);
         let (folder, id) = (self.folder()?, &package.manifest.id);
         let (new, held) = (folder.join(format!(".new-{id}")), folder.join(id));
         if new.exists() {
-            fs::remove_dir_all(&new).context(UNSAVED)?;
+            fs::remove_dir_all(&new).context(Fault::PluginsUnsaved)?;
         }
-        package.write(&new).context(UNSAVED)?;
+        package.write(&new).context(Fault::PluginsUnsaved)?;
         discard(&folder, id)?;
-        fs::rename(&new, &held).context(UNSAVED)?;
+        fs::rename(&new, &held).context(Fault::PluginsUnsaved)?;
         self.allow_as(id, Some(sum))
     }
 
@@ -161,7 +160,7 @@ impl Store {
     /// Removes a plugin.
     pub fn remove(&self, id: &str) -> Result<()> {
         // A plugin that cannot be read may have a folder of any name, but it is one of the folder's own.
-        ensure!(Path::new(id).file_name().is_some_and(|name| name == id), MISSING);
+        ensure!(Path::new(id).file_name().is_some_and(|name| name == id), Fault::PluginGone);
         let _turn = lock(&self.turn);
         discard(&self.folder()?, id)?;
         self.allow_as(id, None)
@@ -171,12 +170,9 @@ impl Store {
     pub fn files(&self, id: &str) -> Result<Vec<u8>> {
         let _turn = lock(&self.turn);
         let (folder, own) = self.place(id)?;
-        ensure!(folder.is_dir(), MISSING);
+        ensure!(folder.is_dir(), Fault::PluginGone);
         let package = read(&folder, id)?;
-        ensure!(
-            own || self.allowed()?.get(id) == Some(&package.sum()),
-            "This plugin has changed. Turn it on again in Settings."
-        );
+        ensure!(own || self.allowed()?.get(id) == Some(&package.sum()), Fault::PluginChanged);
         let files = package.files.iter().map(|(name, bytes)| (&**name, bytes.len())).collect();
         packet(&Files { files }, &package.files.values().flatten().copied().collect::<Vec<_>>())
     }
@@ -186,10 +182,10 @@ impl Store {
 fn discard(folder: &Path, id: &str) -> Result<()> {
     let (held, old) = (folder.join(id), folder.join(format!(".old-{id}")));
     if old.exists() {
-        fs::remove_dir_all(&old).context(UNSAVED)?;
+        fs::remove_dir_all(&old).context(Fault::PluginsUnsaved)?;
     }
     if held.exists() {
-        fs::rename(&held, &old).context(UNSAVED)?;
+        fs::rename(&held, &old).context(Fault::PluginsUnsaved)?;
         // What is left of it is no plugin any more, and goes with the next one.
         let _ = fs::remove_dir_all(&old);
     }
@@ -199,7 +195,7 @@ fn discard(folder: &Path, id: &str) -> Result<()> {
 /// Reads the plugin `id` in its folder.
 fn read(folder: &Path, id: &str) -> Result<Package> {
     let package = Package::unpacked(folder)?;
-    ensure!(package.manifest.id == id, "This plugin’s folder must be named like its id.");
+    ensure!(package.manifest.id == id, Fault::PluginFolder);
     Ok(package)
 }
 
@@ -219,7 +215,7 @@ fn installed(folder: &Path, id: String, own: bool, allowed: &Allowed) -> Install
             }
         }
         Err(why) => {
-            let problem = Some(format!("{why:#}"));
+            let problem = Some(why.into());
             Installed { id, manifest: None, problem, sum: String::new(), on: false, changed: false, own }
         }
     }

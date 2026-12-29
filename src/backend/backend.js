@@ -5,10 +5,21 @@
 //
 // A file is `{ path, archive }`: `archive` is the number of the archive to read it from, or null for the file that the game
 // sees. A command that returns many things takes an offset and a limit, and returns `{ count, items }`.
+//
+// One that fails throws an error with the `code` and the `cause` that src/faults.js knows.
 
-import { Channel, convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { Channel, convertFileSrc, invoke as ask } from "@tauri-apps/api/core";
+import { failure, faultOf, isKnown } from "../faults";
 import { cutter, readJson, readPacket, readPackets } from "./packet";
 
+/** Runs a command. */
+const invoke = (command, args) =>
+  ask(command, args).catch((error) => {
+    // What Tauri itself refuses never reaches Rust's log.
+    if (!isKnown(error) && command !== "note") note(`${command}: ${error}`);
+    const { code, cause } = faultOf(error);
+    throw failure(code, cause);
+  });
 /** Runs a command that returns bytes. */
 const invokeBytes = async (command, args) => new Uint8Array(await invoke(command, args));
 
@@ -140,6 +151,13 @@ export const stopExtracting = () => invoke("stop");
 
 /** Shows the folder `to` in Explorer. */
 export const showFolder = (to) => invoke("show", { to });
+/** Shows Folio's log in Explorer. */
+export const showLog = () => invoke("show_log");
+/** Writes a mistake of the interface to the log. Those of Rust are there already. */
+export const note = (error) => write({ code: "internal", cause: error?.stack ?? String(error) }, null);
+/** Writes to the log why the plugin `id` failed. */
+export const notePlugin = (id, { code, cause }) => write({ code, cause }, id);
+const write = (failure, plugin) => invoke("note", { failure, plugin }).catch(() => {});
 
 /** The address of the page that a plugin runs in, which src-tauri/src/plugins/sandbox answers. */
 export const sandboxUrl = convertFileSrc("", "plugin");

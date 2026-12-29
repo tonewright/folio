@@ -151,6 +151,7 @@ Folio remembers where the file is, never what is in it.
 | A model has no installed geometry | The game has not downloaded this part yet. |
 | A model looks pale or plain | Folio shows a model's colour textures, not the effects that the game adds. |
 | The game is new or heavily changed | It may use formats of its own that Folio cannot read. [Tell us](https://github.com/tonewright/folio/issues/new/choose). |
+| Anything else goes wrong | Choose **Details**, then **Copy details**, and [report it](https://github.com/tonewright/folio/issues/new/choose). |
 
 ## Languages
 

@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Kbd, Skeleton } from "@lumen/core";
 import { TYPING, useAnswer } from "../backend/answer";
 import { searchFiles } from "../backend/backend";
-import { count, diagnostic, t } from "../i18n";
+import { count, reason, t } from "../i18n";
 import {
   IconArchive,
   IconBox,
@@ -140,7 +140,7 @@ export function Palette({ session, recents, act, close }) {
               <Skeleton width="58%" />
             </div>
           )}
-          {found.ready && found.error && <p>{diagnostic(found.error)}</p>}
+          {found.ready && found.error && <p>{reason(found.error)}</p>}
           {options.map(({ Icon, label, group, hint, current }, i) => (
             <div key={i}>
               {group !== options[i - 1]?.group && <h4>{group}</h4>}

@@ -4,6 +4,7 @@
 //! Where bones are: their poses, and the matrices these make.
 
 use super::model::Bone;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 
 /// The place of a bone relative to its parent, in the engine's own axes.
@@ -95,14 +96,12 @@ pub fn whole(bones: &[Bone], poses: impl IntoIterator<Item = Pose>) -> Result<Ve
     for (bone, pose) in bones.iter().zip(poses) {
         let own = matrix(&pose);
         whole.push(match bone.parent {
-            Some(parent) => product(whole.get(parent).context(DAMAGED)?, &own),
+            Some(parent) => product(whole.get(parent).context(Fault::DamagedModel)?, &own),
             None => own,
         });
     }
     Ok(whole)
 }
-
-pub const DAMAGED: &str = "The skeleton of this model is damaged";
 
 #[cfg(test)]
 mod tests {

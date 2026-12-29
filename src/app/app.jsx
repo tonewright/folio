@@ -13,8 +13,9 @@ import { Ask } from "../extract/ask";
 import { EntryMenu } from "../extract/entry-menu";
 import { Note } from "../extract/note";
 import { Queue } from "../extract/queue";
-import { changeLanguage, diagnostic, locale, t } from "../i18n";
+import { changeLanguage, locale, t } from "../i18n";
 import { Palette } from "../palette/palette";
+import { Failure, Mending } from "../parts/failure";
 import { Notice } from "../parts/notice";
 import { Offer } from "../plugins/offer";
 import { PluginMenu } from "../plugins/plugin-menu";
@@ -87,6 +88,14 @@ export function App() {
     setClicked({ x: e.clientX, y: e.clientY, entries, after });
   }
 
+  const again = (
+    <>
+      <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
+      <Button variant="accent" onClick={() => session.mount(active)}>
+        {t("Open")}
+      </Button>
+    </>
+  );
   function content() {
     if (isEditing(view))
       return (
@@ -113,15 +122,13 @@ export function App() {
     if (busy || (!active && !games.length && finding)) return <BrowseLoading />;
     if (!active) return <Start games={games} choose={session.mount} add={() => act.showSettings("new")} />;
     if (!report)
-      return (
-        <Notice
-          title={error ? t("Could not open archives") : t("No game open")}
-          hint={diagnostic(error) || t("Choose a game to browse its files.")}
-        >
-          <Button onClick={() => act.showSettings()}>{t("Game settings")}</Button>
-          <Button variant="accent" onClick={() => session.mount(active)}>
-            {t("Open")}
-          </Button>
+      return error ? (
+        <Failure title={t("Could not open archives")} fault={error}>
+          {again}
+        </Failure>
+      ) : (
+        <Notice title={t("No game open")} hint={t("Choose a game to browse its files.")}>
+          {again}
         </Notice>
       );
     if (view.screen === "queue") return <Queue session={session} extraction={extraction} act={act} />;
@@ -163,7 +170,7 @@ export function App() {
             manage={() => act.showSettings("plugins")}
           />
         </TopBar>
-        {content()}
+        <Mending value={() => act.showSettings()}>{content()}</Mending>
       </div>
     </Frame>
   );

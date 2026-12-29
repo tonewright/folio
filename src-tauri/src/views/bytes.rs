@@ -5,6 +5,7 @@
 
 use super::{stored, Viewer};
 use crate::engine::Bytes;
+use crate::fault::Fault;
 use crate::library::File;
 use anyhow::{ensure, Context, Result};
 
@@ -52,7 +53,7 @@ impl Viewer {
     fn member<T>(&self, file: &File, part: &str, read: impl FnOnce(&mut dyn Bytes) -> Result<T>) -> Result<T> {
         let mut stored = stored(self.library.naming(), &file.path).into_iter();
         let wanted = stored.find(|(name, _)| part.is_empty() || name == part);
-        let (_, path) = wanted.context("This file has no such part.")?;
+        let (_, path) = wanted.context(Fault::NoPart)?;
         self.library.bytes_at(file, &path, read)
     }
 }
@@ -64,7 +65,7 @@ fn needles(wanted: &str, digits: Option<&str>) -> Result<Vec<Vec<u8>>> {
         Some(digits) => {
             let digits: Vec<_> = digits.chars().filter(|c| !c.is_whitespace()).map(|c| c.to_digit(16)).collect();
             let digits: Option<Vec<_>> = digits.into_iter().collect();
-            let digits = digits.filter(|digits| digits.len() % 2 == 0).context("Use two hexadecimal digits a byte.")?;
+            let digits = digits.filter(|digits| digits.len() % 2 == 0).context(Fault::FindDigits)?;
             vec![digits.as_chunks().0.iter().map(|[high, low]| (high * 16 + low) as u8).collect::<Vec<_>>()]
         }
         None => {
@@ -72,7 +73,7 @@ fn needles(wanted: &str, digits: Option<&str>) -> Result<Vec<Vec<u8>>> {
             vec![lower.as_bytes().to_vec(), lower.encode_utf16().flat_map(u16::to_le_bytes).collect()]
         }
     };
-    ensure!(needles.iter().all(|needle| !needle.is_empty() && needle.len() <= 1024), "Type what to find.");
+    ensure!(needles.iter().all(|needle| !needle.is_empty() && needle.len() <= 1024), Fault::FindEmpty);
     Ok(needles)
 }
 

@@ -5,8 +5,9 @@
 
 use super::budget::{Budget, Lent};
 use super::Picture;
-use crate::assets::texture::{Stored, NO_LEVELS};
+use crate::assets::texture::Stored;
 use crate::engine::Reader;
+use crate::fault::Fault;
 use anyhow::{Context, Result};
 use png::{BitDepth, ColorType, Compression, Encoder};
 use tessitura::{write_dds, Image};
@@ -24,7 +25,7 @@ pub fn made<'m>(
             Picture::Png => {
                 // Four bytes a pixel, and as much again at worst for the file.
                 let lent = memory.lend(texture.area().saturating_mul(8));
-                (encoded(texture.decode(held, u32::MAX)?.context(NO_LEVELS)?)?, lent)
+                (encoded(texture.decode(held, u32::MAX)?.context(Fault::TextureNotInstalled)?)?, lent)
             }
             Picture::Dds => {
                 let lent = memory.lend(texture.area().saturating_mul(3));
@@ -35,7 +36,7 @@ pub fn made<'m>(
         });
         Ok(())
     })?;
-    made.context(NO_LEVELS)
+    made.context(Fault::TextureNotInstalled)
 }
 
 fn encoded(mut image: Image) -> Result<Vec<u8>> {

@@ -4,11 +4,11 @@
 //! The folder that files are written to.
 
 use crate::engine::safe_path;
-use anyhow::{ensure, Context, Result};
+use crate::fault::Fault;
+use anyhow::{Context, Result};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// A file that is written. It is removed unless [`Writing::finish`] is called, so a file is there whole or not at all.
@@ -23,18 +23,19 @@ pub struct Writing {
 /// Creates the file at `path` below `folder`. One that is there already stays until the new one is finished.
 pub fn create(folder: &Path, path: &str) -> Result<Writing> {
     static BESIDE: AtomicUsize = AtomicUsize::new(0);
-    let path = folder.join(safe_path(path).context("Windows cannot store a file of this name.")?);
+    let path = folder.join(safe_path(path).context(Fault::BadName)?);
     let mut made = File::create_new(&path);
     if made.as_ref().is_err_and(|error| error.kind() == ErrorKind::NotFound) {
-        fs::create_dir_all(path.parent().unwrap_or(folder))?;
+        fs::create_dir_all(path.parent().unwrap_or(folder)).context(Fault::FileUnwritten)?;
         made = File::create_new(&path);
     }
     if made.is_err() && path.is_file() {
         let beside = format!("folio-{}-{}.part", std::process::id(), BESIDE.fetch_add(1, Relaxed));
         let beside = path.with_file_name(beside);
-        return Ok(Writing { file: Some(File::create_new(&beside)?), path: beside, replaced: Some(path) });
+        let file = File::create_new(&beside).context(Fault::FileUnwritten)?;
+        return Ok(Writing { file: Some(file), path: beside, replaced: Some(path) });
     }
-    Ok(Writing { path, file: Some(made?), replaced: None })
+    Ok(Writing { path, file: Some(made.context(Fault::FileUnwritten)?), replaced: None })
 }
 
 impl Writing {
@@ -42,7 +43,9 @@ impl Writing {
         // Windows moves no file that is open.
         self.file = None;
         if let Some(replaced) = &self.replaced {
-            fs::rename(&self.path, replaced).inspect_err(|_| _ = fs::remove_file(&self.path))?;
+            fs::rename(&self.path, replaced)
+                .inspect_err(|_| _ = fs::remove_file(&self.path))
+                .context(Fault::FileUnwritten)?;
         }
         Ok(())
     }
@@ -82,17 +85,6 @@ pub fn free(folder: &Path) -> Option<u64> {
 #[cfg(not(windows))]
 pub fn free(_: &Path) -> Option<u64> {
     None
-}
-
-/// Shows `folder` in Explorer.
-pub fn show(folder: &Path) -> Result<()> {
-    ensure!(folder.is_dir(), "This folder is no longer there.");
-    let mut explorer = Command::new("explorer.exe");
-    // Explorer reads a comma as the end of a path unless the path is in quotes, which no path holds itself.
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::raw_arg(&mut explorer, format!("\"{}\"", folder.display()));
-    explorer.spawn()?;
-    Ok(())
 }
 
 #[cfg(test)]

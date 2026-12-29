@@ -4,6 +4,7 @@
 //! The files of a plugin: a folder, or the same packed as a `.folioplugin` file, which is a zip archive.
 
 use super::manifest::Manifest;
+use crate::fault::Fault;
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -21,10 +22,6 @@ const DEPTH: usize = 8;
 const MANIFEST: &str = "plugin.json";
 /// The script that is run.
 pub const SCRIPT: &str = "main.js";
-
-const NOT_ONE: &str = "This file is not a Folio plugin.";
-const NAMED: &str = "This plugin has a file with an unsupported name";
-const TOO_LARGE: &str = "This plugin is too large.";
 
 pub struct Package {
     pub manifest: Manifest,
@@ -61,45 +58,45 @@ impl Files {
         if path.split('/').any(|part| part.starts_with('.') && part != "." && part != "..") {
             return Ok(());
         }
-        ensure!(is_plain(&path), "{NAMED}: {path}");
-        ensure!(self.held.len() < FILES, TOO_LARGE);
+        ensure!(is_plain(&path), Fault::PluginNames.because(path.clone()));
+        ensure!(self.held.len() < FILES, Fault::LargePlugin);
         let mut bytes = Vec::new();
-        file.take(MOST - self.size + 1).read_to_end(&mut bytes).context(NOT_ONE)?;
+        file.take(MOST - self.size + 1).read_to_end(&mut bytes).context(Fault::NotAPlugin)?;
         self.size += bytes.len() as u64;
-        ensure!(self.size <= MOST, TOO_LARGE);
-        ensure!(!self.held.contains_key(&path), "{NAMED}: {path}");
+        ensure!(self.size <= MOST, Fault::LargePlugin);
+        ensure!(!self.held.contains_key(&path), Fault::PluginNames.because(path.clone()));
         // Windows would put two folders whose names differ only in case together.
         for (end, _) in path.match_indices('/').chain([(path.len(), "")]) {
             let spelt = self.spelt.entry(path[..end].to_ascii_lowercase()).or_insert_with(|| path[..end].into());
-            ensure!(*spelt == path[..end], "{NAMED}: {path}");
+            ensure!(*spelt == path[..end], Fault::PluginNames.because(path.clone()));
         }
         self.held.insert(path, bytes);
         Ok(())
     }
 
     fn add_folder(&mut self, folder: &Path, within: &str) -> Result<()> {
-        for entry in fs::read_dir(folder)? {
-            let entry = entry?;
+        for entry in fs::read_dir(folder).context(Fault::PluginUnread)? {
+            let entry = entry.context(Fault::PluginUnread)?;
             let name = entry.file_name().to_string_lossy().into_owned();
             let (path, kind) = (format!("{within}{name}"), entry.file_type()?);
             // A link could lead out of the folder.
-            ensure!(!kind.is_symlink(), "{NAMED}: {path}");
+            ensure!(!kind.is_symlink(), Fault::PluginNames.because(path.clone()));
             if name.starts_with('.') {
                 continue;
             }
             if kind.is_dir() {
-                ensure!(is_plain(&path), "{NAMED}: {path}");
+                ensure!(is_plain(&path), Fault::PluginNames.because(path.clone()));
                 self.add_folder(&entry.path(), &format!("{path}/"))?;
             } else {
-                self.add(path, File::open(entry.path())?)?;
+                self.add(path, File::open(entry.path()).context(Fault::PluginUnread)?)?;
             }
         }
         Ok(())
     }
 
     fn package(self) -> Result<Package> {
-        let manifest = Manifest::read(self.held.get(MANIFEST).context(NOT_ONE)?)?;
-        ensure!(self.held.contains_key(SCRIPT), "This plugin has no main.js.");
+        let manifest = Manifest::read(self.held.get(MANIFEST).context(Fault::NotAPlugin)?)?;
+        ensure!(self.held.contains_key(SCRIPT), Fault::PluginNoScript);
         Ok(Package { manifest, files: self.held })
     }
 }
@@ -107,25 +104,29 @@ impl Files {
 impl Package {
     /// Reads the packed plugin at `path`.
     pub fn packed(path: &Path) -> Result<Self> {
-        let file = File::open(path).context("Could not read the plugin")?;
-        ensure!(file.metadata()?.len() <= MOST, TOO_LARGE);
-        let mut archive = zip::ZipArchive::new(file).ok().context(NOT_ONE)?;
+        let file = File::open(path).context(Fault::PluginUnread)?;
+        ensure!(file.metadata()?.len() <= MOST, Fault::LargePlugin);
+        let mut archive = zip::ZipArchive::new(file).ok().context(Fault::NotAPlugin)?;
         let names: Option<Vec<_>> = archive.file_names().map(|name| Some(name.ok()?.into_owned())).collect();
-        let names = names.context(NOT_ONE)?;
+        let names = names.context(Fault::NotAPlugin)?;
         // Explorer packs a folder with its own name.
         let top = names
             .iter()
             .filter_map(|name| name.strip_suffix(MANIFEST))
             .find(|top| top.is_empty() || top.find('/') == Some(top.len() - 1))
             .filter(|top| names.iter().all(|name| name.starts_with(top)));
-        let top = top.context(NOT_ONE)?;
+        let top = top.context(Fault::NotAPlugin)?;
         let mut files = Files::default();
         for i in 0..archive.len() {
-            let file = archive.by_index(i).ok().context(NOT_ONE)?;
+            let file = archive.by_index(i).ok().context(Fault::NotAPlugin)?;
             if file.is_dir() {
                 continue;
             }
-            let path = file.name().ok().and_then(|name| Some(name.strip_prefix(top)?.to_owned())).context(NOT_ONE)?;
+            let path = file
+                .name()
+                .ok()
+                .and_then(|name| Some(name.strip_prefix(top)?.to_owned()))
+                .context(Fault::NotAPlugin)?;
             files.add(path, file)?;
         }
         files.package()
@@ -206,7 +207,7 @@ mod tests {
         ] {
             let files = [("plugin.json", MANIFEST_TEXT), ("main.js", "1"), ("data/y", "1"), (name, "2")];
             let error = Package::packed(&packed(&to, "named", &files)).err().unwrap().to_string();
-            assert!(error.contains("an unsupported name"), "{name}: {error}");
+            assert_eq!(error, "plugin-names", "{name}");
         }
     }
 
@@ -215,12 +216,12 @@ mod tests {
         let to = folder("package-size");
         let error = |path: &Path| Package::packed(path).err().unwrap().to_string();
         fs::write(to.join("text"), "text").unwrap();
-        assert_eq!(error(&to.join("text")), NOT_ONE);
-        assert_eq!(error(&packed(&to, "other", &[("main.js", "1")])), NOT_ONE);
-        assert_eq!(error(&packed(&to, "bare", &[("plugin.json", MANIFEST_TEXT)])), "This plugin has no main.js.");
+        assert_eq!(error(&to.join("text")), "not-a-plugin");
+        assert_eq!(error(&packed(&to, "other", &[("main.js", "1")])), "not-a-plugin");
+        assert_eq!(error(&packed(&to, "bare", &[("plugin.json", MANIFEST_TEXT)])), "plugin-no-script");
         // It packs to a few kilobytes.
         let long = " ".repeat(MOST as usize);
         let files = [("plugin.json", MANIFEST_TEXT), ("main.js", &*long)];
-        assert_eq!(error(&packed(&to, "long", &files)), TOO_LARGE);
+        assert_eq!(error(&packed(&to, "long", &files)), "large-plugin");
     }
 }

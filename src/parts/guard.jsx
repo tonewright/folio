@@ -2,17 +2,25 @@
 // SPDX-License-Identifier: MIT
 
 import { Component } from "react";
-import { Unavailable } from "./unavailable";
+import { note } from "../backend/backend";
+import { faultOf } from "../faults";
 
-/** Shows a notice in place of a view that fails to draw, until `of` names another. Without it the whole window would go. */
+/**
+ * Shows what `failed(fault)` returns in the place of children that fail to draw, until `of` names others. Without it the whole
+ * window would go blank.
+ */
 export class Guard extends Component {
   state = { error: null, of: this.props.of };
 
   static getDerivedStateFromError = (error) => ({ error });
   static getDerivedStateFromProps = ({ of }, state) => (of === state.of ? null : { of, error: null });
 
+  componentDidCatch(error) {
+    note(error);
+  }
+
   render() {
     const { error } = this.state;
-    return error ? <Unavailable error={error} /> : this.props.children;
+    return error ? this.props.failed(faultOf(error)) : this.props.children;
   }
 }

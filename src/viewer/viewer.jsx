@@ -6,10 +6,11 @@ import { Button, LineTabs } from "@lumen/core";
 import { keyOf, useAnswer, useSlow } from "../backend/answer";
 import { readAbout } from "../backend/backend";
 import { KINDS } from "../files/kinds";
-import { bytes, diagnostic, t } from "../i18n";
+import { bytes, t } from "../i18n";
+import { Problem } from "../parts/failure";
+import { Guard } from "../parts/guard";
 import { fileName } from "../paths";
 import { fileEntry } from "../state/queue";
-import { Guard } from "./guard";
 import { FactsSlot } from "./loaded";
 import { PreviewSkeleton } from "./skeleton";
 import { Unavailable } from "./unavailable";
@@ -68,7 +69,7 @@ export function Viewer({ session, file, view, act, extraction }) {
           <ExtractButtons file={file} extraction={extraction} />
           <h1>{fileName(file.path)}</h1>
         </header>
-        <Unavailable error={answer.error} />
+        <Unavailable fault={answer.error} file={file} />
       </section>
     );
   // The last file stays until the next can be shown, so that stepping through a list does not flicker.
@@ -93,7 +94,7 @@ export function Viewer({ session, file, view, act, extraction }) {
           <span>{bytes(size)}</span>
           <Origin report={session.report} file={shown} about={about} act={act} />
         </p>
-        {about.problem && <p className="problem">{diagnostic(about.problem)}</p>}
+        {about.problem && <Problem fault={about.problem} file={shown.path} />}
         <LineTabs
           tabs={about.views.map((id) => ({ id, label: t(VIEWS[id].label) }))}
           active={chosen}
@@ -103,7 +104,7 @@ export function Viewer({ session, file, view, act, extraction }) {
       </header>
       <FactsSlot value={slot}>
         <div className="pane">
-          <Guard of={keyOf(shown.path, shown.archive, chosen)}>
+          <Guard of={keyOf(shown.path, shown.archive, chosen)} failed={(fault) => <Unavailable fault={fault} file={shown} />}>
             <View session={session.id} file={shown} about={about} act={act} />
           </Guard>
         </div>

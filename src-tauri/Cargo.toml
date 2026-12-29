@@ -27,6 +27,8 @@ png = "0.18"
 # Hashes the paths of bones as Unity does. Urtext and png use it too.
 crc32fast = "1.5"
 sha2 = "0.11"
+# Tells the local time for the log. Tauri builds it too.
+time = { version = "0.3", features = ["local-offset", "macros"] }
 zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(windows)'.dependencies]

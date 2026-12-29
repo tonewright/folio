@@ -1,0 +1,57 @@
+/* SPDX-FileCopyrightText: 2026 stringwright
+ * SPDX-License-Identifier: MIT */
+
+/* What went wrong, beside what still shows. */
+.problem {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--lm-warn);
+  user-select: text;
+}
+
+/* The technical details of a failure, in the width of the notice or the pane that it stands in. */
+.details {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--lm-line-subtle);
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+  user-select: text;
+}
+.details div {
+  display: flex;
+  gap: 12px;
+  padding: 2px 0;
+}
+.details dt {
+  flex: none;
+  width: 72px;
+  color: var(--lm-fg-muted);
+}
+.details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--lm-fg);
+  font-family: var(--lm-font-mono);
+  overflow-wrap: anywhere;
+}
+.notice .details {
+  max-width: min(600px, 100% - 40px);
+  margin-inline: auto;
+}
+.problem .link + .link {
+  margin-left: 8px;
+}
+.problem .details {
+  margin: 8px 0;
+}
+.problemTools,
+.notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notice > div {
+  justify-content: center;
+}

@@ -153,6 +153,7 @@ Folio merkt sich, wo die Datei liegt, aber nie, was darin steht.
 | Für ein Modell ist keine Geometrie installiert | Das Spiel hat diesen Teil noch nicht heruntergeladen. |
 | Ein Modell wirkt blass oder schlicht | Folio zeigt die Farbtexturen eines Modells, nicht die Effekte, die das Spiel hinzufügt. |
 | Das Spiel ist neu oder stark verändert | Vielleicht nutzt es eigene Formate, die Folio nicht lesen kann. [Sag uns Bescheid](https://github.com/tonewright/folio/issues/new/choose). |
+| Etwas anderes geht schief | Wähle **Details**, dann **Details kopieren**, und [melde es](https://github.com/tonewright/folio/issues/new/choose). |
 
 ## Sprachen
 

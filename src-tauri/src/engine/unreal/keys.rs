@@ -3,36 +3,33 @@
 
 //! Reads the AES keys of a profile's key file. No error quotes the file.
 
+use crate::fault::Fault;
 use crate::input;
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use urtext_unreal::{Key, Keys};
 
 /// The largest key file Folio reads.
 const BYTES: u64 = 1024 * 1024;
-
-const LINES: &str = "Invalid key file. Use one 64-digit hexadecimal key per line.";
-const JSON: &str = "Invalid key file. The .json needs 64-digit hexadecimal keys in mainKey or dynamicKeys.";
 
 /// Reads the key file at `path`: keys separated by whitespace, or the JSON that FModel reads. An empty path gives no keys.
 pub fn read(path: &str) -> Result<Keys> {
     if path.is_empty() {
         return Ok(Keys::default());
     }
-    let unreadable = "Cannot read the key file";
-    let bytes = input::read(path, BYTES, unreadable, "The key file is larger than 1 MB.")?;
-    parse(std::str::from_utf8(&bytes).context(unreadable)?)
+    let bytes = input::read(path, BYTES, Fault::KeysUnread, Fault::KeysLarge)?;
+    parse(std::str::from_utf8(&bytes).context(Fault::KeysUnread)?)
 }
 
 fn parse(text: &str) -> Result<Keys> {
     let text = text.trim_start_matches('\u{feff}').trim();
-    ensure!(!text.is_empty(), "The key file is empty.");
+    ensure!(!text.is_empty(), Fault::KeysEmpty);
     let keys = if text.starts_with(['{', '[']) {
-        Keys::in_text(text).map_err(|_| anyhow!(JSON))?
+        Keys::in_text(text).ok().context(Fault::KeysJson)?
     } else {
         // Every word has to be a key, so that a mistyped one is noticed.
-        text.split_whitespace().map(str::parse::<Key>).collect::<Result<_, _>>().map_err(|_| anyhow!(LINES))?
+        text.split_whitespace().map(str::parse::<Key>).collect::<Result<_, _>>().ok().context(Fault::KeysLines)?
     };
-    ensure!(!keys.is_empty(), JSON);
+    ensure!(!keys.is_empty(), Fault::KeysJson);
     Ok(keys)
 }
 
@@ -67,17 +64,17 @@ mod tests {
 
     #[test]
     fn a_file_with_no_usable_key_is_refused_without_quoting_it() {
-        assert_eq!(parse(" \n").unwrap_err().to_string(), "The key file is empty.");
-        for (text, message) in [
-            ("secret", LINES),
-            ("{}", JSON),
-            ("[\"secret\"]", JSON),
-            (r#"{"mainKey":"secret"}"#, JSON),
-            (r#"{"dynamicKeys":"secret"}"#, JSON),
-            (r#"{"mainKey":"secret"#, JSON),
-            (&format!(r#"{{"mainKey":"{}","dynamicKeys":[{{"key":"{}"}}]}}"#, hex('a'), &hex('b')[..65]), JSON),
+        assert_eq!(parse(" \n").unwrap_err().to_string(), "keys-empty");
+        for (text, code) in [
+            ("secret", "keys-lines"),
+            ("{}", "keys-json"),
+            ("[\"secret\"]", "keys-json"),
+            (r#"{"mainKey":"secret"}"#, "keys-json"),
+            (r#"{"dynamicKeys":"secret"}"#, "keys-json"),
+            (r#"{"mainKey":"secret"#, "keys-json"),
+            (&format!(r#"{{"mainKey":"{}","dynamicKeys":[{{"key":"{}"}}]}}"#, hex('a'), &hex('b')[..65]), "keys-json"),
         ] {
-            assert_eq!(format!("{:#}", parse(text).unwrap_err()), message, "{text}");
+            assert_eq!(format!("{:#}", parse(text).unwrap_err()), code, "{text}");
         }
     }
 }

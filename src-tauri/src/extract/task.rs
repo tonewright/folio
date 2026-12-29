@@ -9,7 +9,8 @@ use super::output::{self, Writing};
 use super::{image, Format, Job, Options, Picture, Problem};
 use crate::assets::look::Look;
 use crate::assets::model::Model;
-use crate::engine::{Game, Reader, NOT_MOUNTED};
+use crate::engine::{Game, Reader};
+use crate::fault::{Failure, Fault};
 use crate::kind::Kind;
 use crate::library::Library;
 use crate::lock::lock;
@@ -42,7 +43,7 @@ pub struct Task<'a> {
     job: &'a Job,
     looks: Once<String, Arc<Look>>,
     /// Whether each texture could be written.
-    pictures: Once<(String, Picture), Result<(), String>>,
+    pictures: Once<(String, Picture), Result<(), Failure>>,
     memory: Budget,
 }
 
@@ -76,7 +77,7 @@ impl<'a> Task<'a> {
             if self.job.is_stopped() {
                 return;
             }
-            self.job.problem(Problem { path: path.clone(), why: format!("{error:#}"), original });
+            self.job.problem(Problem { path: path.clone(), why: error.into(), original });
             self.job.done.fetch_add(1, Relaxed);
         }
     }
@@ -85,7 +86,7 @@ impl<'a> Task<'a> {
     fn ends(&self, error: &anyhow::Error) -> bool {
         let kind = error.chain().find_map(|cause| cause.downcast_ref::<io::Error>()).map(io::Error::kind);
         if matches!(kind, Some(ErrorKind::StorageFull | ErrorKind::QuotaExceeded)) {
-            self.job.fail(anyhow::anyhow!("The disk is full."));
+            self.job.fail(Fault::DiskFull.into());
         }
         self.job.is_stopped()
     }
@@ -108,13 +109,13 @@ impl<'a> Task<'a> {
                         Some(file) => file,
                         none => none.insert(output::create(self.to, &path)?),
                     };
-                    file.write_all(piece)?;
+                    file.write_all(piece).context(Fault::FileUnwritten)?;
                     self.job.bytes.fetch_add(piece.len() as u64, Relaxed);
                 }
                 file.map_or(Ok(()), Writing::finish)
             })?;
         }
-        found.then_some(()).context(NOT_MOUNTED)
+        found.then_some(()).context(Fault::NotFound)
     }
 
     fn ready(&self, path: &str, hand: &mut Hand) -> Result<()> {
@@ -125,7 +126,7 @@ impl<'a> Task<'a> {
                 let model = reader.model(path)?;
                 let to = self.named(path, "glb");
                 let glb = glb::made(&to, &model, &self.surfaces(&model))?;
-                let size = glb.size().context("This model is too large.")?;
+                let size = glb.size().context(Fault::LargeModel)?;
                 self.create(&to, size, |file| glb.write_to(file))
             }
             Kind::Text => self.original(path, hand),
@@ -160,10 +161,10 @@ impl<'a> Task<'a> {
                 .and_then(|(bytes, _memory)| self.write(&self.named(path, extension), &bytes));
             written.map_err(|error| {
                 self.ends(&error);
-                format!("{error:#}")
+                Failure::from(error)
             })
         };
-        once(&self.pictures, (path.to_owned(), format), made).map_err(anyhow::Error::msg)
+        once(&self.pictures, (path.to_owned(), format), made).map_err(Failure::into_error)
     }
 
     /// Returns the look of the material that the engine calls `name`.
@@ -177,7 +178,7 @@ impl<'a> Task<'a> {
 
     fn create(&self, path: &str, size: usize, fill: impl FnOnce(&mut Writing) -> io::Result<()>) -> Result<()> {
         let mut file = output::create(self.to, path)?;
-        fill(&mut file)?;
+        fill(&mut file).context(Fault::FileUnwritten)?;
         file.finish()?;
         self.job.bytes.fetch_add(size as u64, Relaxed);
         Ok(())
