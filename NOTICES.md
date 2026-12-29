@@ -9,6 +9,7 @@ Folio links these libraries, all GPL-3.0-or-later, Copyright 2026 stringwright:
 | Library | For |
 | :--- | :--- |
 | [Urtext](https://github.com/tonewright/urtext) | reading archives and packages |
+| [Portamento](https://github.com/tonewright/portamento), through Urtext | decoding animations, which Folio does not show yet |
 | [Tessitura](https://github.com/tonewright/tessitura) | decoding textures |
 | [Prelude](https://github.com/tonewright/prelude) | finding games, and whether one runs |
 | [Inlay](https://github.com/tonewright/inlay) | writing `.glb` files |
@@ -20,8 +21,8 @@ Whoever passes on a built `Folio.exe` must follow GPL-3.0-or-later: include its 
 these libraries at the revisions used. Code taken from this repository alone stays under the MIT licence.
 
 Urtext derives from work of others, among it a decoder that is under the GPL itself. A program that ships Urtext must name
-that work, as its [notices](https://github.com/tonewright/urtext/blob/main/NOTICES.md) say. Tessitura and Scena have
-notices of their own.
+that work, as its [notices](https://github.com/tonewright/urtext/blob/main/NOTICES.md) say. Portamento, Tessitura and
+Scena have notices of their own.
 
 ## Other libraries
 

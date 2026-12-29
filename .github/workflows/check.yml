@@ -1,7 +1,7 @@
 name: Check Folio
 
 # The tests of the interface, the texts and the docs, and the form of the Rust code. Building Folio needs the libraries beside
-# it, not all of which are public yet, so CONTRIBUTING.md says how to run the rest.
+# it, so CONTRIBUTING.md says how to run the rest.
 
 on:
   push:

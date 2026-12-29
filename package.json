@@ -24,11 +24,11 @@
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-dialog": "2.9.0",
     "@tonewright/scena": "file:../scena",
-    "lucide-react": "1.33.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "vite": "7.3.8"
+    "vite": "8.4.6"
   }
 }

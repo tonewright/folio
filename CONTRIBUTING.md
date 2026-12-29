@@ -26,12 +26,12 @@ If a newer library does not build, check out the revision Folio was last tested 
 
 | Library | Revision |
 | :--- | :--- |
-| urtext | `2763fd2e4f948e14e16601da94d1212f2e1465cf` |
-| tessitura | `795379b92f7a10772c0b622bd6985b8e4a134dda` |
-| prelude | `cd4310cdded3f3987c87954d2dfb6bdcd52b1f36` |
-| inlay | `05f46b83b795e43fb2304b04c23da5db86e9c835` |
-| scena | `a04a0df33998b050789b9e415cd2691b781c1574` |
-| lumen | `8e95186390afa27570e23a7152121dd02f307baf` |
+| urtext | `e8bbaa702c0691d8176cda356c05f7289df7d0ea` |
+| tessitura | `0a3ebd69ad1c45bb28d5ada631771663ce592373` |
+| prelude | `418ceeac7d545e23ff9c85df0093d6e5827342af` |
+| inlay | `18ebf9b81237df3d9b956f06615363d3c4f0f4fb` |
+| scena | `f60f22df3695c94d43cc0a5a8777d331ab277fb6` |
+| lumen | `ca2cfddc0451e985b61ef3a77905f5539f10875f` |
 
 Run `npm ci` and `npm run build` in `lumen` and in `scena`. Then, in `folio`:
 
