@@ -1,7 +1,7 @@
 # Contributing to Folio
 
 Open an issue before you write anything larger than a fix. Report a security problem [in private](SECURITY.md). The
-[code of conduct](CODE_OF_CONDUCT.md) applies to everyone.
+[code of conduct](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md) applies to everyone.
 
 Read [how Folio is made](docs/ARCHITECTURE.md) and [the rules](CLAUDE.md) before you change it. Contributions are under the
 [MIT licence](LICENSE).

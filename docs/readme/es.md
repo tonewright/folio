@@ -168,7 +168,7 @@ hablante nativo ha revisado aún las traducciones, así que las [correcciones](.
 
 [CONTRIBUTING](../../CONTRIBUTING.md) explica cómo compilar y cambiar Folio, [ARCHITECTURE](../ARCHITECTURE.md) cómo está
 hecho, y el [CHANGELOG](../../CHANGELOG.md) qué hay de nuevo. Todos seguimos el
-[código de conducta](../../CODE_OF_CONDUCT.md). Estas páginas están en inglés.
+[código de conducta](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md). Estas páginas están en inglés.
 
 ## Licencia
 

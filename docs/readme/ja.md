@@ -155,7 +155,7 @@ Folio は英語、中国語、韓国語、日本語、ドイツ語、フラン�
 
 ## 参加する
 
-[CONTRIBUTING](../../CONTRIBUTING.md) にはビルドと変更の方法、[ARCHITECTURE](../ARCHITECTURE.md) には仕組み、[CHANGELOG](../../CHANGELOG.md) には変更点があります。参加する全員が[行動規範](../../CODE_OF_CONDUCT.md)を守ります。これらのページは英語です。
+[CONTRIBUTING](../../CONTRIBUTING.md) にはビルドと変更の方法、[ARCHITECTURE](../ARCHITECTURE.md) には仕組み、[CHANGELOG](../../CHANGELOG.md) には変更点があります。参加する全員が[行動規範](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md)を守ります。これらのページは英語です。
 
 ## ライセンス
 

@@ -164,7 +164,7 @@ native speaker has checked the translations yet, so [corrections](CONTRIBUTING.m
 ## Take part
 
 [CONTRIBUTING](CONTRIBUTING.md) says how to build and change Folio, [ARCHITECTURE](docs/ARCHITECTURE.md) how it is made, and
-the [CHANGELOG](CHANGELOG.md) what is new. Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
+the [CHANGELOG](CHANGELOG.md) what is new. Everyone follows the [code of conduct](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Licence
 

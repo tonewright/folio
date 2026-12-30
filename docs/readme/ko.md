@@ -155,7 +155,7 @@ Folio는 영어, 중국어, 한국어, 일본어, 독일어, 프랑스어, 스�
 
 ## 참여하기
 
-[CONTRIBUTING](../../CONTRIBUTING.md)에는 Folio를 빌드하고 수정하는 방법, [ARCHITECTURE](../ARCHITECTURE.md)에는 구조, [CHANGELOG](../../CHANGELOG.md)에는 바뀐 점이 있습니다. 모두가 [행동 강령](../../CODE_OF_CONDUCT.md)을 따릅니다. 이 문서들은 영어로 되어 있습니다.
+[CONTRIBUTING](../../CONTRIBUTING.md)에는 Folio를 빌드하고 수정하는 방법, [ARCHITECTURE](../ARCHITECTURE.md)에는 구조, [CHANGELOG](../../CHANGELOG.md)에는 바뀐 점이 있습니다. 모두가 [행동 강령](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md)을 따릅니다. 이 문서들은 영어로 되어 있습니다.
 
 ## 라이선스
 

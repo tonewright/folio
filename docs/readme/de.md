@@ -168,7 +168,7 @@ in den **Einstellungen**. Noch hat niemand mit dieser Muttersprache die Überset
 
 [CONTRIBUTING](../../CONTRIBUTING.md) sagt, wie du Folio baust und änderst, [ARCHITECTURE](../ARCHITECTURE.md), wie es
 aufgebaut ist, und das [CHANGELOG](../../CHANGELOG.md), was neu ist. Für alle gilt der
-[Verhaltenskodex](../../CODE_OF_CONDUCT.md). Diese Seiten sind auf Englisch.
+[Verhaltenskodex](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md). Diese Seiten sind auf Englisch.
 
 ## Lizenz
 

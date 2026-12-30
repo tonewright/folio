@@ -167,7 +167,7 @@ Folio говорить англійською, китайською, корей�
 
 [CONTRIBUTING](../../CONTRIBUTING.md) пояснює, як зібрати й змінити Folio, [ARCHITECTURE](../ARCHITECTURE.md) — як він
 влаштований, а [CHANGELOG](../../CHANGELOG.md) — що нового. Усі дотримуються
-[кодексу поведінки](../../CODE_OF_CONDUCT.md). Ці сторінки англійською.
+[кодексу поведінки](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md). Ці сторінки англійською.
 
 ## Ліцензія
 
