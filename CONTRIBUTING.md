@@ -82,6 +82,11 @@ npm run build
 npm run pictures
 ```
 
+## Pull requests
+
+For an interface change, try `npm run sample` in both wide and narrow windows. Describe what changed
+for the reader and check each translation, screenshot and guide that shows the affected view.
+
 ## Commit
 
 One commit is one complete change, with its tests and docs. The subject is a
