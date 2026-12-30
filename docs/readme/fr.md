@@ -168,7 +168,7 @@ Folio parle anglais, chinois, coréen, japonais, allemand, français, espagnol e
 
 [CONTRIBUTING](../../CONTRIBUTING.md) dit comment compiler et modifier Folio, [ARCHITECTURE](../ARCHITECTURE.md) comment il
 est construit, et le [CHANGELOG](../../CHANGELOG.md) ce qui est nouveau. Chacun suit le
-[code de conduite](../../CODE_OF_CONDUCT.md). Ces pages sont en anglais.
+[code de conduite](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md). Ces pages sont en anglais.
 
 ## Licence
 

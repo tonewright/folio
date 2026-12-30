@@ -155,7 +155,7 @@ Folio 支持英语、中文、韩语、日语、德语、法语、西班牙语�
 
 ## 参与
 
-[CONTRIBUTING](../../CONTRIBUTING.md) 说明如何构建和修改 Folio，[ARCHITECTURE](../ARCHITECTURE.md) 说明它的结构，[CHANGELOG](../../CHANGELOG.md) 列出新变化。所有人都应遵守[行为准则](../../CODE_OF_CONDUCT.md)。这些页面为英文。
+[CONTRIBUTING](../../CONTRIBUTING.md) 说明如何构建和修改 Folio，[ARCHITECTURE](../ARCHITECTURE.md) 说明它的结构，[CHANGELOG](../../CHANGELOG.md) 列出新变化。所有人都应遵守[行为准则](https://github.com/tonewright/.github/blob/main/CODE_OF_CONDUCT.md)。这些页面为英文。
 
 ## 许可证
 
